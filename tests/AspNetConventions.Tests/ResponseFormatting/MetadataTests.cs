@@ -11,8 +11,8 @@ public class MetadataTests
     {
         var metadata = new Metadata
         {
-            [Metadata.TraceIdKey]     = "abc",
-            [Metadata.PathKey]        = "/api/users",
+            [Metadata.TraceIdKey] = "abc",
+            [Metadata.PathKey] = "/api/users",
             [Metadata.RequestTypeKey] = "GET",
         };
 
@@ -24,7 +24,7 @@ public class MetadataTests
     [Fact]
     public void Timestamp_StoredAndRetrievedAsDateTime()
     {
-        var now      = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
         var metadata = new Metadata { [Metadata.TimestampKey] = now };
 
         Assert.Equal(now, metadata[Metadata.TimestampKey]);
@@ -40,11 +40,11 @@ public class MetadataTests
     {
         var metadata = new Metadata
         {
-            [Metadata.TraceIdKey]     = "x",
-            [Metadata.PathKey]        = "/x",
+            [Metadata.TraceIdKey] = "x",
+            [Metadata.PathKey] = "/x",
             [Metadata.RequestTypeKey] = "GET",
-            [Metadata.TimestampKey]   = DateTime.UtcNow,
-            [Metadata.ExceptionKey]   = new ExceptionMetadata(new Exception("e")),
+            [Metadata.TimestampKey] = DateTime.UtcNow,
+            [Metadata.ExceptionKey] = new ExceptionMetadata(new Exception("e")),
         };
 
         metadata.Remove(key);
@@ -57,7 +57,7 @@ public class MetadataTests
     {
         var metadata = new Metadata();
         metadata["correlationId"] = "corr-123";
-        metadata["tenant"]        = "acme";
+        metadata["tenant"] = "acme";
 
         Assert.Equal("corr-123", metadata["correlationId"]);
         Assert.Equal("acme", metadata["tenant"]);
@@ -79,7 +79,7 @@ public class MetadataTests
         var metadata = new Metadata
         {
             [Metadata.TraceIdKey] = "trace-abc",
-            [Metadata.PathKey]    = "/api/orders",
+            [Metadata.PathKey] = "/api/orders",
         };
 
         metadata.Remove(Metadata.TraceIdKey);

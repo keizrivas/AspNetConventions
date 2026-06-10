@@ -58,9 +58,58 @@ public class ExceptionHandlingOptionsTests
         Assert.Contains(typeof(ArgumentException), clone.ExcludeException);
     }
 
+    [Fact]
+    public void ScanAssemblies_NullArgument_Throws()
+    {
+        var options = new ExceptionHandlingOptions();
+
+        Assert.Throws<ArgumentNullException>(() => options.ScanAssemblies(null!));
+    }
+
+    [Fact]
+    public void ScanAssemblies_DiscoversConcreteMappers_AndRegistersThem()
+    {
+        var options = new ExceptionHandlingOptions();
+
+        options.ScanAssemblies(typeof(ExceptionHandlingOptionsTests).Assembly);
+
+        Assert.Contains(options.Mappers, m => m is ScannableMapper);
+        // Abstract base, generic-derived, and ctor-requiring mappers are not auto-registered.
+        Assert.DoesNotContain(options.Mappers, m => m is RequiresConstructorMapper);
+    }
+
+    [Fact]
+    public void ScanAssemblies_DoesNotDuplicate_AlreadyRegisteredMapperTypes()
+    {
+        var options = new ExceptionHandlingOptions();
+        var existing = new ScannableMapper();
+        options.Mappers.Add(existing);
+
+        options.ScanAssemblies(typeof(ExceptionHandlingOptionsTests).Assembly);
+
+        Assert.Single(options.Mappers, m => m is ScannableMapper);
+        Assert.Same(existing, Assert.Single(options.Mappers, m => m is ScannableMapper));
+    }
+
     private class AlwaysMatchMapper : IExceptionMapper
     {
         public bool CanMapException(Exception exception, RequestDescriptor request) => true;
         public ExceptionDescriptor MapException(Exception exception, RequestDescriptor request) => new();
+    }
+
+    public class ScannableMapper : ExceptionMapper<InvalidOperationException>
+    {
+        public override ExceptionDescriptor MapException(
+            InvalidOperationException exception, RequestDescriptor httpContext) => new();
+    }
+
+    public class RequiresConstructorMapper : ExceptionMapper<ArgumentException>
+    {
+        public RequiresConstructorMapper(string _)
+        {
+        }
+
+        public override ExceptionDescriptor MapException(
+            ArgumentException exception, RequestDescriptor httpContext) => new();
     }
 }

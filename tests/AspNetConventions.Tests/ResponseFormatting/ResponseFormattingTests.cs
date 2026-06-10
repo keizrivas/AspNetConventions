@@ -9,11 +9,11 @@ namespace AspNetConventions.Tests.ResponseFormatting;
 public class ResponseFormattingTests
 {
     [Theory]
-    [InlineData(HttpStatusCode.OK,                  true,  "SUCCESS")]
-    [InlineData(HttpStatusCode.Created,             true,  "SUCCESS")]
-    [InlineData(HttpStatusCode.NoContent,           true,  "SUCCESS")]
-    [InlineData(HttpStatusCode.BadRequest,          false, "CLIENT_ERROR")]
-    [InlineData(HttpStatusCode.NotFound,            false, "CLIENT_ERROR")]
+    [InlineData(HttpStatusCode.OK, true, "SUCCESS")]
+    [InlineData(HttpStatusCode.Created, true, "SUCCESS")]
+    [InlineData(HttpStatusCode.NoContent, true, "SUCCESS")]
+    [InlineData(HttpStatusCode.BadRequest, false, "CLIENT_ERROR")]
+    [InlineData(HttpStatusCode.NotFound, false, "CLIENT_ERROR")]
     [InlineData(HttpStatusCode.InternalServerError, false, "SERVER_ERROR")]
     public void ApiResult_IsSuccess_And_Type_DerivedFromStatusCode(HttpStatusCode code, bool isSuccess, string expectedType)
     {
@@ -58,10 +58,10 @@ public class ResponseFormattingTests
     }
 
     [Theory]
-    [InlineData(HttpStatusCode.OK,         "Success")]
-    [InlineData(HttpStatusCode.Created,    "Success")]
+    [InlineData(HttpStatusCode.OK, "Success")]
+    [InlineData(HttpStatusCode.Created, "Success")]
     [InlineData(HttpStatusCode.BadRequest, "Failure")]
-    [InlineData(HttpStatusCode.NotFound,   "Failure")]
+    [InlineData(HttpStatusCode.NotFound, "Failure")]
     public void DefaultApiResponse_Status_ReflectsStatusCode(HttpStatusCode code, string expectedStatus)
     {
         var response = new DefaultApiResponse(code);
@@ -75,7 +75,7 @@ public class ResponseFormattingTests
     {
         var response = new DefaultApiResponse(HttpStatusCode.OK)
         {
-            Data    = new { id = 1 },
+            Data = new { id = 1 },
             Message = "done"
         };
 

@@ -1,4 +1,3 @@
-using System;
 using System.Text.Json;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Enums;

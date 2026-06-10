@@ -20,11 +20,12 @@ public class ExceptionMetadataTests
     public void StackTrace_RespectsMaxDepth_And_ZeroDepthReturnsEmpty()
     {
         Exception exception;
-        try { throw new InvalidOperationException("test"); }
+        try
+        { throw new InvalidOperationException("test"); }
         catch (Exception ex) { exception = ex; }
 
         var limited = new ExceptionMetadata(exception, 1);
-        var none    = new ExceptionMetadata(exception, 0);
+        var none = new ExceptionMetadata(exception, 0);
 
         Assert.True(limited.StackTrace.Count <= 1);
         Assert.Empty(none.StackTrace);

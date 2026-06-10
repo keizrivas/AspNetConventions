@@ -68,7 +68,7 @@ Action: Intercepted by AspNetConventions
       ↓
 Hook: ShouldHandleAsync
       ↓
-Action: Mapper resolution (options.Exceptions.Mappers)
+Action: Mapper resolution (options.ExceptionHandling.Mappers)
       ↓
 Hook: TryHandleAsync
       ↓
@@ -176,7 +176,11 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
-        options.Exceptions.Mappers.Add(new OrderNotFoundExceptionMapper());
+        // Register manually
+        options.ExceptionHandling.Mappers.Add(new OrderNotFoundExceptionMapper());
+
+        // Or via assembly scanning
+        options.ExceptionHandling.ScanAssemblies(typeof(OrderNotFoundExceptionMapper).Assembly)
     });
 ```
 
@@ -225,7 +229,7 @@ See [Exception Mappers](./exception-handling/exception-mappers.md) for complete 
 Intercept exceptions globally for alerting, telemetry, or custom processing:
 
 ```csharp
-options.Exceptions.Hooks.ShouldHandleAsync = async (exception, request) =>
+options.ExceptionHandling.Hooks.ShouldHandleAsync = async (exception, request) =>
 {
     // Skip handling for cancelled requests
     if (exception is OperationCanceledException)
@@ -233,7 +237,7 @@ options.Exceptions.Hooks.ShouldHandleAsync = async (exception, request) =>
     return true;
 };
 
-options.Exceptions.Hooks.AfterMappingAsync = async (descriptor, mapper, request) =>
+options.ExceptionHandling.Hooks.AfterMappingAsync = async (descriptor, mapper, request) =>
 {
     // Send critical errors to alerting system
     if (descriptor.LogLevel == LogLevel.Critical)

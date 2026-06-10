@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Reflection;
 using AspNetConventions.Core.Hooks;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Mappers;
@@ -37,6 +38,18 @@ namespace AspNetConventions.Configuration.Options
         /// Gets or sets the collection of hooks for customizing exception handling behavior.
         /// </summary>
         public ExceptionHandlingHooks Hooks { get; set; } = new();
+
+        /// <summary>
+        /// Scans the specified assemblies for all concrete, non-generic implementations of
+        /// <see cref="IExceptionMapper"/> that expose a public parameterless constructor,
+        /// instantiates each one, and registers it in <see cref="Mappers"/>.
+        /// </summary>
+        /// <param name="assemblies">One or more assemblies to scan.</param>
+        public void ScanAssemblies(params Assembly[] assemblies)
+        {
+            ArgumentNullException.ThrowIfNull(assemblies);
+            Mappers = ExceptionMapperBuilder.ScanAssemblies(Mappers, assemblies);
+        }
 
         /// <summary>
         /// Creates a deep clone of <see cref="ExceptionHandlingOptions"/> instance.

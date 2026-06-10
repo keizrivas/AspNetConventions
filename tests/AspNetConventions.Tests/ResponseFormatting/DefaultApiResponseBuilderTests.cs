@@ -41,7 +41,7 @@ public class DefaultApiResponseBuilderTests
     public void BuildResponse_WithPaginationMetadata_PassesPaginationThrough()
     {
         var pagination = new PaginationMetadata(totalRecords: 100, pageNumber: 2, pageSize: 10);
-        var result     = new ApiResult<string[]>(["a", "b"]);
+        var result = new ApiResult<string[]>(["a", "b"]);
         result.WithPagination(pagination);
 
         var response = (DefaultApiResponse)Builder.BuildResponse(result, Descriptor());

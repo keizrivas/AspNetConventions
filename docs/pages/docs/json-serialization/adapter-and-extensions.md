@@ -97,19 +97,32 @@ Complete working examples demonstrating JSON Serialization configuration.
 
 ### Customizing ApiResponse {#customizing-apiresponse}
 
-`ApiResponse` is the abstract base for all standard response envelopes. It exposes `Status`, `StatusCode`, `Message`, and `Metadata`. The example below drops `StatusCode` from the output and moves `Message` to the end, only when present:
+`ApiResponse` is the abstract base for all standard response envelopes. It exposes `Status`, `StatusCode`, `Message`, and `Metadata`. The example below drops `StatusCode` from the output and moves `Status` to the end, only when present:
 
 ```csharp
 options.Json.ConfigureTypes = cfg =>
 {
-    cfg.Type<DefaultApiResponse>(type =>
+    cfg.Type<AspNetConventions.Responses.Models.DefaultApiResponse>(type =>
     {
-        type.Property(x => x.Status).Order(0);
+        // Ignore properties
         type.Property(x => x.StatusCode).Ignore();
+        type.Property(x => x.Metadata).Ignore();
+
+        // Custom order
+        type.Property(x => x.Status).Order(0);
         type.Property(x => x.Data).Order(1);
-        type.Property(x => x.Pagination).Order(2);
-        type.Property(x => x.Metadata).Order(3);
-        type.Property(x => x.Message).Order(4).Ignore(IgnoreCondition.WhenWritingNull);
+
+        // Conditional ignore
+        type.Property(x => x.Message).Order(2)
+            .Ignore(IgnoreCondition.WhenWritingNull);
+        type.Property(x => x.Pagination).Order(3)
+            .Ignore(IgnoreCondition.WhenWritingNull);
+    });
+
+    cfg.Type<AspNetConventions.Http.Models.PaginationMetadata>(type =>
+    {
+        // Ignore pagination Links
+        type.Property(x => x.Links).Ignore();
     });
 };
 ```
@@ -131,7 +144,7 @@ options.Json.ConfigureTypes = cfg =>
 ```csharp
 options.Json.ConfigureTypes = cfg =>
 {
-    cfg.Type<PaginationLinks>(type =>
+    cfg.Type<AspNetConventions.Http.Models.PaginationLinks>(type =>
     {
         type.Property(x => x.FirstPageUrl).Name("first");
         type.Property(x => x.LastPageUrl).Name("last");
