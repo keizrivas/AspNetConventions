@@ -22,9 +22,9 @@ public class RazorPageRouteConventionTests
     }
 
     [Theory]
-    [InlineData("Pages/TestPage",  CasingStyle.KebabCase,  "pages/test-page")]
-    [InlineData("Pages/TestPage",  CasingStyle.SnakeCase,  "pages/test_page")]
-    [InlineData("Pages/TestPage",  CasingStyle.CamelCase,  "pages/testPage")]
+    [InlineData("Pages/TestPage", CasingStyle.KebabCase, "pages/test-page")]
+    [InlineData("Pages/TestPage", CasingStyle.SnakeCase, "pages/test_page")]
+    [InlineData("Pages/TestPage", CasingStyle.CamelCase, "pages/testPage")]
     [InlineData("pages/test-page", CasingStyle.PascalCase, "Pages/TestPage")]
     public void Apply_TransformsRoute_ForAllCasingStyles(string template, CasingStyle style, string expected)
     {
@@ -39,7 +39,7 @@ public class RazorPageRouteConventionTests
 
     [Theory]
     [InlineData(false, true)]
-    [InlineData(true,  false)]
+    [InlineData(true, false)]
     public void Apply_WhenDisabled_PreservesTemplate(bool routeEnabled, bool razorEnabled)
     {
         _options.Route.IsEnabled = routeEnabled;
@@ -59,8 +59,8 @@ public class RazorPageRouteConventionTests
         _options.Route.RazorPages.TransformParameterNames = true;
         var convention = new RazorPageRouteConvention(_optionsMock.Object);
 
-        var plain    = CreatePageModelWithRouteParams("Pages/TestPage", "{userName}");
-        var typed    = CreatePageModelWithRouteParams("Pages/TestPage", "{id:int}");
+        var plain = CreatePageModelWithRouteParams("Pages/TestPage", "{userName}");
+        var typed = CreatePageModelWithRouteParams("Pages/TestPage", "{id:int}");
         var optional = CreatePageModelWithRouteParams("Pages/TestPage", "{id?}");
         var wildcard = CreatePageModelWithRouteParams("Pages/TestPage", "{*path}");
 
@@ -82,7 +82,7 @@ public class RazorPageRouteConventionTests
 
         _options.Route.CaseStyle = CasingStyle.KebabCase;
         _options.Route.Hooks.BeforeRouteTransform = (route, _) => before = route;
-        _options.Route.Hooks.AfterRouteTransform  = (route, old, _) => { afterNew = route; afterOld = old; };
+        _options.Route.Hooks.AfterRouteTransform = (route, old, _) => { afterNew = route; afterOld = old; };
 
         new RazorPageRouteConvention(_optionsMock.Object)
             .Apply(CreatePageModel("Pages/TestPage"));

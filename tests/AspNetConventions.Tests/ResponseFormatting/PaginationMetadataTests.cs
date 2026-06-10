@@ -7,10 +7,10 @@ namespace AspNetConventions.Tests.ResponseFormatting;
 public class PaginationMetadataTests
 {
     [Theory]
-    [InlineData(50, 10, 5)]   // exact division
-    [InlineData(51, 10, 6)]   // remainder adds one page
-    [InlineData(1,  10, 1)]   // single item
-    [InlineData(0,  10, 0)]   // no records → no pages
+    [InlineData(50, 10, 5)]  // exact division
+    [InlineData(51, 10, 6)]  // remainder adds one page
+    [InlineData(1, 10, 1)]   // single item
+    [InlineData(0, 10, 0)]   // no records → no pages
     public void TotalPages_CalculatedFromTotalRecordsAndPageSize(int total, int pageSize, int expectedPages)
     {
         var metadata = new PaginationMetadata(total, pageNumber: 1, pageSize);

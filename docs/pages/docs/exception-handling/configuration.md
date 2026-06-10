@@ -19,6 +19,27 @@ Controls how unhandled exceptions are caught, mapped, and formatted across the a
 | `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally |
 | `Hooks` | [`ExceptionHandlingHooks`](#exceptionhandlinghooks) | `new()` | Hooks for intercepting the exception handling pipeline |
 
+### ScanAssemblies {#scanassemblies}
+
+```csharp
+public void ScanAssemblies(params Assembly[] assemblies)
+```
+
+Scans the specified assemblies for all concrete, non-generic implementations of [`IExceptionMapper`](#iexceptionmapper) (including subclasses of `ExceptionMapper<TException>`) that expose a public parameterless constructor, and registers each instance in [`Mappers`](#registering-custom-mappers). Mapper types already present in `Mappers` are skipped, so scanning composes safely with mappers added manually.
+
+**Usage:**
+```csharp
+// Single assembly
+options.ExceptionHandling.ScanAssemblies(typeof(OrderNotFoundExceptionMapper).Assembly);
+
+// Multiple assemblies
+options.ExceptionHandling.ScanAssemblies(
+    typeof(OrderNotFoundExceptionMapper).Assembly,
+    typeof(PaymentFailedExceptionMapper).Assembly);
+```
+
+See [Registering via Assembly Scanning](./exception-mappers.md#registering-via-assembly-scanning) for more details.
+
 ### Disabling Exception Handling {#disabling-exception-handling}
 
 ```csharp

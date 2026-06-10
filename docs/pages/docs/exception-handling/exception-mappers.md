@@ -40,9 +40,33 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
-        options.Exceptions.Mappers.Add(new OrderNotFoundExceptionMapper());
+        options.ExceptionHandling.Mappers.Add(new OrderNotFoundExceptionMapper());
     });
 ```
+
+### Registering via Assembly Scanning {#registering-via-assembly-scanning}
+
+Instead of adding each mapper by hand, use `ScanAssemblies` to discover and register every mapper in one or more assemblies automatically:
+
+```csharp
+builder.Services.AddControllers()
+    .AddAspNetConventions(options =>
+    {
+        // Discovers all IExceptionMapper implementations in the given assembly
+        options.ExceptionHandling.ScanAssemblies(typeof(OrderNotFoundExceptionMapper).Assembly);
+    });
+```
+
+Mappers that require constructor dependencies are skipped, register those manually (see [Mappers with Dependencies](#mappers-with-dependencies)).
+
+Scanning composes safely with manual registration. A mapper type already present in `Mappers` is not added again, so you can combine both approaches:
+
+```csharp
+// Scan a project, then add a dependency-injected mapper manually
+options.ExceptionHandling.ScanAssemblies(typeof(OrderNotFoundExceptionMapper).Assembly);
+options.ExceptionHandling.Mappers.Add(loggingExceptionMapper);
+```
+
 ---
 
 ## Building ExceptionDescriptor {#building-exceptiondescriptor}
@@ -317,7 +341,7 @@ var mapper = new LoggingExceptionMapper(
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
-        options.Exceptions.Mappers.Add(mapper);
+        options.ExceptionHandling.Mappers.Add(mapper);
     });
 ```
 

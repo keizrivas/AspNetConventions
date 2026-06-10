@@ -26,9 +26,9 @@ public class RouteControllerConventionTests
     }
 
     [Theory]
-    [InlineData(CasingStyle.KebabCase,  "api/test-controller/get-test")]
-    [InlineData(CasingStyle.SnakeCase,  "api/test_controller/get_test")]
-    [InlineData(CasingStyle.CamelCase,  "api/testController/getTest")]
+    [InlineData(CasingStyle.KebabCase, "api/test-controller/get-test")]
+    [InlineData(CasingStyle.SnakeCase, "api/test_controller/get_test")]
+    [InlineData(CasingStyle.CamelCase, "api/testController/getTest")]
     [InlineData(CasingStyle.PascalCase, "Api/TestController/GetTest")]
     public void Apply_TransformsRoute_ForAllCasingStyles(CasingStyle style, string expected)
     {
@@ -91,7 +91,7 @@ public class RouteControllerConventionTests
         string? before = null, afterOld = null, afterNew = null;
         _options.Route.CaseStyle = CasingStyle.KebabCase;
         _options.Route.Hooks.BeforeRouteTransform = (route, _) => before = route;
-        _options.Route.Hooks.AfterRouteTransform  = (route, old, _) => { afterNew = route; afterOld = old; };
+        _options.Route.Hooks.AfterRouteTransform = (route, old, _) => { afterNew = route; afterOld = old; };
 
         new RouteControllerConvention(_optionsMock.Object)
             .Apply(CreateControllerModel("Api/TestController", "GetTest"));
@@ -234,7 +234,7 @@ public class RouteControllerConventionTests
         _options.Route.CaseStyle = CasingStyle.KebabCase;
         _options.Route.Controllers.RoutePrefix = "api/v1";
         _options.Route.Hooks.BeforeRouteTransform = (route, _) => before = route;
-        _options.Route.Hooks.AfterRouteTransform  = (route, old, _) => { afterNew = route; afterOld = old; };
+        _options.Route.Hooks.AfterRouteTransform = (route, old, _) => { afterNew = route; afterOld = old; };
 
         new RouteControllerConvention(_optionsMock.Object)
             .Apply(CreateControllerModel("TestController", "GetTest"));
@@ -328,7 +328,7 @@ public class RouteControllerConventionTests
 
         var action = new ActionModel(typeInfo.GetMethod(actionName)!, []) { Controller = controller };
         var parts = new List<string>();
-        
+
         foreach (var (name, type, bindingName) in parameters)
         {
             var cleanName = RouteParameterPatterns.CleanParameterName(name.Split(":")[0]);
@@ -351,7 +351,7 @@ public class RouteControllerConventionTests
                 Template = $"{actionName}/{string.Join("/", parts)}"
             }
         });
-        
+
         controller.Actions.Add(action);
         return controller;
     }

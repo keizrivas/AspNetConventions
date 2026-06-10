@@ -1,4 +1,3 @@
-using System;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Serialization.Adapters;
 using AspNetConventions.Serialization.Configuration;

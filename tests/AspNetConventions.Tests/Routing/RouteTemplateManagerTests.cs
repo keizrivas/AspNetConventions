@@ -11,12 +11,12 @@ namespace AspNetConventions.Tests.Routing;
 public class RouteTemplateManagerTests
 {
     [Theory]
-    [InlineData("api/TestController/GetUser", CasingStyle.KebabCase,  "api/test-controller/get-user")]
-    [InlineData("api/TestController/GetUser", CasingStyle.SnakeCase,  "api/test_controller/get_user")]
-    [InlineData("api/TestController/GetUser", CasingStyle.CamelCase,  "api/testController/getUser")]
+    [InlineData("api/TestController/GetUser", CasingStyle.KebabCase, "api/test-controller/get-user")]
+    [InlineData("api/TestController/GetUser", CasingStyle.SnakeCase, "api/test_controller/get_user")]
+    [InlineData("api/TestController/GetUser", CasingStyle.CamelCase, "api/testController/getUser")]
     [InlineData("api/TestController/GetUser", CasingStyle.PascalCase, "Api/TestController/GetUser")]
-    [InlineData("api/Test-Controller",        CasingStyle.KebabCase,  "api/test-controller")]
-    [InlineData("api/test_controller",        CasingStyle.KebabCase,  "api/test-controller")]
+    [InlineData("api/Test-Controller", CasingStyle.KebabCase, "api/test-controller")]
+    [InlineData("api/test_controller", CasingStyle.KebabCase, "api/test-controller")]
     public void TransformTemplate_AppliesCasingStyle(string template, CasingStyle style, string expected)
     {
         var result = RouteTransformer.TransformRouteTemplate(template, CaseConverterFactory.Create(style));
@@ -95,7 +95,7 @@ public class RouteTemplateManagerTests
         {
             AttributeRouteModel = new AttributeRouteModel { Template = template }
         };
-        
+
         return RouteModelContext.FromMvcAction(selector, action);
     }
 

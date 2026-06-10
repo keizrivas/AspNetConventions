@@ -51,7 +51,7 @@ public class DefaultApiErrorResponseBuilderTests
     [Fact]
     public void BuildResponse_WithException_DoesNotAffectShape()
     {
-        var result    = new ApiResult<object?>(null, "Unexpected error", HttpStatusCode.InternalServerError, "SERVER_ERROR");
+        var result = new ApiResult<object?>(null, "Unexpected error", HttpStatusCode.InternalServerError, "SERVER_ERROR");
         var exception = new InvalidOperationException("boom");
 
         var response = (DefaultApiErrorResponse)Builder.BuildResponse(result, exception, Descriptor());
