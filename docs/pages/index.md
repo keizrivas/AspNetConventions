@@ -346,7 +346,7 @@ app.Run();</code></pre>
   </section>
 
   <!-- features Section -->
-  <section id="features" class="pt-10 pb-24 w-full">
+  <section id="features" class="pt-20 pb-24 w-full">
     <div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-7xl lg:px-8">
       <h2 class="text-center text-base/7 font-semibold text-brand-purple">
         Features
@@ -742,7 +742,7 @@ builder.Services
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            Yes, through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>, with two limits worth knowing. Route parameter transformation is off by default (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>) because Minimal APIs bind strictly by name, so turning it on also requires <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters. Endpoints also have to be mapped on the returned group: anything mapped straight on <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
+            Yes, through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>, with two limits worth knowing. Route parameter transformation is <a href="/AspNetConventions/docs/route-standardization/parameter-binding" class="text-brand-purple hover:underline">off by default</a> (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>) because Minimal APIs bind strictly by name, so turning it on also requires <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters. Endpoints also have to be <a href="/AspNetConventions/docs/getting-started/quick-start#minimal-apis" class="text-brand-purple hover:underline">mapped on the returned group</a>: anything mapped straight on <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
           </p>
         </details>
         <details class="faq-item card relative reveal">
