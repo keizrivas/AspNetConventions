@@ -4,6 +4,7 @@ import Appearance from './appearance.js'
 import JsonViewer from './json_viewer.js'
 import './typed_animation.js'
 import './glowing_animation.js'
+import './scroll_reveal.js'
 import { 
     createIcons, 
     Terminal,

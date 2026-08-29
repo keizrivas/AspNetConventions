@@ -10,6 +10,7 @@ components:
   theme: false
 customHead: |
   <script src="./assets/js/theme.js"></script>
+  <script>document.documentElement.classList.add("js-reveal");</script>
   <link rel="stylesheet" href="./assets/css/main.css">
   <script type="application/ld+json">
   {
@@ -637,7 +638,7 @@ builder.Services
             </div>
             <p class="mt-3 text-sm/6 text-slate-500">
               Fully supported. Routing, parameter binding, response formatting, JSON rules and exception
-              handling all apply through <span class="font-mono text-xs">AddAspNetConventions()</span> on the
+              handling all apply through <span class="font-mono text-xs break-words">AddAspNetConventions()</span> on the
               MVC builder.
             </p>
           </div>
@@ -651,7 +652,7 @@ builder.Services
             </div>
             <p class="mt-3 text-sm/6 text-slate-500">
               Fully supported, including page route and property transformation. Add the
-              <span class="font-mono text-xs">@addTagHelper *, AspNetConventions</span> directive so form fields
+              <span class="font-mono text-xs break-words">@addTagHelper *, AspNetConventions</span> directive so form fields
               bind to the transformed names.
             </p>
           </div>
@@ -664,19 +665,19 @@ builder.Services
               <p class="text-base font-medium tracking-tight">Minimal APIs</p>
             </div>
             <p class="mt-3 text-sm/6 text-slate-500">
-              Supported through the route group returned by <span class="font-mono text-xs">UseAspNetConventions()</span>,
+              Supported through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>,
               with two limitations worth knowing up front:
             </p>
             <ul class="mt-3 space-y-2 text-sm/6 text-slate-500 list-disc pl-5">
               <li>
                 Route parameter transformation is <strong>off by default</strong>
-                (<span class="font-mono text-xs">MinimalApi.TransformRouteParameters</span>). Minimal APIs bind strictly
+                (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>). Minimal APIs bind strictly
                 by name, so turning it on also requires
-                <span class="font-mono text-xs">[FromRoute(Name = "...")]</span> on the handler parameters.
+                <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters.
               </li>
               <li>
                 Endpoints must be mapped on the returned group. Anything mapped straight on
-                <span class="font-mono text-xs">app</span> bypasses response formatting.
+                <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
               </li>
             </ul>
             <a href="/AspNetConventions/docs/route-standardization/parameter-binding"
@@ -688,8 +689,8 @@ builder.Services
         </div>
       </div>
       <p class="mt-8 text-center text-sm text-slate-500 reveal">
-        Requires only the <span class="font-mono text-xs">Microsoft.AspNetCore.App</span> shared framework.
-        Serialization runs on <span class="font-mono text-xs">System.Text.Json</span>.
+        Requires only the <span class="font-mono text-xs break-words">Microsoft.AspNetCore.App</span> shared framework.
+        Serialization runs on <span class="font-mono text-xs break-words">System.Text.Json</span>.
       </p>
     </div>
   </section>
@@ -735,9 +736,9 @@ builder.Services
           <div class="card relative reveal">
             <div class="glow"></div>
             <div class="relative rounded-2xl p-5">
-              <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
                 <p class="text-base font-medium tracking-tight">Route Standardization</p>
-                <span class="font-mono text-xs text-brand-purple whitespace-nowrap">Route.IsEnabled</span>
+                <span class="font-mono text-xs text-brand-purple break-words">Route.IsEnabled</span>
               </div>
               <p class="mt-2 text-sm/6 text-slate-500">Rewrites route tokens and parameter names to the configured casing style.</p>
             </div>
@@ -745,9 +746,9 @@ builder.Services
           <div class="card relative reveal">
             <div class="glow"></div>
             <div class="relative rounded-2xl p-5">
-              <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
                 <p class="text-base font-medium tracking-tight">Response Formatting</p>
-                <span class="font-mono text-xs text-brand-purple whitespace-nowrap">Response.IsEnabled</span>
+                <span class="font-mono text-xs text-brand-purple break-words">Response.IsEnabled</span>
               </div>
               <p class="mt-2 text-sm/6 text-slate-500">Wraps successful and failed results in one consistent envelope.</p>
             </div>
@@ -755,9 +756,9 @@ builder.Services
           <div class="card relative reveal">
             <div class="glow"></div>
             <div class="relative rounded-2xl p-5">
-              <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
                 <p class="text-base font-medium tracking-tight">JSON Serialization</p>
-                <span class="font-mono text-xs text-brand-purple whitespace-nowrap">Json.IsEnabled</span>
+                <span class="font-mono text-xs text-brand-purple break-words">Json.IsEnabled</span>
               </div>
               <p class="mt-2 text-sm/6 text-slate-500">Applies naming, casing and serializer settings across the whole app.</p>
             </div>
@@ -765,9 +766,9 @@ builder.Services
           <div class="card relative reveal">
             <div class="glow"></div>
             <div class="relative rounded-2xl p-5">
-              <div class="flex items-center justify-between gap-3">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
                 <p class="text-base font-medium tracking-tight">Exception Handling</p>
-                <span class="font-mono text-xs text-brand-purple whitespace-nowrap">ExceptionHandling.IsEnabled</span>
+                <span class="font-mono text-xs text-brand-purple break-words">ExceptionHandling.IsEnabled</span>
               </div>
               <p class="mt-2 text-sm/6 text-slate-500">Maps exceptions to status codes and standardized error payloads.</p>
             </div>
@@ -795,7 +796,7 @@ builder.Services
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs">[controller]</span> and <span class="font-mono text-xs">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written. If a controller has to keep its current URLs, add it to <span class="font-mono text-xs">Route.Controllers.ExcludeControllers</span>, or set <span class="font-mono text-xs">Route.IsEnabled = false</span> and use the other conventions on their own.
+            Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs break-words">[controller]</span> and <span class="font-mono text-xs break-words">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written. If a controller has to keep its current URLs, add it to <span class="font-mono text-xs break-words">Route.Controllers.ExcludeControllers</span>, or set <span class="font-mono text-xs break-words">Route.IsEnabled = false</span> and use the other conventions on their own.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -806,7 +807,7 @@ builder.Services
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            Yes, at several levels. Routing accepts <span class="font-mono text-xs">ExcludeControllers</span> and <span class="font-mono text-xs">ExcludeAreas</span> for MVC, and <span class="font-mono text-xs">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs">ExcludeRoutePatterns</span> for Minimal APIs. Exception handling accepts <span class="font-mono text-xs">ExcludeException</span> and <span class="font-mono text-xs">ExcludeStatusCodes</span>. For response wrapping, the <span class="font-mono text-xs">Response.Hooks.ShouldWrapResponseAsync</span> hook decides per request, so you can skip any single endpoint.
+            Yes, at several levels. Routing accepts <span class="font-mono text-xs break-words">ExcludeControllers</span> and <span class="font-mono text-xs break-words">ExcludeAreas</span> for MVC, and <span class="font-mono text-xs break-words">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs break-words">ExcludeRoutePatterns</span> for Minimal APIs. Exception handling accepts <span class="font-mono text-xs break-words">ExcludeException</span> and <span class="font-mono text-xs break-words">ExcludeStatusCodes</span>. For response wrapping, the <span class="font-mono text-xs break-words">Response.Hooks.ShouldWrapResponseAsync</span> hook decides per request, so you can skip any single endpoint.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -817,7 +818,7 @@ builder.Services
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            Routes are rewritten in the MVC application model before endpoint metadata is built, so generators report the final, transformed URLs. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs">[ProducesResponseType]</span> if it needs to appear in the spec.
+            Routes are rewritten in the MVC application model before endpoint metadata is built, so generators report the final, transformed URLs. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs break-words">[ProducesResponseType]</span> if it needs to appear in the spec.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -828,7 +829,7 @@ builder.Services
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            No. The package references only the <span class="font-mono text-xs">Microsoft.AspNetCore.App</span> shared framework, and serialization runs on <span class="font-mono text-xs">System.Text.Json</span>, which ships with .NET. SourceLink and the analyzers used to build it are development-only and never reach your output.
+            No. The package references only the <span class="font-mono text-xs break-words">Microsoft.AspNetCore.App</span> shared framework, and serialization runs on <span class="font-mono text-xs break-words">System.Text.Json</span>, which ships with .NET. SourceLink and the analyzers used to build it are development-only and never reach your output.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -839,7 +840,7 @@ builder.Services
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            They keep running. AspNetConventions registers one result filter and one exception filter for MVC, plus MVC and Razor Pages conventions; for Minimal APIs it adds a single endpoint filter to the group. Your own filters execute in their normal order. The one real conflict is another global exception handler such as <span class="font-mono text-xs">UseExceptionHandler</span>, which competes for the same exceptions, so remove it or exclude those types.
+            They keep running. AspNetConventions registers one result filter and one exception filter for MVC, plus MVC and Razor Pages conventions; for Minimal APIs it adds a single endpoint filter to the group. Your own filters execute in their normal order. The one real conflict is another global exception handler such as <span class="font-mono text-xs break-words">UseExceptionHandler</span>, which competes for the same exceptions, so remove it or exclude those types.
           </p>
         </details>
       </div>
