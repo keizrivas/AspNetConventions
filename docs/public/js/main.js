@@ -20,6 +20,11 @@ import {
     Moon,
     X,
     ChevronDown,
+    CornerDownRight,
+    Circle,
+    CircleCheck,
+    Plus,
+    Minus,
     ShieldAlert,
     Bug,
     Info,
@@ -48,10 +53,17 @@ import {
     Alpine.data('jsonViewer', JsonViewer);
 
     // Register the jsonResponse component
-    var json = `{"status":"success","statusCode":201,"message":"Transaction created successfully.","data":{"transactionId":"BNK_566C_UT567990-8","amount":250.38,"currency":"USD","fromAccount":"****4582","toAccount":"****9174","status":"pending","createdAt":"[DATE]"},"metadata":{"requestType":"POST","timestamp":"[DATE]","traceId":"00-ed89d1cc507c35126d6f0e933984f774-99b8b9a3feb75652-00","path":"/api/transactions"}}`;
-    var currentDate = new Date().toISOString();
+    // Values are kept deliberately short so no line clips horizontally
+    // inside the response mock at any breakpoint.
+    var json = `{"status":"success","statusCode":201,"message":"Transaction created.","data":{"transactionId":"BNK_5290","amount":250.38,"currency":"USD","fromAccount":"****4582","toAccount":"****9174","status":"pending","createdAt":"[DATE]"},"metadata":{"requestType":"POST","timestamp":"[DATE]","traceId":"00-ed89d1cc-99b8b9a3-00","path":"/api/transactions"}}`;
+    var currentDate = new Date().toISOString().slice(0, 19) + "Z";
     json = json.replace(/\[DATE\]/g, currentDate);
     Alpine.store('jsonResponse', json);
+
+    // Short envelope used by the quickstart section
+    var quickstartJson = `{"status":"success","statusCode":200,"data":{"id":42,"userName":"ada"},"metadata":{"requestType":"GET","timestamp":"[DATE]","path":"/users/42"}}`;
+    quickstartJson = quickstartJson.replace(/\[DATE\]/g, currentDate);
+    Alpine.store('jsonQuickstart', quickstartJson);
 
     // Start Alpine.js after DOM is ready
     Alpine.start();
@@ -73,6 +85,11 @@ import {
             Moon,
             X,
             ChevronDown,
+            CornerDownRight,
+            Circle,
+            CircleCheck,
+            Plus,
+            Minus,
             ShieldAlert,
             Bug,
             Info,

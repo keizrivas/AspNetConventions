@@ -205,6 +205,35 @@ customHead: |
                   </div>
                 </div>
               </div>
+              <div class="relative z-10 flex flex-col gap-2">
+                <p class="text-xs uppercase tracking-wider text-slate-500 mt-2 mb-0.5 max-lg:text-center">
+                  More transformations
+                </p>
+                <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
+                  <div class="text-slate-600 dark:text-slate-400 break-all">UserProfileController</div>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
+                    <span class="font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="text-slate-500 break-all">/user-profile</span>
+                  </div>
+                </div>
+                <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
+                  <div class="text-slate-600 dark:text-slate-400 break-all">GetAllItems()</div>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
+                    <span class="font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="text-slate-500 break-all">/get-all-items</span>
+                  </div>
+                </div>
+                <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
+                  <div class="text-slate-600 dark:text-slate-400 break-all">[HttpGet("{userId:int}")]</div>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
+                    <span class="font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="text-slate-500 break-all">/{user-id:int}</span>
+                  </div>
+                </div>
+              </div>
               <div class="absolute flex justify-center left-1/2 -translate-x-1/2 -bottom-24">
                 <div class="gradient-ring">
                   <div class="inner-content-ring flex justify-center items-center">
@@ -242,56 +271,47 @@ customHead: |
             </div>
           </div>
         </div>
-        <div class="card card-gradient relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2 text-white">
+        <div class="card relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
           <div class="glow"></div>
-          <div class="bg-noise absolute inset-px rounded-2xl opacity-75 bg-black/25 dark:bg-black/50"></div>
           <div class="relative flex flex-col h-full min-h-72 overflow-hidden">
             <a href="/AspNetConventions/docs/json-serialization/" class="group px-4 pt-8 sm:px-10 sm:pt-10">
               <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> JSON Serialization
               </p>
-              <p class="mt-2 max-w-lg text-sm/6 text-slate-200 max-lg:text-center">
+              <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
                 Global JSON serialization control with zero external dependencies.
               </p>
             </a>
             <div class="flex-1 py-5 px-4 sm:px-10 relative">
               <div class="relative flex flex-col gap-2.5 z-10 pr-24 lg:pr-2 xl:pr-18">
                 <div class="ml-3.5">
-                  <ol class="list-disc font-mono space-y-1.5 text-sm">
-                    <li class="opacity-100"> 
-                      WriteIndented
-                    </li>
-                    <li class="opacity-80"> 
-                      AllowTrailingCommas
-                    </li>
-                    <li class="opacity-60"> 
-                      NumberHandling
-                    </li>
-                    <li class="opacity-40"> 
-                      Converters
-                    </li>
-                    <li class="opacity-20"> 
-                      SerializerOptions
-                    </li>
-                    <li class="opacity-5"> 
-                      MaxDepth
-                    </li>
+                  <ol class="list-disc font-mono space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                    <li>CaseStyle</li>
+                    <li>WriteIndented</li>
+                    <li>NumberHandling</li>
+                    <li>Converters</li>
                   </ol>
+                  <a href="/AspNetConventions/docs/json-serialization/serialization-options"
+                    class="inline-flex items-center gap-1 mt-3 font-mono text-sm text-brand-purple hover:underline">
+                    + more
+                    <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                  </a>
                 </div>
               </div>
-              <img src="./assets/images/json.svg" alt="" class="absolute mix-blend-overlay h-56 top-3 right-3 opacity-75" />
+              <img src="./assets/images/json.svg" alt="" class="absolute h-56 top-3 right-3 opacity-15 dark:opacity-25" />
             </div>
           </div>
         </div>
-        <div class="card card-editor relative lg:row-span-2 p-0.5 before:max-lg:rounded-b-4xl! before:lg:rounded-r-4xl! after:max-lg:rounded-b-4xl! after:lg:rounded-r-4xl!">
+        <div class="card card-gradient card-editor relative lg:row-span-2 p-0.5 text-white before:max-lg:rounded-b-4xl! before:lg:rounded-r-4xl! after:max-lg:rounded-b-4xl! after:lg:rounded-r-4xl!">
           <div class="glow"></div>
-          <div class="h-full w-full rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl overflow-hidden">
+          <div class="bg-noise absolute inset-px rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl opacity-75 bg-black/25 dark:bg-black/50"></div>
+          <div class="relative h-full w-full rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl overflow-hidden">
             <div class="relative flex h-full flex-col">
               <a href="/AspNetConventions/docs/response-formatting/" class="group px-4 pt-8 pb-3 sm:px-10 sm:pt-10 sm:pb-0">
                 <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                   <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Response Formatting
                 </p>
-                <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
+                <p class="mt-2 max-w-lg text-sm/6 text-slate-200 max-lg:text-center">
                   Elegant and customizable response models for every endpoint across your API.
                 </p>
               </a>
