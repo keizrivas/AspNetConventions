@@ -35,6 +35,14 @@ customHead: |
       },
       {
         "@type": "Question",
+        "name": "Does it work with Minimal APIs?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, through the route group returned by UseAspNetConventions(), with two limits worth knowing. Route parameter transformation is off by default (MinimalApi.TransformRouteParameters) because Minimal APIs bind strictly by name, so turning it on also requires [FromRoute(Name = \"...\")] on the handler parameters. Endpoints also have to be mapped on the returned group: anything mapped straight on app bypasses response formatting."
+        }
+      },
+      {
+        "@type": "Question",
         "name": "Does it work with Swagger / OpenAPI?",
         "acceptedAnswer": {
           "@type": "Answer",
@@ -338,7 +346,7 @@ app.Run();</code></pre>
   </section>
 
   <!-- features Section -->
-  <section id="features" class="pt-10 pb-24 w-full bg-slate-100 dark:bg-dark-200">
+  <section id="features" class="pt-10 pb-24 w-full">
     <div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-7xl lg:px-8">
       <h2 class="text-center text-base/7 font-semibold text-brand-purple">
         Features
@@ -533,7 +541,7 @@ app.Run();</code></pre>
   </section>
 
   <!-- Quickstart Section -->
-  <section id="quickstart" class="py-20 px-6 w-full">
+  <section id="quickstart" class="py-20 px-6 w-full bg-slate-100 dark:bg-dark-200">
     <div class="mx-auto max-w-7xl">
       <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
         Quickstart
@@ -724,6 +732,17 @@ builder.Services
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
             Yes, at several levels. Routing accepts <span class="font-mono text-xs break-words">ExcludeControllers</span> and <span class="font-mono text-xs break-words">ExcludeAreas</span> for MVC, and <span class="font-mono text-xs break-words">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs break-words">ExcludeRoutePatterns</span> for Minimal APIs. Exception handling accepts <span class="font-mono text-xs break-words">ExcludeException</span> and <span class="font-mono text-xs break-words">ExcludeStatusCodes</span>. For response wrapping, the <span class="font-mono text-xs break-words">Response.Hooks.ShouldWrapResponseAsync</span> hook decides per request, so you can skip any single endpoint.
+          </p>
+        </details>
+        <details class="faq-item card relative reveal">
+          <div class="glow"></div>
+          <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
+            Does it work with Minimal APIs?
+            <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
+            <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
+          </summary>
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
+            Yes, through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>, with two limits worth knowing. Route parameter transformation is off by default (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>) because Minimal APIs bind strictly by name, so turning it on also requires <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters. Endpoints also have to be mapped on the returned group: anything mapped straight on <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
           </p>
         </details>
         <details class="faq-item card relative reveal">
