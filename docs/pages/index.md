@@ -208,7 +208,7 @@ customHead: |
   </section>
 
   <!-- Before / After Section -->
-  <section id="before-after" class="py-20 px-6 w-full overflow-hidden">
+  <section id="before-after" class="py-20 px-6 w-full overflow-hidden bg-slate-100 dark:bg-dark-200">
     <div class="mx-auto max-w-7xl">
       <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
         Before / After
@@ -608,87 +608,6 @@ builder.Services
           </div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- Compatibility Section -->
-  <section id="compatibility" class="py-20 px-6 w-full bg-slate-100 dark:bg-dark-200">
-    <div class="mx-auto max-w-7xl">
-      <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
-        Compatibility
-      </h2>
-      <p class="mx-auto mt-2 max-w-3xl text-center text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
-        Where it runs, and where it stops short.
-      </p>
-      <div class="mt-8 flex flex-wrap items-center justify-center gap-3 reveal">
-        <span class="package-box">.NET 8</span>
-        <span class="package-box">.NET 9</span>
-        <span class="package-box">.NET 10</span>
-      </div>
-      <div class="mt-8 grid gap-6 lg:grid-cols-3 items-stretch">
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-6">
-            <div class="flex items-center gap-2">
-              <i data-lucide="circle-check" class="w-4.5 h-4.5 min-w-4.5 text-emerald-600 dark:text-emerald-400"></i>
-              <p class="text-base font-medium tracking-tight">MVC Controllers</p>
-            </div>
-            <p class="mt-3 text-sm/6 text-slate-500">
-              Fully supported. Routing, parameter binding, response formatting, JSON rules and exception
-              handling all apply through <span class="font-mono text-xs break-words">AddAspNetConventions()</span> on the
-              MVC builder.
-            </p>
-          </div>
-        </div>
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-6">
-            <div class="flex items-center gap-2">
-              <i data-lucide="circle-check" class="w-4.5 h-4.5 min-w-4.5 text-emerald-600 dark:text-emerald-400"></i>
-              <p class="text-base font-medium tracking-tight">Razor Pages</p>
-            </div>
-            <p class="mt-3 text-sm/6 text-slate-500">
-              Fully supported, including page route and property transformation. Add the
-              <span class="font-mono text-xs break-words">@addTagHelper *, AspNetConventions</span> directive so form fields
-              bind to the transformed names.
-            </p>
-          </div>
-        </div>
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-6">
-            <div class="flex items-center gap-2">
-              <i data-lucide="circle" class="w-4.5 h-4.5 min-w-4.5 text-amber-600 dark:text-amber-400"></i>
-              <p class="text-base font-medium tracking-tight">Minimal APIs</p>
-            </div>
-            <p class="mt-3 text-sm/6 text-slate-500">
-              Supported through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>,
-              with two limitations worth knowing up front:
-            </p>
-            <ul class="mt-3 space-y-2 text-sm/6 text-slate-500 list-disc pl-5">
-              <li>
-                Route parameter transformation is <strong>off by default</strong>
-                (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>). Minimal APIs bind strictly
-                by name, so turning it on also requires
-                <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters.
-              </li>
-              <li>
-                Endpoints must be mapped on the returned group. Anything mapped straight on
-                <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
-              </li>
-            </ul>
-            <a href="/AspNetConventions/docs/route-standardization/parameter-binding"
-              class="mt-auto pt-4 inline-flex items-center gap-1 text-sm text-brand-purple hover:underline">
-              Parameter binding details
-              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-            </a>
-          </div>
-        </div>
-      </div>
-      <p class="mt-8 text-center text-sm text-slate-500 reveal">
-        Requires only the <span class="font-mono text-xs break-words">Microsoft.AspNetCore.App</span> shared framework.
-        Serialization runs on <span class="font-mono text-xs break-words">System.Text.Json</span>.
-      </p>
     </div>
   </section>
 
