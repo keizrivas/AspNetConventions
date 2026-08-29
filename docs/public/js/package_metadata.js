@@ -7,9 +7,9 @@ export default {
     watchersCount: 0,
     totalDownloads: 0,
     stargazersCount: 0,
-    // Only true once live counters were actually resolved. The hero stats block
-    // stays hidden entirely while false, so no empty placeholders are rendered.
-    loaded: false,
+    // Only true once the NuGet download count actually resolved. The hero hides
+    // that single item while false, so no empty placeholder is rendered.
+    hasDownloads: false,
     async init() {
 
         const CACHE_KEY = "aspnet_conventions_data";
@@ -75,7 +75,8 @@ export default {
             this.totalDownloads = packageInfo.totalDownloads;
         }
 
-        // Reveal the counters only when every one of them has a real value
-        this.loaded = Boolean(hasGithub && hasNuget);
+        // The GitHub counters are kept in the store but are not surfaced in the
+        // hero today, so only the download count gates what is rendered.
+        this.hasDownloads = Boolean(hasNuget);
     }
 }

@@ -186,22 +186,19 @@ customHead: |
           </div>
         </div>
       </div>
-      <div class="mt-10 flex items-center justify-center gap-4 sm:gap-8 text-sm sm:text-base"
-        x-show="$store.packageMetadata.loaded" x-cloak>
-        <div class="flex items-center gap-2">
-          <i data-lucide="star" class="w-4.5 h-4.5"></i>
-          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.stargazersCount)"></span>
-          <span class="text-slate-500">Stars</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <i data-lucide="download" class="w-4.5 h-4.5"></i>
+      <div class="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm sm:text-base">
+        <div class="flex items-center gap-2" x-show="$store.packageMetadata.hasDownloads" x-cloak>
+          <i data-lucide="download" class="w-4.5 h-4.5 min-w-4.5"></i>
           <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.totalDownloads)"></span>
           <span class="text-slate-500">Downloads</span>
         </div>
         <div class="flex items-center gap-2">
-          <i data-lucide="git-fork" class="w-4.5 h-4.5"></i>
-          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.forksCount)"></span>
-          <span class="text-slate-500">Forks</span>
+          <i data-lucide="package" class="w-4.5 h-4.5 min-w-4.5"></i>
+          <span class="text-slate-500">Zero dependencies</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <i data-lucide="layers" class="w-4.5 h-4.5 min-w-4.5"></i>
+          <span class="text-slate-500">.NET 8 &middot; 9 &middot; 10</span>
         </div>
       </div>
     </div>
