@@ -209,7 +209,7 @@ You can control the verbosity of your responses globally, such as hiding metadat
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
-        // Change Json serialization to "snake_case"
+        // Change JSON serialization to "snake_case"
         options.Json.CaseStyle = CasingStyle.SnakeCase;
 
         // Hide metadata for cleaner responses

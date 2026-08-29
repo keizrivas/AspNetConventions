@@ -31,7 +31,7 @@ export default {
     },
     footer: {
       style: "minimal",
-      content: "Open Source under MIT License | ©2026 AspNetConventions."
+      content: "Open Source under MIT License | © 2026 AspNetConventions."
     }
   },
   theme: {

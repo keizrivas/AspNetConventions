@@ -167,7 +167,7 @@ customHead: |
         Features
       </h2>
       <p class="mx-auto mt-2 max-w-7xl text-center sm:text-4xl font-semibold tracking-tight text-balance">
-        Beautifully Structured Asp.Net applications through Consistent Conventions
+        Beautifully structured ASP.NET applications through Consistent Conventions
       </p>
       <div class="mt-10 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:grid-rows-2">
         <div class="card relative lg:row-span-2 before:lg:rounded-l-4xl! after:lg:rounded-l-4xl!">
@@ -175,7 +175,7 @@ customHead: |
           <div class="relative flex h-full flex-col lg:rounded-l-4xl overflow-hidden">
             <a href="/AspNetConventions/docs/route-standardization/" class="group px-4 pt-8 pb-3 sm:px-10 sm:pt-10 sm:pb-0">
               <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
-                <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Route Standarization
+                <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Route Standardization
               </p>
               <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
                 Turn complex, inconsistent URLs into clean, SEO-friendly paths automatically.
@@ -222,7 +222,7 @@ customHead: |
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Exception Handling
               </p>
               <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
-                A safety net that intercepts, map and formats every failure.
+                A safety net that intercepts, maps and formats every failure.
               </p>
             </a>
             <div class="flex-1 px-4 sm:px-10 py-5 relative">
@@ -250,7 +250,7 @@ customHead: |
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> JSON Serialization
               </p>
               <p class="mt-2 max-w-lg text-sm/6 text-slate-200 max-lg:text-center">
-                Global Json serialization control with zero external dependencies.
+                Global JSON serialization control with zero external dependencies.
               </p>
             </a>
             <div class="flex-1 py-5 px-4 sm:px-10 relative">
@@ -363,7 +363,7 @@ customHead: |
                     <h2 class="mb-6 text-sm font-semibold">Features</h2>
                     <ul class="text-slate-500">
                         <li class="mb-4">
-                            <a href="/AspNetConventions/docs/route-standardization/" class="hover:underline">Route Standarization</a>
+                            <a href="/AspNetConventions/docs/route-standardization/" class="hover:underline">Route Standardization</a>
                         </li>
                         <li class="mb-4">
                             <a href="/AspNetConventions/docs/response-formatting/" class="hover:underline">Response Formatting</a>
@@ -380,8 +380,8 @@ customHead: |
         </div>
         <hr class="my-6 border-slate-400 dark:border-slate-600 sm:mx-auto lg:my-8 opacity-50" />
         <div class="sm:flex sm:items-center sm:justify-between">
-            <p class="text-sm sm:text-center text-slate-400 dark:text-slate-600" x-data="{ year: new Date().getFullYear() }">
-              Open Source under MIT License | © <span x-text="year"></span> AspNetConventions
+            <p class="text-sm sm:text-center text-slate-400 dark:text-slate-600">
+              Open Source under MIT License | © 2026 AspNetConventions
             </p>
         </div>
       </div>
