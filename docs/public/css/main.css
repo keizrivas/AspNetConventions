@@ -30,6 +30,10 @@
 }
 
 @layer base {
+  [x-cloak] {
+    display: none !important;
+  }
+
   body,
   html {
     @apply h-full m-0 bg-white text-slate-950 dark:bg-dark-400 dark:text-white antialiased 

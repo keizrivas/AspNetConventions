@@ -88,7 +88,7 @@ customHead: |
   </nav>
 
   <!-- Hero Section -->
-  <section class="relative pt-24 pb-24 px-6 w-full2 overflow-hidden z-10">
+  <section class="relative pt-24 pb-6 px-6 w-full2 overflow-hidden z-10">
     <div class="absolute top-0 left-1/2 -translate-y-1/2 -translate-x-1/2  w-full max-w-4xl h-40 bg-brand-purple/25 dark:bg-brand-purple/10 blur-[120px] rounded-full -z-10"></div>
     <div class="max-w-7xl mx-auto text-center">
       <a class="package-box mb-8"
@@ -99,16 +99,16 @@ customHead: |
           </svg>
           <span class="font-mono" x-text="$store.packageMetadata.version"></span> Now available
       </a>
-      <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight leading-tight mb-6  ">
-        Dynamic
-        <span class="bg-linear-to-r from-brand-pink via-purple-500 to-brand-purple text-transparent bg-clip-text animate-gradient">
-          Conventions
-        </span>
+      <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight leading-tight mb-6">
+        Stop writing
         <br>
-        For ASP.NET
+        <span class="bg-linear-to-r from-brand-pink via-purple-500 to-brand-purple text-transparent bg-clip-text animate-gradient">
+          the same API plumbing.
+        </span>
       </h1>
-      <p class="text-2xl text-slate-500 mb-10 max-w-3xl mx-auto leading-relaxed">
-        A powerful and zero boilerplate solution for consistent standardization in modern ASP.NET apps.
+      <p class="text-lg md:text-2xl text-slate-500 mb-10 max-w-3xl mx-auto leading-relaxed">
+        AspNetConventions applies routing, response shape, exception handling and JSON rules globally
+        across your ASP.NET Core API. Add the package, call one extension method, done.
       </p>
       <div class="flex flex-wrap justify-center items-center gap-4">
         <a href="/AspNetConventions/docs" class="group relative inline-flex items-center justify-center overflow-hidden rounded-full duration-500 font-medium text-white bg-slate-950 dark:text-slate-950 dark:bg-white h-12 px-6">
@@ -137,20 +137,21 @@ customHead: |
           </div>
         </div>
       </div>
-      <div class="mt-16 flex items-center justify-center gap-2 sm:gap-8">
-        <div class="hidden! flex items-center gap-2">
+      <div class="mt-10 flex items-center justify-center gap-4 sm:gap-8 text-sm sm:text-base"
+        x-show="$store.packageMetadata.loaded" x-cloak>
+        <div class="flex items-center gap-2">
           <i data-lucide="star" class="w-4.5 h-4.5"></i>
-          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.stargazersCount)"></span> 
+          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.stargazersCount)"></span>
           <span class="text-slate-500">Stars</span>
         </div>
-        <div class="hidden! flex items-center gap-2">
+        <div class="flex items-center gap-2">
           <i data-lucide="download" class="w-4.5 h-4.5"></i>
-          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.totalDownloads)"></span> 
+          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.totalDownloads)"></span>
           <span class="text-slate-500">Downloads</span>
         </div>
-        <div class="hidden! flex items-center gap-2">
+        <div class="flex items-center gap-2">
           <i data-lucide="git-fork" class="w-4.5 h-4.5"></i>
-          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.forksCount)"></span> 
+          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.forksCount)"></span>
           <span class="text-slate-500">Forks</span>
         </div>
       </div>
@@ -161,7 +162,7 @@ customHead: |
   </section>
 
   <!-- features Section -->
-  <section id="features" class="py-24 w-full bg-slate-100 dark:bg-dark-200">
+  <section id="features" class="pt-10 pb-24 w-full bg-slate-100 dark:bg-dark-200">
     <div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-7xl lg:px-8">
       <h2 class="text-center text-base/7 font-semibold text-brand-purple">
         Features

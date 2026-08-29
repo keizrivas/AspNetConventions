@@ -6,7 +6,10 @@ export default {
     forksCount: 0,
     watchersCount: 0,
     totalDownloads: 0,
-    stargazersCount: 0, 
+    stargazersCount: 0,
+    // Only true once live counters were actually resolved. The hero stats block
+    // stays hidden entirely while false, so no empty placeholders are rendered.
+    loaded: false,
     async init() {
 
         const CACHE_KEY = "aspnet_conventions_data";
@@ -48,19 +51,31 @@ export default {
         }
     },
     applyData(github, nuget) {
-        // Set Github info
-        this.name = github.name;
-        this.fullName = github.full_name;
-        this.stargazersCount = github.stargazers_count || this.stargazersCount;
-        this.watchersCount = github.watchers_count || this.watchersCount;
-        this.forksCount = github.forks_count || this.forksCount;
+        // Set Github info (absent when the API is unreachable or rate-limited)
+        const hasGithub = github && typeof github.stargazers_count === "number";
+        if (hasGithub) {
+            this.name = github.name;
+            this.fullName = github.full_name;
+            this.stargazersCount = github.stargazers_count;
+            this.watchersCount = github.watchers_count ?? this.watchersCount;
+            this.forksCount = github.forks_count ?? this.forksCount;
+        }
 
         // Set NuGet info
-        if (nuget.data && nuget.data.length > 0) {
-            const packageInfo = nuget.data[0];
+        const packageInfo = nuget && nuget.data && nuget.data.length > 0
+            ? nuget.data[0]
+            : null;
+
+        const hasNuget = packageInfo && typeof packageInfo.totalDownloads === "number";
+        if (packageInfo) {
             this.version = packageInfo.version || this.version;
             this.authors = packageInfo.authors || this.authors;
-            this.totalDownloads = packageInfo.totalDownloads || this.totalDownloads;
         }
+        if (hasNuget) {
+            this.totalDownloads = packageInfo.totalDownloads;
+        }
+
+        // Reveal the counters only when every one of them has a real value
+        this.loaded = Boolean(hasGithub && hasNuget);
     }
 }
