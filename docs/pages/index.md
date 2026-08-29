@@ -155,9 +155,9 @@ customHead: |
           the same API plumbing.
         </span>
       </h1>
-      <p class="text-lg md:text-2xl text-slate-500 mb-10 max-w-3xl mx-auto leading-relaxed">
-        AspNetConventions applies routing, response shape, exception handling and JSON rules globally
-        across your ASP.NET Core API. Add the package, call one extension method, done.
+      <p class="text-lg md:text-2xl text-slate-500 mb-10 max-w-2xl mx-auto leading-relaxed text-balance">
+        Routing, responses, exceptions and JSON — standardized across your
+        ASP.NET Core API by one extension method.
       </p>
       <div class="flex flex-wrap justify-center items-center gap-4">
         <a href="/AspNetConventions/docs" class="group relative inline-flex items-center justify-center overflow-hidden rounded-full duration-500 font-medium text-white bg-slate-950 dark:text-slate-950 dark:bg-white h-12 px-6">
