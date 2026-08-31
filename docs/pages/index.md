@@ -137,7 +137,7 @@ customHead: |
   </nav>
 
   <!-- Hero Section -->
-  <section class="relative pt-24 pb-6 px-6 w-full2 overflow-hidden z-10">
+  <section class="relative pt-24 pb-6 px-6 w-full overflow-hidden z-10">
     <div class="absolute top-0 left-1/2 -translate-y-1/2 -translate-x-1/2  w-full max-w-4xl h-40 bg-brand-purple/25 dark:bg-brand-purple/10 blur-[120px] rounded-full -z-10"></div>
     <div class="max-w-7xl mx-auto text-center">
       <a class="package-box mb-8"
@@ -155,9 +155,9 @@ customHead: |
           the same API plumbing.
         </span>
       </h1>
-      <p class="text-lg md:text-2xl text-slate-500 mb-10 max-w-2xl mx-auto leading-relaxed text-balance">
+      <p class="text-lg md:text-2xl text-slate-600 dark:text-slate-300 mb-10 max-w-3xl mx-auto leading-relaxed text-balance">
         Routing, responses, exceptions and JSON — standardized across your
-        ASP.NET Core API by one extension method.
+        ASP.NET Core API with one extension method.
       </p>
       <div class="flex flex-wrap justify-center items-center gap-4">
         <a href="/AspNetConventions/docs" class="group relative inline-flex items-center justify-center overflow-hidden rounded-full duration-500 font-medium text-white bg-slate-950 dark:text-slate-950 dark:bg-white h-12 px-6">
@@ -187,18 +187,17 @@ customHead: |
         </div>
       </div>
       <div class="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm sm:text-base">
-        <div class="flex items-center gap-2" x-show="$store.packageMetadata.hasDownloads" x-cloak>
-          <i data-lucide="download" class="w-4.5 h-4.5 min-w-4.5"></i>
-          <span class="font-medium font-mono" x-text="Formatter.format($store.packageMetadata.totalDownloads)"></span>
-          <span class="text-slate-500">Downloads</span>
+        <div class="flex items-center gap-2">
+          <i data-lucide="scale" class="w-4.5 h-4.5 min-w-4.5"></i>
+          <span class="text-slate-600 dark:text-slate-400">MIT licensed</span>
         </div>
         <div class="flex items-center gap-2">
           <i data-lucide="package" class="w-4.5 h-4.5 min-w-4.5"></i>
-          <span class="text-slate-500">Zero dependencies</span>
+          <span class="text-slate-600 dark:text-slate-400">Zero dependencies</span>
         </div>
         <div class="flex items-center gap-2">
           <i data-lucide="layers" class="w-4.5 h-4.5 min-w-4.5"></i>
-          <span class="text-slate-500">.NET 8 &middot; 9 &middot; 10</span>
+          <span class="text-slate-600 dark:text-slate-400">.NET 8 &middot; 9 &middot; 10</span>
         </div>
       </div>
     </div>
