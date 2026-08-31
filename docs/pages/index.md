@@ -329,15 +329,12 @@ customHead: |
   </section>
 
   <!-- features Section -->
-  <section id="features" class="pt-20 pb-24 w-full">
-    <div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-7xl lg:px-8">
-      <h2 class="text-center text-base/7 font-semibold text-brand-purple">
-        Features
-      </h2>
-      <p class="mx-auto mt-2 max-w-7xl text-center sm:text-4xl font-semibold tracking-tight text-balance">
-        Beautifully structured ASP.NET applications through Consistent Conventions
+  <section id="features" class="pt-20 pb-24 w-full bg-slate-100 dark:bg-dark-200">
+    <div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-none lg:px-12 xl:px-20">
+      <p class="max-w-3xl text-2xl sm:text-4xl font-semibold tracking-tight text-balance">
+        Four conventions, one call, every endpoint.
       </p>
-      <p class="mx-auto mt-4 max-w-2xl text-center text-sm/6 text-slate-600 dark:text-slate-400">
+      <p class="mt-4 max-w-2xl text-sm/6 text-slate-600 dark:text-slate-400">
         All four are on by default, and each one switches off on its own through
         <span class="font-mono text-xs">IsEnabled</span> — take the whole set or only the parts you want.
       </p>
@@ -349,7 +346,7 @@ customHead: |
               <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Route Standardization
               </p>
-              <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
+              <p class="mt-2 max-w-lg text-sm/6 text-slate-600 dark:text-slate-400 max-lg:text-center">
                 Turn complex, inconsistent URLs into clean, SEO-friendly paths automatically.
               </p>
             </a>
@@ -377,7 +374,7 @@ customHead: |
                 </div>
               </div>
               <div class="relative z-10 flex flex-col gap-2">
-                <p class="text-xs uppercase tracking-wider text-slate-500 mt-2 mb-0.5 max-lg:text-center">
+                <p class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400 mt-2 mb-0.5 max-lg:text-center">
                   More transformations
                 </p>
                 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
@@ -385,7 +382,7 @@ customHead: |
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
                     <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
-                    <span class="text-slate-500 break-all">/user-profile</span>
+                    <span class="text-slate-600 dark:text-slate-400 break-all">/user-profile</span>
                   </div>
                 </div>
                 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
@@ -393,7 +390,7 @@ customHead: |
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
                     <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
-                    <span class="text-slate-500 break-all">/get-all-items</span>
+                    <span class="text-slate-600 dark:text-slate-400 break-all">/get-all-items</span>
                   </div>
                 </div>
                 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
@@ -401,7 +398,7 @@ customHead: |
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
                     <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
-                    <span class="text-slate-500 break-all">/{user-id:int}</span>
+                    <span class="text-slate-600 dark:text-slate-400 break-all">/{user-id:int}</span>
                   </div>
                 </div>
               </div>
@@ -422,7 +419,7 @@ customHead: |
               <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Exception Handling
               </p>
-              <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
+              <p class="mt-2 max-w-lg text-sm/6 text-slate-600 dark:text-slate-400 max-lg:text-center">
                 A safety net that intercepts, maps and formats every failure.
               </p>
             </a>
@@ -442,15 +439,14 @@ customHead: |
             </div>
           </div>
         </div>
-        <div class="card card-gradient relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
+        <div class="card relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
           <div class="glow"></div>
-          <div class="bg-noise absolute inset-px rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl opacity-75 bg-black/25 dark:bg-black/50"></div>
-          <div class="relative flex flex-col h-full min-h-72 overflow-hidden">
+          <div class="relative flex flex-col h-full min-h-72 rounded-2xl overflow-hidden">
             <a href="/AspNetConventions/docs/json-serialization/" class="group px-4 pt-8 sm:px-10 sm:pt-10">
               <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> JSON Serialization
               </p>
-              <p class="mt-2 max-w-lg text-sm/6 text-slate-200 max-lg:text-center">
+              <p class="mt-2 max-w-lg text-sm/6 text-slate-600 dark:text-slate-400 max-lg:text-center">
                 Global JSON serialization control with zero external dependencies.
               </p>
             </a>
@@ -482,7 +478,7 @@ customHead: |
                 <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                   <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Response Formatting
                 </p>
-                <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
+                <p class="mt-2 max-w-lg text-sm/6 text-slate-600 dark:text-slate-400 max-lg:text-center">
                   Elegant and customizable response models for every endpoint across your API.
                 </p>
               </a>
@@ -527,8 +523,17 @@ customHead: |
     </div>
   </section>
 
+  <!-- Section divider -->
+  <div aria-hidden="true" class="relative w-full overflow-hidden">
+    <div class="mx-auto max-w-7xl px-6">
+      <div class="h-px w-full bg-linear-to-r from-transparent via-brand-purple/40 to-transparent"></div>
+    </div>
+    <img src="assets/images/logo_3d-alpha.png" alt=""
+      class="pointer-events-none absolute -top-14 right-6 sm:right-16 w-28 sm:w-36 rotate-12 opacity-40 dark:opacity-25">
+  </div>
+
   <!-- FAQ Section -->
-  <section id="faq" class="py-20 px-6 w-full bg-slate-100 dark:bg-dark-200">
+  <section id="faq" class="py-20 px-6 w-full">
     <div class="mx-auto max-w-3xl">
       <p class="text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
         Questions worth asking first.
@@ -594,7 +599,9 @@ customHead: |
   </section>
 
   <!-- Final CTA Section -->
-  <section id="get-started" class="py-20 px-6 w-full">
+  <section id="get-started" class="relative py-20 px-6 w-full overflow-hidden">
+    <img src="assets/images/logo_3d-alpha.png" alt=""
+      class="pointer-events-none absolute -left-24 -bottom-24 -z-10 w-80 md:w-120 -rotate-12 opacity-50 dark:opacity-30">
     <div class="card card-gradient relative mx-auto max-w-5xl text-white overflow-hidden reveal">
       <div class="glow"></div>
       <div class="bg-noise absolute inset-px rounded-2xl opacity-75 bg-black/25 dark:bg-black/50"></div>
@@ -646,7 +653,7 @@ customHead: |
             <div class="grid grid-cols-1 gap-8 sm:gap-6 sm:grid-cols-2 text-sm">
                 <div>
                     <h2 class="mb-6 text-sm font-semibold">Source</h2>
-                    <ul class="text-slate-500">
+                    <ul class="text-slate-600 dark:text-slate-400">
                         <li class="mb-4">
                             <a href="https://www.nuget.org/packages/AspNetConventions" class="hover:underline">NuGet</a>
                         </li>
@@ -660,7 +667,7 @@ customHead: |
                 </div>
                 <div>
                     <h2 class="mb-6 text-sm font-semibold">Features</h2>
-                    <ul class="text-slate-500">
+                    <ul class="text-slate-600 dark:text-slate-400">
                         <li class="mb-4">
                             <a href="/AspNetConventions/docs/route-standardization/" class="hover:underline">Route Standardization</a>
                         </li>
@@ -679,7 +686,7 @@ customHead: |
         </div>
         <hr class="my-6 border-slate-400 dark:border-slate-600 sm:mx-auto lg:my-8 opacity-50" />
         <div class="sm:flex sm:items-center sm:justify-between">
-            <p class="text-sm sm:text-center text-slate-400 dark:text-slate-600">
+            <p class="text-sm sm:text-center text-slate-600 dark:text-slate-400">
               Open Source under MIT License | © 2026 AspNetConventions
             </p>
         </div>
