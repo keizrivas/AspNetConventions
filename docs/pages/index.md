@@ -224,176 +224,123 @@ customHead: |
   </section>
 
   <!-- Before / After Section -->
-  <section id="before-after" class="py-20 px-6 w-full overflow-hidden bg-slate-100 dark:bg-dark-200">
+  <section id="before-after" class="pt-8 pb-20 px-6 w-full">
     <div class="mx-auto max-w-7xl">
-      <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
-        Before / After
-      </h2>
-      <p class="mx-auto mt-2 max-w-3xl text-center text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
-        Same behavior. A fraction of the code.
-      </p>
-      <div class="mt-10 grid gap-6 lg:grid-cols-2 items-start">
-        <div class="card relative reveal">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight">
+            The same endpoint, minus the plumbing.
+          </h2>
+          <p class="mt-3 max-w-xl text-sm/6 text-slate-600 dark:text-slate-300">
+            Routing, the response envelope and error mapping are rewritten by hand in every
+            action. Drag the slider to hand them over, one convention at a time.
+          </p>
+        </div>
+        <p class="flex items-center gap-2.5 font-mono text-sm whitespace-nowrap text-slate-600 dark:text-slate-300">
+          <span class="text-base">34</span> lines
+          <i data-lucide="arrow-right" class="w-4 h-4 text-brand-purple"></i>
+          <span class="text-base font-medium text-brand-purple">15</span>
+        </p>
+      </div>
+      <div class="mt-8 grid gap-6 items-start lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" data-diff>
+        <div class="card relative">
           <div class="glow"></div>
-          <div class="px-4 pt-5 sm:px-5">
-            <p class="group-hover:underline flex items-center mb-2 text-lg font-medium tracking-tight max-lg:text-center">
-              Before
-            </p>
-            <p class="mb-4 max-w-lg text-sm/6 text-slate-500">
-              Routing, error handling and the response shape are rewritten by hand in every action,
-              so a single endpoint grows to fifteen lines of boilerplate.
-            </p>
-          </div>
-          <div class="relative flex h-full flex-col rounded-2xl overflow-hidden">
-            <div class="flex flex-col gap-y-3 bg-glass shadow-xl rounded-3xl p-3 m-3">
-              <div class="flex gap-x-1.5 ml-1.5 mt-1 mb-2">
-                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+          <div class="relative flex flex-col gap-y-3 rounded-2xl p-3">
+            <div class="flex items-center gap-x-3 px-1.5 pt-1">
+              <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
+                <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
+                OrdersController.cs
               </div>
-              <div class="flex items-center gap-x-3">
-                  <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
-                  <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
-                  OrdersController.cs
-                  <i data-lucide="x" class="min-w-3 ml-2.5"></i>
-                </div>
-                <span class="ml-auto rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-medium px-2.5 py-1 whitespace-nowrap">
-                  Before
-                </span>
-              </div>
-<pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed p-4">
-<code><span class="text-amber-600 dark:text-amber-300">[ApiController]</span>
-<span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"api/[controller]"</span>)]</span>
-<span class="text-purple-600 dark:text-purple-300">public class</span> <span class="text-blue-600 dark:text-blue-400">OrdersController</span> : <span class="text-blue-600 dark:text-blue-400">ControllerBase</span>
-{
-    <span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"[action]/{orderId}"</span>)]</span>
-    <span class="text-purple-600 dark:text-purple-300">public async</span> Task&lt;IActionResult&gt; GetOrderById(<span class="text-purple-600 dark:text-purple-300">int</span> orderId)
-    {
-        <span class="text-purple-600 dark:text-purple-300">try</span>
-        {
-            <span class="text-purple-600 dark:text-purple-300">var</span> order = <span class="text-purple-600 dark:text-purple-300">await</span> _orders.FindAsync(orderId);
-<span></span>
-            <span class="text-purple-600 dark:text-purple-300">if</span> (order <span class="text-purple-600 dark:text-purple-300">is null</span>)
-                <span class="text-purple-600 dark:text-purple-300">return</span> NotFound(<span class="text-purple-600 dark:text-purple-300">new</span>
-                {
-                    Success = <span class="text-purple-600 dark:text-purple-300">false</span>,
-                    Message = <span class="text-emerald-600 dark:text-emerald-300">"Order not found."</span>
-                });
-<span></span>
-            <span class="text-purple-600 dark:text-purple-300">return</span> Ok(<span class="text-purple-600 dark:text-purple-300">new</span>
-            {
-                Success = <span class="text-purple-600 dark:text-purple-300">true</span>,
-                Data = order
-            });
-        }
-        <span class="text-purple-600 dark:text-purple-300">catch</span> (Exception ex)
-        {
-            <span class="text-purple-600 dark:text-purple-300">return</span> BadRequest(<span class="text-purple-600 dark:text-purple-300">new</span>
-            {
-                Success = <span class="text-purple-600 dark:text-purple-300">false</span>,
-                Message = ex.Message ?? <span class="text-emerald-600 dark:text-emerald-300">"An unexpected error occurred."</span>
-            });
-        }
-    }
-}</code></pre>
-              <div class="flex ml-1.5 gap-x-2">
-                <div class="bg-blue-400/40 rounded-2xl w-5 p-1.5"></div>
-                <div class="bg-dark-50/20 dark:bg-dark-50/80 rounded-2xl w-24 p-1.5"></div>
-              </div>
+              <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
+                <span data-diff-label>Before</span>
+              </span>
+            </div>
+<pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs leading-relaxed p-4"><code class="diff-lines" style="--diff-count:34">
+            <span class="dl" data-add="4"><span class="text-slate-500">// Program.cs</span></span>
+            <span class="dl" data-add="4">builder.Services.AddControllers().<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>();</span>
+            <span class="dl" data-add="4"></span>
+            <span class="dl" data-add="4"><span class="text-slate-500">// OrdersController.cs</span></span>
+            <span class="dl"><span class="text-amber-600 dark:text-amber-300">[ApiController]</span></span>
+            <span class="dl dl-swap" data-swap="1"><span class="dv dv-before"><span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"api/[controller]"</span>)]</span></span><span class="dv dv-after"><span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"[controller]"</span>)]</span></span></span>
+            <span class="dl"><span class="text-purple-600 dark:text-purple-300">public class</span> <span class="text-blue-600 dark:text-blue-400">OrdersController</span> : <span class="text-blue-600 dark:text-blue-400">ControllerBase</span></span>
+            <span class="dl">{</span>
+            <span class="dl" style="--i:4"><span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"[action]/{orderId}"</span>)]</span></span>
+            <span class="dl" style="--i:4"><span class="text-purple-600 dark:text-purple-300">public async</span> Task&lt;ActionResult&gt; GetOrderById(<span class="text-purple-600 dark:text-purple-300">int</span> orderId)</span>
+            <span class="dl" style="--i:4">{</span>
+            <span class="dl" style="--i:8" data-remove="2"><span class="text-purple-600 dark:text-purple-300">try</span></span>
+            <span class="dl" style="--i:8" data-remove="2">{</span>
+            <span class="dl" style="--i:12" data-dedent="2"><span class="text-purple-600 dark:text-purple-300">var</span> order = <span class="text-purple-600 dark:text-purple-300">await</span> _orders.FindAsync(orderId);</span>
+            <span class="dl" style="--i:12" data-dedent="2"></span>
+            <span class="dl" style="--i:12" data-dedent="2"><span class="text-purple-600 dark:text-purple-300">if</span> (order <span class="text-purple-600 dark:text-purple-300">is null</span>)</span>
+            <span class="dl dl-swap" style="--i:16" data-dedent="2" data-swap="3"><span class="dv dv-before"><span class="text-purple-600 dark:text-purple-300">return</span> NotFound(<span class="text-purple-600 dark:text-purple-300">new</span></span><span class="dv dv-after"><span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.NotFound(message: <span class="text-emerald-600 dark:text-emerald-300">"Order not found."</span>);</span></span>
+            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">{</span>
+            <span class="dl" style="--i:20" data-remove="3" data-dedent="2">Success = <span class="text-purple-600 dark:text-purple-300">false</span>,</span>
+            <span class="dl" style="--i:20" data-remove="3" data-dedent="2">Message = <span class="text-emerald-600 dark:text-emerald-300">"Order not found."</span></span>
+            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">});</span>
+            <span class="dl" style="--i:12" data-dedent="2"></span>
+            <span class="dl dl-swap" style="--i:12" data-dedent="2" data-swap="3"><span class="dv dv-before"><span class="text-purple-600 dark:text-purple-300">return</span> Ok(<span class="text-purple-600 dark:text-purple-300">new</span></span><span class="dv dv-after"><span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.Ok(order);</span></span>
+            <span class="dl" style="--i:12" data-remove="3" data-dedent="2">{</span>
+            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">Success = <span class="text-purple-600 dark:text-purple-300">true</span>,</span>
+            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">Data = order</span>
+            <span class="dl" style="--i:12" data-remove="3" data-dedent="2">});</span>
+            <span class="dl" style="--i:8" data-remove="2">}</span>
+            <span class="dl" style="--i:8" data-remove="2"><span class="text-purple-600 dark:text-purple-300">catch</span> (ValidationException ex)</span>
+            <span class="dl" style="--i:8" data-remove="2">{</span>
+            <span class="dl" style="--i:12" data-remove="2"><span class="text-purple-600 dark:text-purple-300">return</span> BadRequest(<span class="text-purple-600 dark:text-purple-300">new</span></span>
+            <span class="dl" style="--i:12" data-remove="2">{</span>
+            <span class="dl" style="--i:16" data-remove="2">Success = <span class="text-purple-600 dark:text-purple-300">false</span>,</span>
+            <span class="dl" style="--i:16" data-remove="2">Message = ex.Message</span>
+            <span class="dl" style="--i:12" data-remove="2">});</span>
+            <span class="dl" style="--i:8" data-remove="2">}</span>
+            <span class="dl" style="--i:4">}</span>
+            <span class="dl">}</span>
+</code></pre>
+            <div class="hidden lg:flex items-center gap-4 px-2 pb-1">
+              <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Before</span>
+              <input type="range" min="0" max="4" step="1" value="0" class="diff-range"
+                aria-label="Apply the conventions, one step at a time" data-diff-range>
+              <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">After</span>
             </div>
           </div>
         </div>
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl overflow-hidden">
-            <div class="px-4 pt-5 sm:px-5">
-              <p class="group-hover:underline flex items-center mb-2 text-lg font-medium tracking-tight max-lg:text-center">
-                After
-              </p>
-              <p class="mb-4 max-w-lg text-sm/6 text-slate-500">
-                The action keeps only what is unique to it. Everything else is configured once
-                on startup and applied everywhere.
-              </p>
-              <ul class="space-y-3">
-                <li class="flex items-start gap-2.5 text-sm">
-                  <i data-lucide="route" class="w-4 h-4 min-w-4 mt-1 text-brand-purple"></i>
-                  <span class="text-slate-600 dark:text-slate-300">
-                    Generated URL <span class="font-mono text-xs text-slate-500">/orders/get-order-by-id/{order-id}</span>
-                    <span class="block text-xs text-slate-500">Tokens and parameters rewritten to your case style.</span>
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5 text-sm">
-                  <i data-lucide="shield-alert" class="w-4 h-4 min-w-4 mt-1 text-pink-500"></i>
-                  <span class="text-slate-600 dark:text-slate-300">
-                    Exception mapping applied globally
-                    <span class="block text-xs text-slate-500">One handler turns every exception into a status code.</span>
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5 text-sm">
-                  <i data-lucide="package" class="w-4 h-4 min-w-4 mt-1 text-emerald-500"></i>
-                  <span class="text-slate-600 dark:text-slate-300">
-                    Envelope and status codes handled
-                    <span class="block text-xs text-slate-500">Return the payload; the wrapper is added for you.</span>
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5 text-sm">
-                  <i data-lucide="braces" class="w-4 h-4 min-w-4 mt-1 text-blue-500"></i>
-                  <span class="text-slate-600 dark:text-slate-300">
-                    Parameter binding kept intact
-                    <span class="block text-xs text-slate-500">Renamed segments still bind to the original arguments.</span>
-                  </span>
-                </li>
-                <li class="flex items-start gap-2.5 text-sm">
-                  <i data-lucide="file-json" class="w-4 h-4 min-w-4 mt-1 text-amber-500"></i>
-                  <span class="text-slate-600 dark:text-slate-300">
-                    JSON serialization configured once
-                    <span class="block text-xs text-slate-500">The same options for every response, no attributes.</span>
-                  </span>
-                </li>
-              </ul>
-            </div>
-            <div class="flex flex-col gap-y-3 bg-glass shadow-xl rounded-3xl p-3 m-3 mt-5">
-              <div class="flex gap-x-1.5 ml-1.5 mt-1 mb-2">
-                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              </div>
-              <div class="flex items-center gap-x-3">
-                  <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
-                  <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
-                  OrdersController.cs
-                  <i data-lucide="x" class="min-w-3 ml-2.5"></i>
-                </div>
-                <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
-                  After
-                </span>
-              </div>
-            <pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed p-4"><code><span class="text-slate-500">// Program.cs</span>
-builder.Services.AddControllers().<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>();
-<span></span>
-<span class="text-slate-500">// OrdersController.cs</span>
-<span class="text-amber-600 dark:text-amber-300">[ApiController]</span>
-<span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"[controller]"</span>)]</span>
-<span class="text-purple-600 dark:text-purple-300">public class</span> <span class="text-blue-600 dark:text-blue-400">OrdersController</span> : <span class="text-blue-600 dark:text-blue-400">ControllerBase</span>
-{
-    <span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"[action]/{orderId}"</span>)]</span>
-    <span class="text-purple-600 dark:text-purple-300">public async</span> Task&lt;IActionResult&gt; GetOrderById(<span class="text-purple-600 dark:text-purple-300">int</span> orderId)
-    {
-        <span class="text-purple-600 dark:text-purple-300">var</span> order = <span class="text-purple-600 dark:text-purple-300">await</span> _orders.FindAsync(orderId);
-<span></span>
-        <span class="text-purple-600 dark:text-purple-300">if</span> (order <span class="text-purple-600 dark:text-purple-300">is null</span>)
-            <span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.NotFound(<span class="text-emerald-600 dark:text-emerald-300">$"Order {orderId} not found."</span>);
-<span></span>
-        <span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.Ok(order);
-    }
-}</code></pre>
-              <div class="flex ml-1.5 gap-x-2">
-                <div class="bg-blue-400/40 rounded-2xl w-5 p-1.5"></div>
-                <div class="bg-dark-50/20 dark:bg-dark-50/80 rounded-2xl w-24 p-1.5"></div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ul class="flex flex-col gap-5 lg:pt-2">
+          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="1">
+            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
+              <i data-lucide="route" class="w-4 h-4 text-brand-purple"></i>
+            </span>
+            <span class="text-sm">
+              <span class="font-medium text-slate-900 dark:text-white">Routes rewritten to your case style</span>
+              <span class="mt-0.5 block font-mono text-xs text-brand-purple">/orders/get-order-by-id/{order-id}</span><span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">Controller and action tokens and route parameters, all in one casing.</span>
+            </span>
+          </li>
+          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="2">
+            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-pink-500"></i>
+            </span>
+            <span class="text-sm">
+              <span class="font-medium text-slate-900 dark:text-white">Exception mapping applied globally</span>
+              <span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">One handler turns every exception into a status code and an error payload.</span>
+            </span>
+          </li>
+          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="3">
+            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
+              <i data-lucide="package" class="w-4 h-4 text-emerald-500"></i>
+            </span>
+            <span class="text-sm">
+              <span class="font-medium text-slate-900 dark:text-white">Envelope and status codes handled</span>
+              <span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">Return the payload; the wrapper, the status and the metadata are added for you.</span>
+            </span>
+          </li>
+          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="4">
+            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
+              <i data-lucide="file-json" class="w-4 h-4 text-amber-500"></i>
+            </span>
+            <span class="text-sm">
+              <span class="font-medium text-slate-900 dark:text-white">JSON serialization configured once</span>
+              <span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">The same casing and serializer options for every response, with no attributes.</span>
+            </span>
+          </li>
+        </ul>
       </div>
     </div>
   </section>

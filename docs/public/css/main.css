@@ -403,3 +403,155 @@
     }
   }
 }
+
+/* Before / After scrubber
+   The code panel is locked to the height of the "before" state, so collapsing a
+   line never moves anything outside the panel while the range input is dragged. */
+.diff-lines {
+  --diff-line-h: 1.5em;
+  display: flex;
+  flex-direction: column;
+  /* Locked so a line box can never be taller than the slot reserved for it. */
+  line-height: 1.5;
+  white-space: normal;
+  height: calc(var(--diff-count, 34) * var(--diff-line-h));
+}
+
+.dl {
+  flex: 0 0 auto;
+  height: var(--diff-line-h);
+  padding-left: calc(var(--i, 0) * 1ch);
+  white-space: pre;
+  overflow: hidden;
+  transform-origin: left top;
+  transition: height 0.35s ease, opacity 0.25s ease, transform 0.35s ease,
+    padding-left 0.35s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dl:empty::after {
+  content: "\00a0";
+}
+
+.dl.is-dedented {
+  padding-left: calc((var(--i, 0) - 4) * 1ch);
+}
+
+.dl.is-doomed {
+  background-color: color-mix(in oklab, var(--color-rose-500) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-rose-500);
+}
+
+.dl.is-gone {
+  height: 0;
+  opacity: 0;
+  transform: scaleY(0.35);
+}
+
+.dl-swap {
+  display: grid;
+}
+
+.dl-swap > .dv {
+  grid-area: 1 / 1;
+  transition: opacity 0.3s ease;
+}
+
+.dl-swap > .dv-after {
+  opacity: 0;
+}
+
+.dl.is-swapped > .dv-before {
+  opacity: 0;
+}
+
+.dl.is-swapped > .dv-after {
+  opacity: 1;
+}
+
+.diff-range {
+  accent-color: var(--color-brand-purple);
+  @apply h-1.5 w-full cursor-pointer appearance-none rounded-full 
+    bg-slate-300 dark:bg-dark-50 outline-none;
+}
+
+.diff-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: linear-gradient(to right, var(--color-brand-pink), var(--color-brand-purple));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.diff-range::-moz-range-thumb {
+  height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: linear-gradient(to right, var(--color-brand-pink), var(--color-brand-purple));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.diff-range:focus-visible {
+  @apply ring-2 ring-brand-purple ring-offset-2 ring-offset-white dark:ring-offset-dark-400;
+}
+
+.diff-benefit {
+  opacity: 0.4;
+  transition: opacity 0.3s ease;
+}
+
+.diff-benefit.is-lit {
+  opacity: 1;
+}
+
+/* Below the breakpoint the panel is a plain static diff: no scrubber, removed
+   lines struck through, and the benefit list in full underneath. */
+@media (max-width: 1023px) {
+  .diff-lines {
+    height: auto;
+  }
+
+  .dl {
+    height: auto !important;
+    padding-left: calc(var(--i, 0) * 1ch) !important;
+    opacity: 1 !important;
+    transform: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    transition: none;
+  }
+
+  .dl[data-remove] {
+    opacity: 0.5 !important;
+    text-decoration: line-through;
+  }
+
+  .dl-swap {
+    display: block;
+  }
+
+  .dl-swap > .dv-before {
+    opacity: 0.5 !important;
+    text-decoration: line-through;
+  }
+
+  .dl-swap > .dv-after {
+    opacity: 1 !important;
+  }
+
+  .diff-benefit {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl,
+  .dl-swap > .dv {
+    transition: none;
+  }
+}
