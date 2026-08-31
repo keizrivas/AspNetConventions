@@ -35,6 +35,14 @@ customHead: |
       },
       {
         "@type": "Question",
+        "name": "Do I have to take all four conventions?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Route standardization, response formatting, JSON serialization and exception handling are all on by default, and each one is turned off on its own: Route.IsEnabled, Response.IsEnabled, Json.IsEnabled, ExceptionHandling.IsEnabled. Every one can also be narrowed down to specific controllers, areas, tags or route patterns instead of being switched off entirely."
+        }
+      },
+      {
+        "@type": "Question",
         "name": "Does it work with Minimal APIs?",
         "acceptedAnswer": {
           "@type": "Answer",
@@ -227,21 +235,38 @@ customHead: |
       <div class="mt-10 grid gap-6 lg:grid-cols-2 items-start">
         <div class="card relative reveal">
           <div class="glow"></div>
+          <div class="px-4 pt-5 sm:px-5">
+            <p class="group-hover:underline flex items-center mb-2 text-lg font-medium tracking-tight max-lg:text-center">
+              Before
+            </p>
+            <p class="mb-4 max-w-lg text-sm/6 text-slate-500">
+              Routing, error handling and the response shape are rewritten by hand in every action,
+              so a single endpoint grows to fifteen lines of boilerplate.
+            </p>
+          </div>
           <div class="relative flex h-full flex-col rounded-2xl overflow-hidden">
-            <div class="flex items-center gap-x-1.5 px-4 pt-4">
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <span class="ml-2 font-mono text-xs text-slate-500">OrdersController.cs</span>
-              <span class="ml-auto rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-medium px-2.5 py-1 whitespace-nowrap">
-                Before
-              </span>
-            </div>
-            <pre class="mt-3 mx-3 mb-3 rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 p-4 overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed"><code><span class="text-amber-600 dark:text-amber-300">[ApiController]</span>
+            <div class="flex flex-col gap-y-3 bg-glass shadow-xl rounded-3xl p-3 m-3">
+              <div class="flex gap-x-1.5 ml-1.5 mt-1 mb-2">
+                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+              </div>
+              <div class="flex items-center gap-x-3">
+                  <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
+                  <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
+                  OrdersController.cs
+                  <i data-lucide="x" class="min-w-3 ml-2.5"></i>
+                </div>
+                <span class="ml-auto rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-300 text-xs font-medium px-2.5 py-1 whitespace-nowrap">
+                  Before
+                </span>
+              </div>
+<pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed p-4">
+<code><span class="text-amber-600 dark:text-amber-300">[ApiController]</span>
 <span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"api/[controller]"</span>)]</span>
 <span class="text-purple-600 dark:text-purple-300">public class</span> <span class="text-blue-600 dark:text-blue-400">OrdersController</span> : <span class="text-blue-600 dark:text-blue-400">ControllerBase</span>
 {
-    <span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"GetOrderById/{orderId}"</span>)]</span>
+    <span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"[action]/{orderId}"</span>)]</span>
     <span class="text-purple-600 dark:text-purple-300">public async</span> Task&lt;IActionResult&gt; GetOrderById(<span class="text-purple-600 dark:text-purple-300">int</span> orderId)
     {
         <span class="text-purple-600 dark:text-purple-300">try</span>
@@ -249,56 +274,109 @@ customHead: |
             <span class="text-purple-600 dark:text-purple-300">var</span> order = <span class="text-purple-600 dark:text-purple-300">await</span> _orders.FindAsync(orderId);
 <span></span>
             <span class="text-purple-600 dark:text-purple-300">if</span> (order <span class="text-purple-600 dark:text-purple-300">is null</span>)
-                <span class="text-purple-600 dark:text-purple-300">return</span> NotFound(<span class="text-purple-600 dark:text-purple-300">new</span> ApiResponse&lt;Order&gt;
+                <span class="text-purple-600 dark:text-purple-300">return</span> NotFound(<span class="text-purple-600 dark:text-purple-300">new</span>
                 {
                     Success = <span class="text-purple-600 dark:text-purple-300">false</span>,
                     Message = <span class="text-emerald-600 dark:text-emerald-300">"Order not found."</span>
                 });
 <span></span>
-            <span class="text-purple-600 dark:text-purple-300">return</span> Ok(<span class="text-purple-600 dark:text-purple-300">new</span> ApiResponse&lt;Order&gt;
+            <span class="text-purple-600 dark:text-purple-300">return</span> Ok(<span class="text-purple-600 dark:text-purple-300">new</span>
             {
                 Success = <span class="text-purple-600 dark:text-purple-300">true</span>,
                 Data = order
             });
         }
-        <span class="text-purple-600 dark:text-purple-300">catch</span> (ValidationException ex)
+        <span class="text-purple-600 dark:text-purple-300">catch</span> (Exception ex)
         {
-            <span class="text-purple-600 dark:text-purple-300">return</span> BadRequest(<span class="text-purple-600 dark:text-purple-300">new</span> ApiResponse&lt;Order&gt;
+            <span class="text-purple-600 dark:text-purple-300">return</span> BadRequest(<span class="text-purple-600 dark:text-purple-300">new</span>
             {
                 Success = <span class="text-purple-600 dark:text-purple-300">false</span>,
-                Message = ex.Message
-            });
-        }
-        <span class="text-purple-600 dark:text-purple-300">catch</span> (Exception)
-        {
-            <span class="text-purple-600 dark:text-purple-300">return</span> StatusCode(<span class="text-amber-600 dark:text-amber-300">500</span>, <span class="text-purple-600 dark:text-purple-300">new</span> ApiResponse&lt;Order&gt;
-            {
-                Success = <span class="text-purple-600 dark:text-purple-300">false</span>,
-                Message = <span class="text-emerald-600 dark:text-emerald-300">"An unexpected error occurred."</span>
+                Message = ex.Message ?? <span class="text-emerald-600 dark:text-emerald-300">"An unexpected error occurred."</span>
             });
         }
     }
 }</code></pre>
+              <div class="flex ml-1.5 gap-x-2">
+                <div class="bg-blue-400/40 rounded-2xl w-5 p-1.5"></div>
+                <div class="bg-dark-50/20 dark:bg-dark-50/80 rounded-2xl w-24 p-1.5"></div>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="flex flex-col gap-6">
         <div class="card relative reveal">
           <div class="glow"></div>
           <div class="relative flex h-full flex-col rounded-2xl overflow-hidden">
-            <div class="flex items-center gap-x-1.5 px-4 pt-4">
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <span class="ml-2 font-mono text-xs text-slate-500">OrdersController.cs</span>
-              <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
+            <div class="px-4 pt-5 sm:px-5">
+              <p class="group-hover:underline flex items-center mb-2 text-lg font-medium tracking-tight max-lg:text-center">
                 After
-              </span>
+              </p>
+              <p class="mb-4 max-w-lg text-sm/6 text-slate-500">
+                The action keeps only what is unique to it. Everything else is configured once
+                on startup and applied everywhere.
+              </p>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-2.5 text-sm">
+                  <i data-lucide="route" class="w-4 h-4 min-w-4 mt-1 text-brand-purple"></i>
+                  <span class="text-slate-600 dark:text-slate-300">
+                    Generated URL <span class="font-mono text-xs text-slate-500">/orders/get-order-by-id/{order-id}</span>
+                    <span class="block text-xs text-slate-500">Tokens and parameters rewritten to your case style.</span>
+                  </span>
+                </li>
+                <li class="flex items-start gap-2.5 text-sm">
+                  <i data-lucide="shield-alert" class="w-4 h-4 min-w-4 mt-1 text-pink-500"></i>
+                  <span class="text-slate-600 dark:text-slate-300">
+                    Exception mapping applied globally
+                    <span class="block text-xs text-slate-500">One handler turns every exception into a status code.</span>
+                  </span>
+                </li>
+                <li class="flex items-start gap-2.5 text-sm">
+                  <i data-lucide="package" class="w-4 h-4 min-w-4 mt-1 text-emerald-500"></i>
+                  <span class="text-slate-600 dark:text-slate-300">
+                    Envelope and status codes handled
+                    <span class="block text-xs text-slate-500">Return the payload; the wrapper is added for you.</span>
+                  </span>
+                </li>
+                <li class="flex items-start gap-2.5 text-sm">
+                  <i data-lucide="braces" class="w-4 h-4 min-w-4 mt-1 text-blue-500"></i>
+                  <span class="text-slate-600 dark:text-slate-300">
+                    Parameter binding kept intact
+                    <span class="block text-xs text-slate-500">Renamed segments still bind to the original arguments.</span>
+                  </span>
+                </li>
+                <li class="flex items-start gap-2.5 text-sm">
+                  <i data-lucide="file-json" class="w-4 h-4 min-w-4 mt-1 text-amber-500"></i>
+                  <span class="text-slate-600 dark:text-slate-300">
+                    JSON serialization configured once
+                    <span class="block text-xs text-slate-500">The same options for every response, no attributes.</span>
+                  </span>
+                </li>
+              </ul>
             </div>
-            <pre class="mt-3 mx-3 mb-3 rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 p-4 overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed"><code><span class="text-amber-600 dark:text-amber-300">[ApiController]</span>
-<span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"[controller]/[action]"</span>)]</span>
+            <div class="flex flex-col gap-y-3 bg-glass shadow-xl rounded-3xl p-3 m-3 mt-5">
+              <div class="flex gap-x-1.5 ml-1.5 mt-1 mb-2">
+                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+                <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
+              </div>
+              <div class="flex items-center gap-x-3">
+                  <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
+                  <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
+                  OrdersController.cs
+                  <i data-lucide="x" class="min-w-3 ml-2.5"></i>
+                </div>
+                <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
+                  After
+                </span>
+              </div>
+            <pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed p-4"><code><span class="text-slate-500">// Program.cs</span>
+builder.Services.AddControllers().<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>();
+<span></span>
+<span class="text-slate-500">// OrdersController.cs</span>
+<span class="text-amber-600 dark:text-amber-300">[ApiController]</span>
+<span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"[controller]"</span>)]</span>
 <span class="text-purple-600 dark:text-purple-300">public class</span> <span class="text-blue-600 dark:text-blue-400">OrdersController</span> : <span class="text-blue-600 dark:text-blue-400">ControllerBase</span>
 {
-    <span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"{orderId}"</span>)]</span>
+    <span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"[action]/{orderId}"</span>)]</span>
     <span class="text-purple-600 dark:text-purple-300">public async</span> Task&lt;IActionResult&gt; GetOrderById(<span class="text-purple-600 dark:text-purple-300">int</span> orderId)
     {
         <span class="text-purple-600 dark:text-purple-300">var</span> order = <span class="text-purple-600 dark:text-purple-300">await</span> _orders.FindAsync(orderId);
@@ -308,38 +386,13 @@ customHead: |
 <span></span>
         <span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.Ok(order);
     }
-}
-<span></span>
-<span class="text-slate-500">// GET /orders/get-order-by-id/{order-id}</span>
-<span class="text-slate-500">// The envelope, status codes and exception mapping are applied globally.</span></code></pre>
-          </div>
-        </div>
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl overflow-hidden">
-            <div class="flex items-center gap-x-1.5 px-4 pt-4">
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
-              <span class="ml-2 font-mono text-xs text-slate-500">Program.cs</span>
-              <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
-                One-time setup
-              </span>
+}</code></pre>
+              <div class="flex ml-1.5 gap-x-2">
+                <div class="bg-blue-400/40 rounded-2xl w-5 p-1.5"></div>
+                <div class="bg-dark-50/20 dark:bg-dark-50/80 rounded-2xl w-24 p-1.5"></div>
+              </div>
             </div>
-            <pre class="mt-3 mx-3 mb-3 rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 p-4 overflow-x-auto font-mono text-xs sm:text-sm leading-relaxed"><code><span class="text-purple-600 dark:text-purple-300">using</span> AspNetConventions;
-<span></span>
-<span class="text-purple-600 dark:text-purple-300">var</span> builder = WebApplication.CreateBuilder(args);
-<span></span>
-builder.Services
-    .AddControllers()
-    .<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>();
-<span></span>
-<span class="text-purple-600 dark:text-purple-300">var</span> app = builder.Build();
-<span></span>
-app.MapControllers();
-app.Run();</code></pre>
           </div>
-        </div>
         </div>
       </div>
     </div>
@@ -353,6 +406,10 @@ app.Run();</code></pre>
       </h2>
       <p class="mx-auto mt-2 max-w-7xl text-center sm:text-4xl font-semibold tracking-tight text-balance">
         Beautifully structured ASP.NET applications through Consistent Conventions
+      </p>
+      <p class="mx-auto mt-4 max-w-2xl text-center text-sm/6 text-slate-600 dark:text-slate-400">
+        All four are on by default, and each one switches off on its own through
+        <span class="font-mono text-xs">IsEnabled</span> — take the whole set or only the parts you want.
       </p>
       <div class="mt-10 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:grid-rows-2">
         <div class="card relative lg:row-span-2 before:lg:rounded-l-4xl! after:lg:rounded-l-4xl!">
@@ -374,10 +431,10 @@ app.Run();</code></pre>
                     <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
                     <div class="rounded-full bg-dark-50/20 dark:bg-dark-50 w-2 h-2"></div>
                   </div>
-                  <div class="flex items-center font-medium text-xs max-w-52 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-4 py-2.5 rounded-xl">
+                  <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
                     <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
                     UsersController.cs
-                    <i data-lucide="x" class="w-5 h-5 ml-2.5"></i>
+                    <i data-lucide="x" class="min-w-3 ml-2.5"></i>
                   </div>
                   <div class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl font-mono text-sm whitespace-nowrap min-h-52 p-4">
                     <p class="text-slate-500 pb-2 mt-2.5">// Get user data </p>
@@ -397,7 +454,7 @@ app.Run();</code></pre>
                   <div class="text-slate-600 dark:text-slate-400 break-all">UserProfileController</div>
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
-                    <span class="font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
                     <span class="text-slate-500 break-all">/user-profile</span>
                   </div>
                 </div>
@@ -405,7 +462,7 @@ app.Run();</code></pre>
                   <div class="text-slate-600 dark:text-slate-400 break-all">GetAllItems()</div>
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
-                    <span class="font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
                     <span class="text-slate-500 break-all">/get-all-items</span>
                   </div>
                 </div>
@@ -413,12 +470,12 @@ app.Run();</code></pre>
                   <div class="text-slate-600 dark:text-slate-400 break-all">[HttpGet("{userId:int}")]</div>
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
-                    <span class="font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
                     <span class="text-slate-500 break-all">/{user-id:int}</span>
                   </div>
                 </div>
               </div>
-              <div class="absolute flex justify-center left-1/2 -translate-x-1/2 -bottom-24">
+              <div class="absolute flex justify-center left-1/2 -translate-x-1/2 -bottom-36">
                 <div class="gradient-ring">
                   <div class="inner-content-ring flex justify-center items-center">
                     <div class="wave-ring"></div>
@@ -455,14 +512,15 @@ app.Run();</code></pre>
             </div>
           </div>
         </div>
-        <div class="card relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
+        <div class="card card-gradient relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
           <div class="glow"></div>
+          <div class="bg-noise absolute inset-px rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl opacity-75 bg-black/25 dark:bg-black/50"></div>
           <div class="relative flex flex-col h-full min-h-72 overflow-hidden">
             <a href="/AspNetConventions/docs/json-serialization/" class="group px-4 pt-8 sm:px-10 sm:pt-10">
               <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> JSON Serialization
               </p>
-              <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
+              <p class="mt-2 max-w-lg text-sm/6 text-slate-200 max-lg:text-center">
                 Global JSON serialization control with zero external dependencies.
               </p>
             </a>
@@ -486,16 +544,15 @@ app.Run();</code></pre>
             </div>
           </div>
         </div>
-        <div class="card card-gradient card-editor relative lg:row-span-2 p-0.5 text-white before:max-lg:rounded-b-4xl! before:lg:rounded-r-4xl! after:max-lg:rounded-b-4xl! after:lg:rounded-r-4xl!">
+        <div class="card card-editor relative lg:row-span-2 p-0.5 text-white before:max-lg:rounded-b-4xl! before:lg:rounded-r-4xl! after:max-lg:rounded-b-4xl! after:lg:rounded-r-4xl!">
           <div class="glow"></div>
-          <div class="bg-noise absolute inset-px rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl opacity-75 bg-black/25 dark:bg-black/50"></div>
           <div class="relative h-full w-full rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl overflow-hidden">
             <div class="relative flex h-full flex-col">
               <a href="/AspNetConventions/docs/response-formatting/" class="group px-4 pt-8 pb-3 sm:px-10 sm:pt-10 sm:pb-0">
                 <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
                   <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Response Formatting
                 </p>
-                <p class="mt-2 max-w-lg text-sm/6 text-slate-200 max-lg:text-center">
+                <p class="mt-2 max-w-lg text-sm/6 text-slate-500 max-lg:text-center">
                   Elegant and customizable response models for every endpoint across your API.
                 </p>
               </a>
@@ -540,168 +597,6 @@ app.Run();</code></pre>
     </div>
   </section>
 
-  <!-- Quickstart Section -->
-  <section id="quickstart" class="py-20 px-6 w-full bg-slate-100 dark:bg-dark-200">
-    <div class="mx-auto max-w-7xl">
-      <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
-        Quickstart
-      </h2>
-      <p class="mx-auto mt-2 max-w-3xl text-center text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
-        Up and running in under a minute.
-      </p>
-      <div class="mt-10 grid gap-6 lg:grid-cols-3 items-stretch">
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-6">
-            <div class="flex items-center gap-3">
-              <span class="bg-gradient-brand text-white w-8 h-8 min-w-8 rounded-full flex items-center justify-center font-mono text-sm">1</span>
-              <p class="text-lg font-medium tracking-tight">Install</p>
-            </div>
-            <p class="mt-3 text-sm/6 text-slate-500">
-              Add the package to your ASP.NET Core project. No other dependency is pulled in.
-            </p>
-            <div class="mt-auto pt-5" x-data="{ copied: false }">
-              <div class="flex items-center gap-3 rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 px-4 py-3 font-mono text-xs cursor-pointer overflow-x-auto"
-                @click="navigator.clipboard.writeText('dotnet add package AspNetConventions'); copied = true; setTimeout(() =&gt; copied = false, 2000)">
-                <i data-lucide="terminal" class="text-brand-purple w-4 h-4 min-w-4"></i>
-                <span class="whitespace-nowrap">dotnet add package AspNetConventions</span>
-                <i x-show="copied" x-cloak data-lucide="check" class="ml-auto text-green-500 w-4 h-4 min-w-4"></i>
-                <i x-show="!copied" data-lucide="copy" class="ml-auto text-slate-500 w-4 h-4 min-w-4"></i>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-6">
-            <div class="flex items-center gap-3">
-              <span class="bg-gradient-brand text-white w-8 h-8 min-w-8 rounded-full flex items-center justify-center font-mono text-sm">2</span>
-              <p class="text-lg font-medium tracking-tight">Configure</p>
-            </div>
-            <p class="mt-3 text-sm/6 text-slate-500">
-              Call one extension method on the MVC builder. Defaults cover every convention.
-            </p>
-            <div class="mt-auto pt-5">
-              <pre class="rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 p-4 overflow-x-auto font-mono text-xs leading-relaxed"><code><span class="text-slate-500">// Program.cs</span>
-<span class="text-purple-600 dark:text-purple-300">using</span> AspNetConventions;
-<span></span>
-builder.Services
-    .AddControllers()
-    .<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>();</code></pre>
-            </div>
-          </div>
-        </div>
-        <div class="card relative reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-6">
-            <div class="flex items-center gap-3">
-              <span class="bg-gradient-brand text-white w-8 h-8 min-w-8 rounded-full flex items-center justify-center font-mono text-sm">3</span>
-              <p class="text-lg font-medium tracking-tight">Run</p>
-            </div>
-            <p class="mt-3 text-sm/6 text-slate-500">
-              Every endpoint now answers with the same standardized envelope.
-            </p>
-            <div class="mt-auto pt-5">
-              <div class="rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 py-3 overflow-x-auto">
-                <div class="text-xs" x-data="jsonViewer($store.jsonQuickstart)">
-                  <template x-for="(line, index) in lines" :key="index">
-                    <div class="flex">
-                      <div class="w-8 min-w-8 text-center p-0.5 select-none text-slate-500" x-text="index + 1"></div>
-                      <pre><p x-html="line"></p></pre>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Opt-in Configuration Section -->
-  <section id="configuration" class="py-20 px-6 w-full">
-    <div class="mx-auto max-w-7xl">
-      <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
-        Configuration
-      </h2>
-      <p class="mx-auto mt-2 max-w-3xl text-center text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
-        Every convention is opt-in.
-      </p>
-      <p class="mx-auto mt-4 max-w-2xl text-center text-sm/6 text-slate-500 reveal">
-        Route standardization, response formatting, JSON serialization and exception handling are four
-        independent switches. Take the whole set, take one, or narrow any of them down to specific
-        controllers, areas, tags or route patterns.
-      </p>
-      <div class="mt-10 grid gap-6 lg:grid-cols-5 items-start">
-        <div class="card relative lg:col-span-3 reveal">
-          <div class="glow"></div>
-          <div class="relative flex h-full flex-col rounded-2xl p-4 sm:p-6">
-            <pre class="rounded-xl bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 p-4 overflow-x-auto font-mono text-xs leading-relaxed"><code>builder.Services
-    .AddControllers()
-    .<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>(options =&gt;
-    {
-        <span class="text-slate-500">// Turn whole conventions on or off</span>
-        options.Route.IsEnabled = <span class="text-purple-600 dark:text-purple-300">true</span>;
-        options.Response.IsEnabled = <span class="text-purple-600 dark:text-purple-300">true</span>;
-        options.Json.IsEnabled = <span class="text-purple-600 dark:text-purple-300">true</span>;
-        options.ExceptionHandling.IsEnabled = <span class="text-purple-600 dark:text-purple-300">false</span>;
-<span></span>
-        <span class="text-slate-500">// ...or scope them down to the parts you want</span>
-        options.Route.Controllers.RoutePrefix = <span class="text-emerald-600 dark:text-emerald-300">"api"</span>;
-        options.Route.Controllers.ExcludeControllers.Add(<span class="text-emerald-600 dark:text-emerald-300">"Health"</span>);
-        options.Route.MinimalApi.IsEnabled = <span class="text-purple-600 dark:text-purple-300">false</span>;
-        options.Response.IncludeMetadata = <span class="text-purple-600 dark:text-purple-300">false</span>;
-        options.Json.CaseStyle = CasingStyle.SnakeCase;
-    });</code></pre>
-          </div>
-        </div>
-        <div class="lg:col-span-2 flex flex-col gap-4">
-          <div class="card relative reveal">
-            <div class="glow"></div>
-            <div class="relative rounded-2xl p-5">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
-                <p class="text-base font-medium tracking-tight">Route Standardization</p>
-                <span class="font-mono text-xs text-brand-purple break-words">Route.IsEnabled</span>
-              </div>
-              <p class="mt-2 text-sm/6 text-slate-500">Rewrites route tokens and parameter names to the configured casing style.</p>
-            </div>
-          </div>
-          <div class="card relative reveal">
-            <div class="glow"></div>
-            <div class="relative rounded-2xl p-5">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
-                <p class="text-base font-medium tracking-tight">Response Formatting</p>
-                <span class="font-mono text-xs text-brand-purple break-words">Response.IsEnabled</span>
-              </div>
-              <p class="mt-2 text-sm/6 text-slate-500">Wraps successful and failed results in one consistent envelope.</p>
-            </div>
-          </div>
-          <div class="card relative reveal">
-            <div class="glow"></div>
-            <div class="relative rounded-2xl p-5">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
-                <p class="text-base font-medium tracking-tight">JSON Serialization</p>
-                <span class="font-mono text-xs text-brand-purple break-words">Json.IsEnabled</span>
-              </div>
-              <p class="mt-2 text-sm/6 text-slate-500">Applies naming, casing and serializer settings across the whole app.</p>
-            </div>
-          </div>
-          <div class="card relative reveal">
-            <div class="glow"></div>
-            <div class="relative rounded-2xl p-5">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-3">
-                <p class="text-base font-medium tracking-tight">Exception Handling</p>
-                <span class="font-mono text-xs text-brand-purple break-words">ExceptionHandling.IsEnabled</span>
-              </div>
-              <p class="mt-2 text-sm/6 text-slate-500">Maps exceptions to status codes and standardized error payloads.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <!-- FAQ Section -->
   <section id="faq" class="py-20 px-6 w-full bg-slate-100 dark:bg-dark-200">
     <div class="mx-auto max-w-3xl">
@@ -732,6 +627,17 @@ builder.Services
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
             Yes, at several levels. Routing accepts <span class="font-mono text-xs break-words">ExcludeControllers</span> and <span class="font-mono text-xs break-words">ExcludeAreas</span> for MVC, and <span class="font-mono text-xs break-words">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs break-words">ExcludeRoutePatterns</span> for Minimal APIs. Exception handling accepts <span class="font-mono text-xs break-words">ExcludeException</span> and <span class="font-mono text-xs break-words">ExcludeStatusCodes</span>. For response wrapping, the <span class="font-mono text-xs break-words">Response.Hooks.ShouldWrapResponseAsync</span> hook decides per request, so you can skip any single endpoint.
+          </p>
+        </details>
+        <details class="faq-item card relative reveal">
+          <div class="glow"></div>
+          <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
+            Do I have to take all four conventions?
+            <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
+            <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
+          </summary>
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
+            No. Route standardization, response formatting, JSON serialization and exception handling are all on by default, and each one is turned off on its own: <span class="font-mono text-xs break-words">Route.IsEnabled</span>, <span class="font-mono text-xs break-words">Response.IsEnabled</span>, <span class="font-mono text-xs break-words">Json.IsEnabled</span>, <span class="font-mono text-xs break-words">ExceptionHandling.IsEnabled</span>. Every one can also be narrowed down to specific controllers, areas, tags or route patterns instead of being switched off entirely.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -799,7 +705,7 @@ builder.Services
           <div class="flex items-center gap-3 rounded-full border border-white/20 bg-black/25 px-5 py-3 font-mono text-xs sm:text-sm cursor-pointer overflow-x-auto"
             @click="navigator.clipboard.writeText('dotnet add package AspNetConventions'); copied = true; setTimeout(() =&gt; copied = false, 2000)">
             <i data-lucide="terminal" class="w-4 h-4 min-w-4"></i>
-            <span class="whitespace-nowrap">dotnet add package AspNetConventions</span>
+            <span>dotnet add package AspNetConventions</span>
             <i x-show="copied" x-cloak data-lucide="check" class="ml-auto text-green-400 w-4 h-4 min-w-4"></i>
             <i x-show="!copied" data-lucide="copy" class="ml-auto text-slate-300 w-4 h-4 min-w-4"></i>
           </div>

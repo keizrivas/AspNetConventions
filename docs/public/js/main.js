@@ -29,7 +29,10 @@ import {
     Bug,
     Info,
     SquareArrowOutUpRight,
-    Link
+    Link,
+    Route,
+    Braces,
+    FileJson,
 } from 'lucide';
 
 (function() {
@@ -93,7 +96,10 @@ import {
             Bug,
             Info,
             SquareArrowOutUpRight,
-            Link
+            Link,
+            Route,
+            Braces,
+            FileJson,
         }
     });
 
