@@ -22,23 +22,15 @@ customHead: |
         "name": "Will it break my existing routes?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Route standardization only rewrites what the framework already generates: route tokens such as [controller] and [action], and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written. If a controller has to keep its current URLs, add it to Route.Controllers.ExcludeControllers, or set Route.IsEnabled = false and use the other conventions on their own."
+          "text": "Route standardization only rewrites what the framework already generates: route tokens such as [controller] and [action], and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments — the library registers binding aliases, so int userId still binds from {user-id}. If a controller has to keep its current URLs, add it to Route.Controllers.ExcludeControllers, or set Route.IsEnabled = false and use the other conventions on their own."
         }
       },
       {
         "@type": "Question",
-        "name": "Can I exclude a specific controller or endpoint?",
+        "name": "Can I turn a convention off, or exclude one controller?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes, at several levels. Routing accepts ExcludeControllers and ExcludeAreas for MVC, and MinimalApi.ExcludeTags / ExcludeRoutePatterns for Minimal APIs. Exception handling accepts ExcludeException and ExcludeStatusCodes. For response wrapping, the Response.Hooks.ShouldWrapResponseAsync hook decides per request, so you can skip any single endpoint."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Do I have to take all four conventions?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "No. Route standardization, response formatting, JSON serialization and exception handling are all on by default, and each one is turned off on its own: Route.IsEnabled, Response.IsEnabled, Json.IsEnabled, ExceptionHandling.IsEnabled. Every one can also be narrowed down to specific controllers, areas, tags or route patterns instead of being switched off entirely."
+          "text": "Both. Route standardization, response formatting, JSON serialization and exception handling are on by default and each switches off on its own: Route.IsEnabled, Response.IsEnabled, Json.IsEnabled, ExceptionHandling.IsEnabled. Narrower exclusions exist at every level: ExcludeControllers and ExcludeAreas for MVC, MinimalApi.ExcludeTags / ExcludeRoutePatterns for Minimal APIs, ExcludeException and ExcludeStatusCodes for error handling, and the Response.Hooks.ShouldWrapResponseAsync hook, which decides per request so you can skip any single endpoint."
         }
       },
       {
@@ -63,14 +55,6 @@ customHead: |
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "No. The package references only the Microsoft.AspNetCore.App shared framework, and serialization runs on System.Text.Json, which ships with .NET. SourceLink and the analyzers used to build it are development-only and never reach your output."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "What happens to my existing filters and middleware?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "They keep running. AspNetConventions registers one result filter and one exception filter for MVC, plus MVC and Razor Pages conventions; for Minimal APIs it adds a single endpoint filter to the group. Your own filters execute in their normal order. The one real conflict is another global exception handler such as UseExceptionHandler, which competes for the same exceptions, so remove it or exclude those types."
         }
       }
     ]
@@ -547,44 +531,30 @@ customHead: |
   <!-- FAQ Section -->
   <section id="faq" class="py-20 px-6 w-full bg-slate-100 dark:bg-dark-200">
     <div class="mx-auto max-w-3xl">
-      <h2 class="text-center text-base/7 font-semibold text-brand-purple reveal">
-        FAQ
-      </h2>
-      <p class="mx-auto mt-2 text-center text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
+      <p class="text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
         Questions worth asking first.
       </p>
-      <div class="mt-10 flex flex-col gap-4">
-        <details class="faq-item card relative reveal">
+      <div class="mt-8 flex flex-col gap-4">
+        <details class="faq-item card relative reveal" open>
           <div class="glow"></div>
           <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
             Will it break my existing routes?
             <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs break-words">[controller]</span> and <span class="font-mono text-xs break-words">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written. If a controller has to keep its current URLs, add it to <span class="font-mono text-xs break-words">Route.Controllers.ExcludeControllers</span>, or set <span class="font-mono text-xs break-words">Route.IsEnabled = false</span> and use the other conventions on their own.
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
+            Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs break-words">[controller]</span> and <span class="font-mono text-xs break-words">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments — the library registers binding aliases, so <span class="font-mono text-xs break-words">int userId</span> still binds from <span class="font-mono text-xs break-words">{user-id}</span>. If a controller has to keep its current URLs, add it to <span class="font-mono text-xs break-words">Route.Controllers.ExcludeControllers</span>, or set <span class="font-mono text-xs break-words">Route.IsEnabled = false</span> and use the other conventions on their own.
           </p>
         </details>
         <details class="faq-item card relative reveal">
           <div class="glow"></div>
           <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
-            Can I exclude a specific controller or endpoint?
+            Can I turn a convention off, or exclude one controller?
             <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            Yes, at several levels. Routing accepts <span class="font-mono text-xs break-words">ExcludeControllers</span> and <span class="font-mono text-xs break-words">ExcludeAreas</span> for MVC, and <span class="font-mono text-xs break-words">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs break-words">ExcludeRoutePatterns</span> for Minimal APIs. Exception handling accepts <span class="font-mono text-xs break-words">ExcludeException</span> and <span class="font-mono text-xs break-words">ExcludeStatusCodes</span>. For response wrapping, the <span class="font-mono text-xs break-words">Response.Hooks.ShouldWrapResponseAsync</span> hook decides per request, so you can skip any single endpoint.
-          </p>
-        </details>
-        <details class="faq-item card relative reveal">
-          <div class="glow"></div>
-          <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
-            Do I have to take all four conventions?
-            <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
-            <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
-          </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            No. Route standardization, response formatting, JSON serialization and exception handling are all on by default, and each one is turned off on its own: <span class="font-mono text-xs break-words">Route.IsEnabled</span>, <span class="font-mono text-xs break-words">Response.IsEnabled</span>, <span class="font-mono text-xs break-words">Json.IsEnabled</span>, <span class="font-mono text-xs break-words">ExceptionHandling.IsEnabled</span>. Every one can also be narrowed down to specific controllers, areas, tags or route patterns instead of being switched off entirely.
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
+            Both. Route standardization, response formatting, JSON serialization and exception handling are on by default and each switches off on its own: <span class="font-mono text-xs break-words">Route.IsEnabled</span>, <span class="font-mono text-xs break-words">Response.IsEnabled</span>, <span class="font-mono text-xs break-words">Json.IsEnabled</span>, <span class="font-mono text-xs break-words">ExceptionHandling.IsEnabled</span>. Narrower exclusions exist at every level: <span class="font-mono text-xs break-words">ExcludeControllers</span> and <span class="font-mono text-xs break-words">ExcludeAreas</span> for MVC, <span class="font-mono text-xs break-words">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs break-words">ExcludeRoutePatterns</span> for Minimal APIs, <span class="font-mono text-xs break-words">ExcludeException</span> and <span class="font-mono text-xs break-words">ExcludeStatusCodes</span> for error handling, and the <span class="font-mono text-xs break-words">Response.Hooks.ShouldWrapResponseAsync</span> hook, which decides per request so you can skip any single endpoint.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -594,7 +564,7 @@ customHead: |
             <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
             Yes, through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>, with two limits worth knowing. Route parameter transformation is <a href="/AspNetConventions/docs/route-standardization/parameter-binding" class="text-brand-purple hover:underline">off by default</a> (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>) because Minimal APIs bind strictly by name, so turning it on also requires <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters. Endpoints also have to be <a href="/AspNetConventions/docs/getting-started/quick-start#minimal-apis" class="text-brand-purple hover:underline">mapped on the returned group</a>: anything mapped straight on <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
           </p>
         </details>
@@ -605,7 +575,7 @@ customHead: |
             <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
             Routes are rewritten in the MVC application model before endpoint metadata is built, so generators report the final, transformed URLs. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs break-words">[ProducesResponseType]</span> if it needs to appear in the spec.
           </p>
         </details>
@@ -616,19 +586,8 @@ customHead: |
             <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
+          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
             No. The package references only the <span class="font-mono text-xs break-words">Microsoft.AspNetCore.App</span> shared framework, and serialization runs on <span class="font-mono text-xs break-words">System.Text.Json</span>, which ships with .NET. SourceLink and the analyzers used to build it are development-only and never reach your output.
-          </p>
-        </details>
-        <details class="faq-item card relative reveal">
-          <div class="glow"></div>
-          <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
-            What happens to my existing filters and middleware?
-            <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
-            <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
-          </summary>
-          <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-500">
-            They keep running. AspNetConventions registers one result filter and one exception filter for MVC, plus MVC and Razor Pages conventions; for Minimal APIs it adds a single endpoint filter to the group. Your own filters execute in their normal order. The one real conflict is another global exception handler such as <span class="font-mono text-xs break-words">UseExceptionHandler</span>, which competes for the same exceptions, so remove it or exclude those types.
           </p>
         </details>
       </div>
