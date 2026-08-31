@@ -94,14 +94,23 @@ customHead: |
         class="transition-all duration-300 hidden w-full mx-auto md:block md:w-auto z-50">
         <ul class="font-medium flex items-center justify-center flex-col space-y-2 md:space-y-0 p-4 md:p-0 rounded-lg md:flex-row md:space-x-2">
           <li class="w-full">
-            <a href="#features" class="navbar-dropdown-item" aria-current="page">
-              Features
-            </a>
-          </li>
-          <li class="w-full">
             <a href="/AspNetConventions/docs" class="navbar-dropdown-item">
               Documentation
             </a>
+          </li>
+          <li class="w-full">
+            <a href="/AspNetConventions/docs/getting-started/" class="navbar-dropdown-item">
+              Getting Started
+            </a>
+          </li>
+          <li class="w-full">
+            <button type="button" class="docmd-search-trigger" aria-label="Search the documentation">
+              <i data-lucide="search" class="w-4 h-4 min-w-4"></i>
+              <span>Search</span>
+              <span class="ml-auto hidden lg:flex items-center gap-1">
+                <kbd class="docmd-kbd">&#8984;</kbd><kbd class="docmd-kbd">K</kbd>
+              </span>
+            </button>
           </li>
           <li class="hidden md:block">
             <span class="opacity-25 px-1">|</span>
@@ -692,5 +701,26 @@ customHead: |
         </div>
       </div>
   </footer>
+  <!-- Search modal markup for @docmd/plugin-search. The runtime and the index
+       are the ones the docs use; only the styling is ours, because this page
+       does not load docmd's stylesheet. -->
+  <div id="docmd-search-modal" class="docmd-search-modal" style="display: none;">
+    <div class="docmd-search-box">
+      <div class="docmd-search-header">
+        <i data-lucide="search" class="w-4 h-4 min-w-4 text-slate-600 dark:text-slate-400"></i>
+        <input type="text" id="docmd-search-input" placeholder="Search documentation..." autocomplete="off" spellcheck="false">
+        <button type="button" onclick="window.closeDocmdSearch()" class="docmd-search-close" aria-label="Close search">
+          <i data-lucide="x" class="w-4 h-4 min-w-4"></i>
+        </button>
+      </div>
+      <div id="docmd-search-results" class="docmd-search-results"></div>
+      <div class="docmd-search-footer">
+        <span><kbd class="docmd-kbd">&uarr;</kbd> <kbd class="docmd-kbd">&darr;</kbd> to navigate</span>
+        <span><kbd class="docmd-kbd">ESC</kbd> to close</span>
+      </div>
+    </div>
+  </div>
   <script src="./assets/js/main.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/minisearch@7.2.0/dist/umd/index.min.js"></script>
+  <script src="./assets/js/docmd-search.js"></script>
 </body>

@@ -555,3 +555,84 @@
     transition: none;
   }
 }
+
+/* Docs search
+   The modal markup, the runtime (assets/js/docmd-search.js) and the index are
+   the ones @docmd/plugin-search already builds for the documentation. Only the
+   styling lives here, because this page does not load docmd's stylesheet. */
+.docmd-search-trigger {
+  @apply w-full flex items-center gap-2 cursor-pointer rounded-lg py-2 px-3 md:px-3 md:py-1.5
+    transition-colors text-slate-700 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white
+    max-md:hover:bg-slate-100 max-md:hover:dark:bg-dark-200
+    md:border md:border-black/10 md:dark:border-white/10 md:bg-black/2 md:dark:bg-white/5;
+}
+
+.docmd-search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 1rem 1rem;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.docmd-search-box {
+  @apply w-full max-w-2xl overflow-hidden rounded-2xl border border-black/10 
+    dark:border-white/10 bg-white dark:bg-dark-200 shadow-2xl;
+}
+
+.docmd-search-header {
+  @apply flex items-center gap-3 border-b border-black/10 dark:border-white/10 px-4 py-3;
+}
+
+#docmd-search-input {
+  @apply w-full bg-transparent text-base outline-none placeholder:text-slate-500;
+}
+
+.docmd-search-close {
+  @apply cursor-pointer rounded-lg p-1 text-slate-600 dark:text-slate-400 
+    hover:bg-black/5 dark:hover:bg-white/10;
+}
+
+.docmd-search-results {
+  @apply max-h-[55vh] overflow-y-auto p-2;
+}
+
+.search-result-item {
+  @apply block rounded-xl px-3 py-2.5 no-underline;
+}
+
+.search-result-item:hover,
+.search-result-item.selected {
+  @apply bg-brand-purple/10;
+}
+
+.search-result-title {
+  @apply text-sm font-medium text-slate-900 dark:text-white;
+}
+
+.search-result-preview {
+  @apply mt-0.5 text-xs/5 text-slate-600 dark:text-slate-400;
+}
+
+.docmd-search-results mark {
+  @apply bg-transparent text-brand-purple;
+}
+
+.search-initial,
+.search-no-results,
+.search-error {
+  @apply px-3 py-6 text-center text-sm text-slate-600 dark:text-slate-400;
+}
+
+.docmd-search-footer {
+  @apply flex items-center justify-between gap-4 border-t border-black/10 
+    dark:border-white/10 px-4 py-2 text-xs text-slate-600 dark:text-slate-400;
+}
+
+.docmd-kbd {
+  @apply rounded-md border border-black/10 dark:border-white/10 bg-slate-100 
+    dark:bg-dark-100 px-1.5 py-0.5 font-mono text-[10px];
+}

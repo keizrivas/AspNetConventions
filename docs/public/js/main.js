@@ -33,6 +33,7 @@ import {
     Link,
     Route,
     Braces,
+    Search,
     FileJson,
 } from 'lucide';
 
@@ -94,6 +95,7 @@ import {
             Link,
             Route,
             Braces,
+    Search,
             FileJson,
         }
     });
