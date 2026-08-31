@@ -210,7 +210,7 @@ customHead: |
         </div>
       </div>
     </div>
-    <div class="absolute -rotate-45 -right-32 -bottom-20 md:-bottom-32 -z-10 w-100 h-100 md:w-135 md:h-135 lg:w-150 lg:h-150 opacity-85 dark:opacity-70">
+    <div class="absolute -rotate-45 -right-32 -bottom-20 md:-bottom-32 -z-10 w-100 h-100 md:w-135 md:h-135 lg:w-150 lg:h-150 opacity-50 md:opacity-85 dark:opacity-40 md:dark:opacity-70">
       <img src="assets/images/logo_3d-alpha.png" alt="3d">
     </div>
   </section>
@@ -225,7 +225,9 @@ customHead: |
           </h2>
           <p class="mt-3 max-w-xl text-sm/6 text-slate-600 dark:text-slate-300">
             Routing, the response envelope and error mapping are rewritten by hand in every
-            action. Drag the slider to hand them over, one convention at a time.
+            action.<span class="hidden lg:inline"> Drag the slider to hand them over, one convention
+            at a time.</span><span class="lg:hidden"> Everything struck through below is what the
+            library takes over.</span>
           </p>
         </div>
         <p class="flex items-center gap-2.5 font-mono text-sm whitespace-nowrap text-slate-600 dark:text-slate-300">
@@ -235,7 +237,7 @@ customHead: |
         </p>
       </div>
       <div class="mt-8 grid gap-6 items-start lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" data-diff>
-        <div class="card relative">
+        <div class="card relative min-w-0">
           <div class="glow"></div>
           <div class="relative flex flex-col gap-y-3 rounded-2xl p-3">
             <div class="flex items-center gap-x-3 px-1.5 pt-1">
@@ -295,7 +297,7 @@ customHead: |
             </div>
           </div>
         </div>
-        <ul class="flex flex-col gap-5 lg:pt-2">
+        <ul class="flex flex-col gap-5 min-w-0 lg:pt-2">
           <li class="diff-benefit flex items-start gap-3" data-diff-benefit="1">
             <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
               <i data-lucide="route" class="w-4 h-4 text-brand-purple"></i>
@@ -608,9 +610,9 @@ customHead: |
   </section>
 
   <!-- Final CTA Section -->
-  <section id="get-started" class="relative py-20 px-6 w-full overflow-hidden">
+  <section id="get-started" class="relative py-20 px-6 w-full overflow-hidden z-10">
     <img src="assets/images/logo_3d-alpha.png" alt=""
-      class="pointer-events-none absolute -left-24 -bottom-24 -z-10 w-80 md:w-120 -rotate-12 opacity-50 dark:opacity-30">
+      class="pointer-events-none absolute -left-16 -bottom-16 -z-10 w-72 md:w-100 -rotate-12 opacity-60 dark:opacity-35">
     <div class="card card-gradient relative mx-auto max-w-5xl text-white overflow-hidden reveal">
       <div class="glow"></div>
       <div class="bg-noise absolute inset-px rounded-2xl opacity-75 bg-black/25 dark:bg-black/50"></div>
