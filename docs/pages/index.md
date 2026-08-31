@@ -224,8 +224,8 @@ customHead: |
         </h2>
         <p class="mt-3 max-w-xl text-sm/6 text-slate-600 dark:text-slate-300">
           Routing, the response envelope and error mapping are rewritten by hand in every
-          action.<span class="hidden lg:inline"> Press play, or drag the slider, to hand them over
-          one convention at a time.</span><span class="lg:hidden"> Everything struck through below
+          action.<span class="hidden lg:inline"> Press play to hand them over, one
+          convention at a time.</span><span class="lg:hidden"> Everything struck through below
           is what the library takes over.</span>
         </p>
       </div>
@@ -238,13 +238,23 @@ customHead: |
                 <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
                 OrdersController.cs
               </div>
+              <button type="button" class="diff-play hidden lg:inline-flex" data-state="idle" data-diff-play>
+                <span class="dp-icon dp-play"><i data-lucide="play" class="w-3.5 h-3.5"></i></span>
+                <span class="dp-icon dp-playing"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i></span>
+                <span class="dp-icon dp-reset"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></span>
+                <span data-diff-play-label>Play</span>
+              </button>
               <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
                 <span data-diff-label>Before</span>
               </span>
             </div>
 <pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs leading-relaxed p-4"><code class="diff-lines" style="--diff-count:34">
             <span class="dl" data-add="4"><span class="text-slate-500">// Program.cs</span></span>
-            <span class="dl" data-add="4">builder.Services.AddControllers().<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>();</span>
+            <span class="dl" data-add="4">builder.Services.AddControllers()</span>
+            <span class="dl" style="--i:4" data-add="4">.<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>(options =&gt;</span>
+            <span class="dl" style="--i:4" data-add="4">{</span>
+            <span class="dl" style="--i:8" data-add="4">options.Route.Controllers.RoutePrefix = <span class="text-emerald-600 dark:text-emerald-300">"api"</span>;</span>
+            <span class="dl" style="--i:4" data-add="4">});</span>
             <span class="dl" data-add="4"></span>
             <span class="dl" data-add="4"><span class="text-slate-500">// OrdersController.cs</span></span>
             <span class="dl"><span class="text-amber-600 dark:text-amber-300">[ApiController]</span></span>
@@ -283,19 +293,13 @@ customHead: |
             <span class="dl">}</span>
 </code></pre>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-2 pt-1 pb-1">
-              <button type="button" class="diff-play hidden lg:inline-flex" data-state="idle" data-diff-play>
-                <span class="dp-icon dp-play"><i data-lucide="play" class="w-3.5 h-3.5"></i></span>
-                <span class="dp-icon dp-playing"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i></span>
-                <span class="dp-icon dp-reset"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></span>
-                <span data-diff-play-label>Play</span>
-              </button>
-              <div class="hidden lg:flex flex-1 min-w-40 items-center gap-3">
+              <div class="hidden! lg:flex flex-1 min-w-40 items-center gap-3">
                 <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Before</span>
                 <input type="range" min="0" max="4" step="1" value="0" class="diff-range"
                   aria-label="Apply the conventions, one step at a time" data-diff-range>
                 <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">After</span>
               </div>
-              <p class="flex items-center gap-2 font-mono text-xs whitespace-nowrap text-slate-600 dark:text-slate-300 lg:ml-1 lg:border-l lg:border-black/10 lg:dark:border-white/10 lg:pl-4">
+              <p class="flex items-center gap-2 font-mono text-xs whitespace-nowrap text-slate-600 dark:text-slate-300">
                 <span>34 lines</span>
                 <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-brand-purple"></i>
                 <span class="font-medium text-brand-purple">15</span>
@@ -310,7 +314,7 @@ customHead: |
             </span>
             <span class="text-sm">
               <span class="font-medium text-slate-900 dark:text-white">Routes rewritten to your case style</span>
-              <span class="mt-0.5 block font-mono text-xs text-brand-purple">/orders/get-order-by-id/{order-id}</span><span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">Controller and action tokens and route parameters, all in one casing.</span>
+              <span class="mt-0.5 block font-mono text-xs text-brand-purple">/api/orders/get-order-by-id/{order-id}</span><span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">Tokens, parameters and the shared <span class="font-mono text-[11px]">api</span> prefix, from one place.</span>
             </span>
           </li>
           <li class="diff-benefit flex items-start gap-3" data-diff-benefit="2">
