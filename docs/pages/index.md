@@ -218,22 +218,15 @@ customHead: |
   <!-- Before / After Section -->
   <section id="before-after" class="pt-8 pb-20 px-6 w-full">
     <div class="mx-auto max-w-7xl">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight">
-            The same endpoint, minus the plumbing.
-          </h2>
-          <p class="mt-3 max-w-xl text-sm/6 text-slate-600 dark:text-slate-300">
-            Routing, the response envelope and error mapping are rewritten by hand in every
-            action.<span class="hidden lg:inline"> Drag the slider to hand them over, one convention
-            at a time.</span><span class="lg:hidden"> Everything struck through below is what the
-            library takes over.</span>
-          </p>
-        </div>
-        <p class="flex items-center gap-2.5 font-mono text-sm whitespace-nowrap text-slate-600 dark:text-slate-300">
-          <span class="text-base">34</span> lines
-          <i data-lucide="arrow-right" class="w-4 h-4 text-brand-purple"></i>
-          <span class="text-base font-medium text-brand-purple">15</span>
+      <div>
+        <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight">
+          The same endpoint, minus the plumbing.
+        </h2>
+        <p class="mt-3 max-w-xl text-sm/6 text-slate-600 dark:text-slate-300">
+          Routing, the response envelope and error mapping are rewritten by hand in every
+          action.<span class="hidden lg:inline"> Press play, or drag the slider, to hand them over
+          one convention at a time.</span><span class="lg:hidden"> Everything struck through below
+          is what the library takes over.</span>
         </p>
       </div>
       <div class="mt-8 grid gap-6 items-start lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" data-diff>
@@ -289,11 +282,24 @@ customHead: |
             <span class="dl" style="--i:4">}</span>
             <span class="dl">}</span>
 </code></pre>
-            <div class="hidden lg:flex items-center gap-4 px-2 pb-1">
-              <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Before</span>
-              <input type="range" min="0" max="4" step="1" value="0" class="diff-range"
-                aria-label="Apply the conventions, one step at a time" data-diff-range>
-              <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">After</span>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-2 pt-1 pb-1">
+              <button type="button" class="diff-play hidden lg:inline-flex" data-state="idle" data-diff-play>
+                <span class="dp-icon dp-play"><i data-lucide="play" class="w-3.5 h-3.5"></i></span>
+                <span class="dp-icon dp-playing"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i></span>
+                <span class="dp-icon dp-reset"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></span>
+                <span data-diff-play-label>Play</span>
+              </button>
+              <div class="hidden lg:flex flex-1 min-w-40 items-center gap-3">
+                <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Before</span>
+                <input type="range" min="0" max="4" step="1" value="0" class="diff-range"
+                  aria-label="Apply the conventions, one step at a time" data-diff-range>
+                <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">After</span>
+              </div>
+              <p class="flex items-center gap-2 font-mono text-xs whitespace-nowrap text-slate-600 dark:text-slate-300 lg:ml-1 lg:border-l lg:border-black/10 lg:dark:border-white/10 lg:pl-4">
+                <span>34 lines</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-brand-purple"></i>
+                <span class="font-medium text-brand-purple">15</span>
+              </p>
             </div>
           </div>
         </div>

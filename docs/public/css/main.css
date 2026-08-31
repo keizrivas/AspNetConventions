@@ -474,6 +474,37 @@
     bg-slate-300 dark:bg-dark-50 outline-none;
 }
 
+.diff-play {
+  @apply items-center gap-2 cursor-pointer rounded-full border border-black/10 
+    dark:border-white/10 bg-black/2 dark:bg-white/5 px-3 py-1.5 text-xs font-medium 
+    whitespace-nowrap text-slate-700 dark:text-slate-300 transition-colors
+    hover:text-slate-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10;
+}
+
+.diff-play:focus-visible {
+  @apply outline-none ring-2 ring-brand-purple ring-offset-2 ring-offset-white dark:ring-offset-dark-400;
+}
+
+.diff-play[data-state="playing"] {
+  @apply cursor-default text-brand-purple;
+}
+
+.diff-play .dp-icon {
+  display: none;
+}
+
+.diff-play[data-state="idle"] .dp-play,
+.diff-play[data-state="playing"] .dp-playing,
+.diff-play[data-state="done"] .dp-reset {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diff-play .animate-spin {
+    animation: none;
+  }
+}
+
 .diff-range::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
