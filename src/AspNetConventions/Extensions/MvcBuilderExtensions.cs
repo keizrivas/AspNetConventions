@@ -1,3 +1,4 @@
+using System;
 using System.Text.Json;
 using System.Threading;
 using AspNetConventions.Configuration.Options;
@@ -8,10 +9,12 @@ using AspNetConventions.ExceptionHandling.Handlers;
 using AspNetConventions.Responses.Filters;
 using AspNetConventions.Routing.Conventions;
 using AspNetConventions.Routing.Providers;
+using AspNetConventions.Routing.Transformation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -79,6 +82,56 @@ namespace AspNetConventions.Extensions
             });
 
             return builder;
+        }
+
+        /// <summary>
+        /// Decorates the registered <see cref="LinkGenerator"/> so that route values passed with their original
+        /// names are matched to the transformed route parameter names during URL generation.
+        /// </summary>
+        /// <param name="builder">The <see cref="IMvcBuilder"/> to configure.</param>
+        /// <returns>The same <see cref="IMvcBuilder"/> instance so that additional calls can be chained.</returns>
+        internal static IMvcBuilder AddConventionLinkGenerator(this IMvcBuilder builder)
+        {
+            var services = builder.Services;
+
+            for (var i = services.Count - 1; i >= 0; i--)
+            {
+                var descriptor = services[i];
+                if (descriptor.ServiceType != typeof(LinkGenerator) || descriptor.IsKeyedService)
+                {
+                    continue;
+                }
+
+                // Already decorated
+                if (descriptor.ImplementationFactory?.Target is ConventionLinkGeneratorFactory)
+                {
+                    return builder;
+                }
+
+                var factory = new ConventionLinkGeneratorFactory(descriptor);
+                services[i] = ServiceDescriptor.Singleton<LinkGenerator>(factory.Create);
+                return builder;
+            }
+
+            return builder;
+        }
+
+        /// <summary>
+        /// Creates the decorated link generator from the original service registration.
+        /// </summary>
+        private sealed class ConventionLinkGeneratorFactory(ServiceDescriptor descriptor)
+        {
+            public ConventionLinkGenerator Create(IServiceProvider serviceProvider)
+            {
+                var inner = (LinkGenerator)(descriptor.ImplementationInstance
+                    ?? descriptor.ImplementationFactory?.Invoke(serviceProvider)
+                    ?? ActivatorUtilities.CreateInstance(serviceProvider, descriptor.ImplementationType!));
+
+                return new ConventionLinkGenerator(
+                    inner,
+                    serviceProvider.GetRequiredService<EndpointDataSource>(),
+                    serviceProvider.GetRequiredService<IOptions<AspNetConventionOptions>>());
+            }
         }
 
         /// <summary>

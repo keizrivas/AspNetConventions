@@ -14,7 +14,7 @@ namespace AspNetConventions.ExceptionHandling.Mappers
         /// </summary>
         /// <param name="mappers">The collection of manually registered mappers.</param>
         /// <param name="assemblies">One or more assemblies to scan.</param>
-        public static HashSet<IExceptionMapper> ScanAssemblies(HashSet<IExceptionMapper> mappers, params Assembly[] assemblies)
+        public static IList<IExceptionMapper> ScanAssemblies(IList<IExceptionMapper> mappers, params Assembly[] assemblies)
         {
             ArgumentNullException.ThrowIfNull(assemblies);
             ArgumentNullException.ThrowIfNull(mappers);

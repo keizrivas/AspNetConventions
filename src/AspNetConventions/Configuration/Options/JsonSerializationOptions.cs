@@ -69,6 +69,10 @@ namespace AspNetConventions.Configuration.Options
         /// <summary>
         /// Gets or sets how numbers are handled during serialization.
         /// </summary>
+        /// <remarks>
+        /// This is a flags enum, so values can be combined, for example
+        /// <c>NumberHandling.AllowReadingFromString | NumberHandling.AllowNamedFloatingPointLiterals</c>.
+        /// </remarks>
         public NumberHandling NumberHandling { get; set; } = NumberHandling.Strict;
 
         /// <summary>
@@ -78,9 +82,15 @@ namespace AspNetConventions.Configuration.Options
         public bool UseStringEnumConverter { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets custom JSON converters.
+        /// Gets the custom JSON converters added to the serializer.
         /// </summary>
-        public IReadOnlyList<object> Converters { get; private set; } = [];
+        /// <remarks>
+        /// Add converters of the type the configured adapter understands, for example
+        /// <c>System.Text.Json.Serialization.JsonConverter</c> instances for the default
+        /// <see cref="SystemTextJsonAdapter"/>. Converters of other types are ignored by that adapter.
+        /// Converters must be added before the serializer options are first created.
+        /// </remarks>
+        public IList<object> Converters { get; private set; } = new List<object>();
 
         /// <summary>
         /// Gets or sets the collection of hooks used to customize json serialization behavior.

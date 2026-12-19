@@ -171,6 +171,20 @@ namespace AspNetConventions.Http
             => new(default, message, HttpStatusCode.BadRequest, type);
 
         /// <summary>
+        /// Produces a <c>400 Bad Request</c> result carrying only a message, with no typed payload.
+        /// </summary>
+        /// <param name="message">A message describing the error.</param>
+        /// <returns>
+        /// An <see cref="ApiResult{TValue}"/> of <c>object?</c> with <see cref="System.Net.HttpStatusCode.BadRequest"/> (400).
+        /// </returns>
+        /// <remarks>
+        /// This overload makes a call with a single string argument, such as <c>BadRequest("message")</c>, resolve to the
+        /// message instead of being ambiguous with the generic overload that takes a value.
+        /// </remarks>
+        public static ApiResult<object?> BadRequest(string message)
+            => new(default, message, HttpStatusCode.BadRequest, null);
+
+        /// <summary>
         /// Produces a <c>401 Unauthorized</c> result with an optional message and type code.
         /// </summary>
         /// <param name="message">An optional message describing the authentication requirement.</param>
@@ -202,6 +216,20 @@ namespace AspNetConventions.Http
         /// </returns>
         public static ApiResult<object?> NotFound(string? message = null, string? type = null)
             => new(default, message, HttpStatusCode.NotFound, type);
+
+        /// <summary>
+        /// Produces a <c>404 Not Found</c> result carrying only a message, with no typed payload.
+        /// </summary>
+        /// <param name="message">A message describing the error.</param>
+        /// <returns>
+        /// An <see cref="ApiResult{TValue}"/> of <c>object?</c> with <see cref="System.Net.HttpStatusCode.NotFound"/> (404).
+        /// </returns>
+        /// <remarks>
+        /// This overload makes a call with a single string argument, such as <c>NotFound("message")</c>, resolve to the
+        /// message instead of being ambiguous with the generic overload that takes a value.
+        /// </remarks>
+        public static ApiResult<object?> NotFound(string message)
+            => new(default, message, HttpStatusCode.NotFound, null);
 
         /// <summary>
         /// Produces a <c>404 Not Found</c> result with a typed value, optional message, and type code.
@@ -263,6 +291,20 @@ namespace AspNetConventions.Http
             => new(default, message, HttpStatusCode.Conflict, type);
 
         /// <summary>
+        /// Produces a <c>409 Conflict</c> result carrying only a message, with no typed payload.
+        /// </summary>
+        /// <param name="message">A message describing the error.</param>
+        /// <returns>
+        /// An <see cref="ApiResult{TValue}"/> of <c>object?</c> with <see cref="System.Net.HttpStatusCode.Conflict"/> (409).
+        /// </returns>
+        /// <remarks>
+        /// This overload makes a call with a single string argument, such as <c>Conflict("message")</c>, resolve to the
+        /// message instead of being ambiguous with the generic overload that takes a value.
+        /// </remarks>
+        public static ApiResult<object?> Conflict(string message)
+            => new(default, message, HttpStatusCode.Conflict, null);
+
+        /// <summary>
         /// Produces a <c>410 Gone</c> result with an optional message and type code.
         /// </summary>
         /// <param name="message">An optional message describing the removal.</param>
@@ -298,6 +340,20 @@ namespace AspNetConventions.Http
             => new(default, message, HttpStatusCode.UnprocessableEntity, type);
 
         /// <summary>
+        /// Produces a <c>422 Unprocessable Entity</c> result carrying only a message, with no typed payload.
+        /// </summary>
+        /// <param name="message">A message describing the error.</param>
+        /// <returns>
+        /// An <see cref="ApiResult{TValue}"/> of <c>object?</c> with <see cref="System.Net.HttpStatusCode.UnprocessableEntity"/> (422).
+        /// </returns>
+        /// <remarks>
+        /// This overload makes a call with a single string argument, such as <c>UnprocessableEntity("message")</c>, resolve to the
+        /// message instead of being ambiguous with the generic overload that takes a value.
+        /// </remarks>
+        public static ApiResult<object?> UnprocessableEntity(string message)
+            => new(default, message, HttpStatusCode.UnprocessableEntity, null);
+
+        /// <summary>
         /// Produces a <c>429 Too Many Requests</c> result with an optional message and type code.
         /// </summary>
         /// <param name="message">An optional message describing the rate limit.</param>
@@ -331,6 +387,20 @@ namespace AspNetConventions.Http
         /// </returns>
         public static ApiResult<object?> InternalServerError(string? message = null, string? type = null)
             => new(default, message, HttpStatusCode.InternalServerError, type);
+
+        /// <summary>
+        /// Produces a <c>500 Internal Server Error</c> result carrying only a message, with no typed payload.
+        /// </summary>
+        /// <param name="message">A message describing the error.</param>
+        /// <returns>
+        /// An <see cref="ApiResult{TValue}"/> of <c>object?</c> with <see cref="System.Net.HttpStatusCode.InternalServerError"/> (500).
+        /// </returns>
+        /// <remarks>
+        /// This overload makes a call with a single string argument, such as <c>InternalServerError("message")</c>, resolve to the
+        /// message instead of being ambiguous with the generic overload that takes a value.
+        /// </remarks>
+        public static ApiResult<object?> InternalServerError(string message)
+            => new(default, message, HttpStatusCode.InternalServerError, null);
 
         /// <summary>
         /// Produces a <c>501 Not Implemented</c> result with an optional message and type code.

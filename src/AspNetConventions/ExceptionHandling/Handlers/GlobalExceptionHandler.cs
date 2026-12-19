@@ -25,16 +25,13 @@ namespace AspNetConventions.ExceptionHandling.Handlers
         /// <param name="cancellationToken">The cancellation token for the operation.</param>
         /// <returns>true if the exception was handled; otherwise, false.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="httpContext"/> or <paramref name="exception"/> is null.</exception>
-        public async ValueTask<bool> TryHandleAsync(
+        public ValueTask<bool> TryHandleAsync(
             HttpContext httpContext,
             Exception exception,
             CancellationToken cancellationToken)
         {
-            await exceptionResponseWriter
-                .WriteResponseAsync(httpContext, exception, cancellationToken)
-                .ConfigureAwait(false);
-
-            return true;
+            return exceptionResponseWriter
+                .TryWriteResponseAsync(httpContext, exception, cancellationToken);
         }
     }
 }

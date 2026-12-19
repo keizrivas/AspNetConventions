@@ -3,6 +3,7 @@ using System.Text.Json;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Handlers;
+using AspNetConventions.ExceptionHandling.Models;
 using AspNetConventions.Routing.Transformation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
@@ -24,6 +25,7 @@ namespace AspNetConventions.Extensions
         /// </summary>
         /// <param name="group">The route group builder to apply conventions to.</param>
         /// <param name="options">The AspNetConventions configuration options.</param>
+        /// <param name="prefix">The group prefix, used to match exclusion patterns relative to the group.</param>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="group"/> or <paramref name="options"/> is null.</exception>
         /// <remarks>
         /// This method applies route transformations to all endpoints in the group when route conventions are enabled
@@ -32,7 +34,8 @@ namespace AspNetConventions.Extensions
         /// </remarks>
         internal static void UseEndpointConventions(
             this RouteGroupBuilder group,
-            AspNetConventionOptions options)
+            AspNetConventionOptions options,
+            string? prefix = null)
         {
             ArgumentNullException.ThrowIfNull(group);
             ArgumentNullException.ThrowIfNull(options);
@@ -42,7 +45,7 @@ namespace AspNetConventions.Extensions
                 return;
             }
 
-            var transformer = new EndpointTransformer(options);
+            var transformer = new EndpointTransformer(options, prefix);
             ((IEndpointConventionBuilder)group).Finally(builder =>
             {
                 if (builder is not RouteEndpointBuilder routeEndpointBuilder)
@@ -58,31 +61,35 @@ namespace AspNetConventions.Extensions
         /// Configures exception handling middleware for the web application.
         /// </summary>
         /// <param name="app">The web application to configure exception handling for.</param>
+        /// <param name="group">The route group whose endpoints use <paramref name="options"/>.</param>
         /// <param name="options">The AspNetConventions configuration options.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> or <paramref name="options"/> is null.</exception>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/>, <paramref name="group"/> or <paramref name="options"/> is null.</exception>
         /// <remarks>
         /// This method configures the ASP.NET Core exception handling middleware to use AspNetConventions'
-        /// standardized exception handling. It creates a <see cref="GlobalExceptionHandler"/> to process
-        /// exceptions and return formatted error responses according to the configured options.
+        /// standardized exception handling. Endpoints of <paramref name="group"/> are tagged with a writer built
+        /// from <paramref name="options"/>, so their errors use the group's own configuration even when MVC (or another
+        /// group) registered a different configuration. Exceptions from other endpoints use the writer registered in
+        /// the service container, falling back to the group's writer.
         /// </remarks>
         internal static void UseExceptionHandlingMiddleware(
             this WebApplication app,
+            RouteGroupBuilder group,
             AspNetConventionOptions options)
         {
             ArgumentNullException.ThrowIfNull(app);
+            ArgumentNullException.ThrowIfNull(group);
             ArgumentNullException.ThrowIfNull(options);
 
             // Get services
             var logger = app.Services.GetService<ILogger<GlobalExceptionHandler>>()
                 ?? NullLogger<GlobalExceptionHandler>.Instance;
-            var serializer = app.Services.GetOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>()
-                .Value.SerializerOptions;
 
-            // Create the exception handler
-            var writer = app.Services.GetService<IExceptionResponseWriter>()
-                ?? new ExceptionResponseWriter(Options.Create(options), logger);
+            // Writer for this group's endpoints, built from the group's own options
+            var groupWriter = new ExceptionResponseWriter(Options.Create(options), logger);
+            group.WithMetadata(new ExceptionHandlingEndpointMetadata(groupWriter));
 
-            var handler = new GlobalExceptionHandler(writer);
+            // Writer for any other endpoint (for example, MVC actions)
+            var fallbackWriter = app.Services.GetService<IExceptionResponseWriter>() ?? groupWriter;
 
             app.UseExceptionHandler(exceptionHandlerApp =>
             {
@@ -98,7 +105,12 @@ namespace AspNetConventions.Extensions
                         return;
                     }
 
-                    await handler.TryHandleAsync(
+                    var writer = exceptionFeature.Endpoint?.Metadata
+                        .GetMetadata<ExceptionHandlingEndpointMetadata>()?.Writer
+                        ?? fallbackWriter;
+
+                    // Re-throws the original exception when it should not be handled
+                    await writer.WriteResponseAsync(
                         context,
                         exceptionFeature.Error,
                         context.RequestAborted).ConfigureAwait(false);

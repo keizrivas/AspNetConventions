@@ -155,8 +155,9 @@ namespace AspNetConventions.Routing
                     }
                 }
 
+                // Convert only the bare name so catch-all (*) and optional (?) markers are kept as-is
                 var transformed = shouldTransformParameter
-                    ? caseConverter.Convert(name)
+                    ? name.Replace(paramName, caseConverter.Convert(paramName), StringComparison.Ordinal)
                     : name;
 
                 return "{" + transformed + constraint + "}";

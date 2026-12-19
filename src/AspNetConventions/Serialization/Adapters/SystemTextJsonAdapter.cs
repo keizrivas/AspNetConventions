@@ -140,6 +140,9 @@ namespace AspNetConventions.Serialization.Adapters
                 }
             }
 
+            // Serializer-specific configuration from ConfigureAdapter
+            _configure?.Invoke(options);
+
             _jsonSerializerOptions = options;
             return _jsonSerializerOptions;
         }
@@ -268,14 +271,24 @@ namespace AspNetConventions.Serialization.Adapters
 
         private JsonNumberHandling MapNumberHandling()
         {
-            return _options.NumberHandling switch
+            var numberHandling = JsonNumberHandling.Strict;
+
+            if (_options.NumberHandling.HasFlag(NumberHandling.AllowReadingFromString))
             {
-                NumberHandling.Strict => JsonNumberHandling.Strict,
-                NumberHandling.AllowReadingFromString => JsonNumberHandling.AllowReadingFromString,
-                NumberHandling.WriteAsString => JsonNumberHandling.WriteAsString,
-                NumberHandling.AllowNamedFloatingPointLiterals => JsonNumberHandling.AllowNamedFloatingPointLiterals,
-                _ => JsonNumberHandling.Strict
-            };
+                numberHandling |= JsonNumberHandling.AllowReadingFromString;
+            }
+
+            if (_options.NumberHandling.HasFlag(NumberHandling.WriteAsString))
+            {
+                numberHandling |= JsonNumberHandling.WriteAsString;
+            }
+
+            if (_options.NumberHandling.HasFlag(NumberHandling.AllowNamedFloatingPointLiterals))
+            {
+                numberHandling |= JsonNumberHandling.AllowNamedFloatingPointLiterals;
+            }
+
+            return numberHandling;
         }
     }
 }

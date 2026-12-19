@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Encodings.Web;
 using AspNetConventions.Configuration.Options;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
@@ -96,8 +97,62 @@ namespace AspNetConventions.UI.TagHelpers
 
             // Set "name" attribute (default for input, textarea, select) to the 
             // transformed property name to ensure correct model binding.
+            var originalName = output.Attributes.TryGetAttribute("name", out var nameAttribute)
+                ? nameAttribute.Value?.ToString()
+                : null;
+
             output.Attributes.RemoveAll("name");
             output.Attributes.Add("name", propertyName);
+
+            RenameCheckboxHiddenInput(output, originalName, propertyName);
+        }
+
+        /// <summary>
+        /// Renames the hidden <c>false</c> field that ASP.NET Core renders for a checkbox, so it posts
+        /// under the same transformed name as the checkbox itself.
+        /// </summary>
+        /// <param name="output">The tag helper output of the checkbox.</param>
+        /// <param name="originalName">The name ASP.NET Core generated for the checkbox.</param>
+        /// <param name="transformedName">The transformed name.</param>
+        private void RenameCheckboxHiddenInput(TagHelperOutput output, string? originalName, string transformedName)
+        {
+            if (string.IsNullOrEmpty(originalName)
+                || string.Equals(originalName, transformedName, StringComparison.Ordinal)
+                || !output.Attributes.TryGetAttribute("type", out var typeAttribute)
+                || !string.Equals(typeAttribute.Value?.ToString(), "checkbox", StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            // Default mode: the hidden field is rendered at the end of the form
+            var formContext = ViewContext?.FormContext;
+            if (formContext?.HasEndOfFormContent == true)
+            {
+                foreach (var content in formContext.EndOfFormContent)
+                {
+                    if (content is TagBuilder tagBuilder
+                        && tagBuilder.Attributes.TryGetValue("type", out var type)
+                        && string.Equals(type, "hidden", StringComparison.OrdinalIgnoreCase)
+                        && tagBuilder.Attributes.TryGetValue("name", out var name)
+                        && string.Equals(name, originalName, StringComparison.Ordinal))
+                    {
+                        tagBuilder.Attributes["name"] = transformedName;
+                    }
+                }
+            }
+
+            // Inline mode: the hidden field is rendered right after the checkbox
+            if (!output.PostElement.IsEmptyOrWhiteSpace)
+            {
+                var html = output.PostElement.GetContent();
+                var original = $"name=\"{HtmlEncoder.Default.Encode(originalName)}\"";
+
+                if (html.Contains(original, StringComparison.Ordinal))
+                {
+                    var replacement = $"name=\"{HtmlEncoder.Default.Encode(transformedName)}\"";
+                    output.PostElement.SetHtmlContent(html.Replace(original, replacement, StringComparison.Ordinal));
+                }
+            }
         }
 
         /// <summary>

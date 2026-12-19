@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
@@ -24,13 +25,28 @@ namespace AspNetConventions.ExceptionHandling.Handlers
 
         public async ValueTask WriteResponseAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
         {
+            var handled = await TryWriteResponseAsync(httpContext, exception, cancellationToken)
+                .ConfigureAwait(false);
+
+            // Let the exception propagate to other middleware
+            if (!handled)
+            {
+                ExceptionDispatchInfo.Capture(exception).Throw();
+            }
+        }
+
+        public async ValueTask<bool> TryWriteResponseAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+        {
+            ArgumentNullException.ThrowIfNull(httpContext);
+            ArgumentNullException.ThrowIfNull(exception);
+
             var options = CreateOptionSnapshot();
 
             // If exception handling is not enabled, do not
             // write a response and let the exception propagate
-            if (!options.ExceptionHandling.IsEnabled)
+            if (!options.ExceptionHandling.IsEnabled || httpContext.Response.HasStarted)
             {
-                return;
+                return false;
             }
 
             var exceptionHandlingFactory = new ExceptionHandlingFactory(httpContext, options, _logger);
@@ -39,6 +55,12 @@ namespace AspNetConventions.ExceptionHandling.Handlers
             var (response, statusCode) = await exceptionHandlingFactory
                 .BuildResponseFromExceptionAsync(exception, null)
                 .ConfigureAwait(false);
+
+            // The exception is excluded or the hooks declined to handle it
+            if (response == null)
+            {
+                return false;
+            }
 
             // Set response details
             httpContext.Response.StatusCode = (int)statusCode;
@@ -52,6 +74,8 @@ namespace AspNetConventions.ExceptionHandling.Handlers
                 httpContext.Response.Body,
                 response,
                 cancellationToken).ConfigureAwait(false);
+
+            return true;
         }
     }
 }

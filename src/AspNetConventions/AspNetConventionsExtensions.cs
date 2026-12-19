@@ -54,7 +54,24 @@ namespace AspNetConventions
             builder.AddRazorPageConventions();
             builder.AddMvcConventions();
 
+            // Match original route value names to transformed parameter names in generated URLs
+            builder.AddConventionLinkGenerator();
+
             return builder;
+        }
+
+        /// <summary>
+        /// Configures the application to use AspNetConventions for Minimal APIs, without a route prefix.
+        /// </summary>
+        /// <param name="app">The <see cref="WebApplication"/> to configure.</param>
+        /// <param name="configure">An action to configure conventions.</param>
+        /// <returns>A root-level <see cref="RouteGroupBuilder"/>, enabling endpoint chaining.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> is null.</exception>
+        public static RouteGroupBuilder UseAspNetConventions(
+            this WebApplication app,
+            Action<AspNetConventionOptions> configure)
+        {
+            return app.UseAspNetConventions(string.Empty, configure);
         }
 
         /// <summary>
@@ -84,13 +101,13 @@ namespace AspNetConventions
             group.AddEndpointFilter(new ResponseConventionEndpointFilter(options));
 
             // Apply endpoint conventions
-            group.UseEndpointConventions(options);
+            group.UseEndpointConventions(options, prefix);
 
             // Apply JSON serialization settings
             app.UseHttpJsonOptions(options.Json);
 
             // Apply exception handling middleware
-            app.UseExceptionHandlingMiddleware(options);
+            app.UseExceptionHandlingMiddleware(group, options);
 
             return group;
         }
