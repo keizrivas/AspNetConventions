@@ -105,4 +105,62 @@ public class InputTagHelperTests
             $"<input name=\"{TransformedName}\" type=\"hidden\" value=\"false\" />",
             output.PostElement.GetContent());
     }
+
+    public sealed class PropertyPage
+    {
+        public Building Home { get; set; } = new();
+    }
+
+    public sealed class Building
+    {
+        public BuildingAddress Address { get; set; } = new();
+    }
+
+    public sealed class BuildingAddress
+    {
+        public Unit Home { get; set; } = new();
+    }
+
+    public sealed class Unit
+    {
+        public string? StreetName { get; set; }
+    }
+
+    [Fact]
+    public void NestedName_WithRepeatedSegment_KeepsEverySegment()
+    {
+        const string originalName = "Home.Address.Home.StreetName";
+
+        var metadataProvider = new EmptyModelMetadataProvider();
+        var model = new PropertyPage();
+        var explorer = metadataProvider
+            .GetModelExplorerForType(typeof(PropertyPage), model)
+            .GetExplorerForProperty(nameof(PropertyPage.Home))
+            .GetExplorerForProperty(nameof(Building.Address))
+            .GetExplorerForProperty(nameof(BuildingAddress.Home))
+            .GetExplorerForProperty(nameof(Unit.StreetName));
+
+        var options = new AspNetConventionOptions();
+        options.Route.CaseStyle = CasingStyle.KebabCase;
+
+        var tagHelper = new InputTagHelper(Options.Create(options))
+        {
+            ForModel = new ModelExpression(originalName, explorer),
+            ViewContext = new ViewContext
+            {
+                ViewData = new ViewDataDictionary<PropertyPage>(metadataProvider, new ModelStateDictionary()) { Model = model },
+            },
+        };
+
+        var output = new TagHelperOutput(
+            "input",
+            [],
+            (_, _) => Task.FromResult<TagHelperContent>(new DefaultTagHelperContent()));
+        output.Attributes.Add("type", "text");
+        output.Attributes.Add("name", originalName);
+
+        tagHelper.Process(CreateContext(), output);
+
+        Assert.Equal("home.address.home.street-name", output.Attributes["name"].Value);
+    }
 }
