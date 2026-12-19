@@ -92,8 +92,9 @@ namespace AspNetConventions.Extensions
         /// <remarks>
         /// This method configures the ASP.NET Core exception handling middleware to use AspNetConventions'
         /// standardized exception handling. Endpoints of <paramref name="group"/> are tagged with a writer built
-        /// from <paramref name="options"/>, so their errors use the group's own configuration even when MVC (or another
-        /// group) registered a different configuration. Exceptions from other endpoints use the writer registered in
+        /// from <paramref name="options"/>, so their errors use the group's own configuration (envelope, mappers, hooks)
+        /// even when MVC registered a different configuration. Error bodies are serialized with the application-wide
+        /// Minimal API JSON options, like the endpoints' successful responses. Exceptions from other endpoints use the writer registered in
         /// the service container, falling back to the group's writer.
         /// </remarks>
         internal static void UseExceptionHandlingMiddleware(
@@ -109,8 +110,13 @@ namespace AspNetConventions.Extensions
             var logger = app.Services.GetService<ILogger<GlobalExceptionHandler>>()
                 ?? NullLogger<GlobalExceptionHandler>.Instance;
 
-            // Writer for this group's endpoints, built from the group's own options
-            var groupWriter = new ExceptionResponseWriter(Options.Create(options), logger);
+            // Writer for this group's endpoints, built from the group's own options. Error bodies use the
+            // application-wide Minimal API JSON options, the same ones that write the endpoints' successful responses.
+            var groupWriter = new ExceptionResponseWriter(Options.Create(options), logger)
+            {
+                SerializerOptions = app.Services
+                    .GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions,
+            };
             group.WithMetadata(new ExceptionHandlingEndpointMetadata(groupWriter));
 
             // Writer for any other endpoint (for example, MVC actions)
@@ -144,17 +150,32 @@ namespace AspNetConventions.Extensions
         }
 
         /// <summary>
-        /// Applies HTTP JSON options to the web application's existing JSON configuration.
+        /// The <see cref="IApplicationBuilder.Properties"/> key that records which group configured the
+        /// application-wide Minimal API JSON options.
+        /// </summary>
+        private const string MinimalApiJsonOwnerKey = "AspNetConventions.MinimalApiJsonOwner";
+
+        /// <summary>
+        /// Applies the group's JSON options to the application-wide Minimal API JSON options.
         /// </summary>
         /// <param name="app">The web application to configure JSON options for.</param>
         /// <param name="options">The JSON serialization options to apply.</param>
+        /// <param name="prefix">The group prefix, used in the error message when groups conflict.</param>
         /// <returns>The same <see cref="WebApplication"/> instance for method chaining.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when another group already applied different JSON options.
+        /// </exception>
         /// <remarks>
-        /// This method applies AspNetConventions JSON serialization options to the existing HTTP JSON options
-        /// service. If the JSON options service is not available or options are disabled, the application is
-        /// returned unchanged.
+        /// ASP.NET Core reads request bodies and writes responses for every Minimal API endpoint with a single
+        /// <see cref="Microsoft.AspNetCore.Http.Json.JsonOptions"/> instance, so the JSON options cannot differ
+        /// between groups. The first group with JSON enabled configures them; later groups must use the same
+        /// settings or disable JSON (<c>options.Json.IsEnabled = false</c>). MVC uses its own JSON options and is
+        /// not affected.
         /// </remarks>
-        internal static WebApplication UseHttpJsonOptions(this WebApplication app, JsonSerializationOptions options)
+        internal static WebApplication UseHttpJsonOptions(
+            this WebApplication app,
+            JsonSerializationOptions options,
+            string? prefix = null)
         {
             // Try to get the configured json options service
             var httpJsonOptions = app.Services.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value;
@@ -162,6 +183,25 @@ namespace AspNetConventions.Extensions
             {
                 return app;
             }
+
+            var properties = ((IApplicationBuilder)app).Properties;
+            if (properties.TryGetValue(MinimalApiJsonOwnerKey, out var value) && value is MinimalApiJsonOwner owner)
+            {
+                if (!options.HasSameSettingsAs(owner.Options))
+                {
+                    throw new InvalidOperationException(
+                        $"The Minimal API group '{FormatPrefix(prefix)}' configures different JSON options than the " +
+                        $"group '{FormatPrefix(owner.Prefix)}'. ASP.NET Core uses one set of JSON options for every " +
+                        "Minimal API endpoint (request bodies and responses), so JSON cannot differ between groups. " +
+                        "Configure JSON in one UseAspNetConventions call and set options.Json.IsEnabled = false in the " +
+                        "others, or use the same JSON settings in every group. MVC JSON options are separate and may differ.");
+                }
+
+                // Already applied by the first group
+                return app;
+            }
+
+            properties[MinimalApiJsonOwnerKey] = new MinimalApiJsonOwner(prefix ?? string.Empty, options);
 
             // Apply json serializer options to existing service
             if (options.GetSerializerOptions() is JsonSerializerOptions serializerOptions)
@@ -171,5 +211,15 @@ namespace AspNetConventions.Extensions
 
             return app;
         }
+
+        private static string FormatPrefix(string? prefix)
+        {
+            return string.IsNullOrEmpty(prefix) ? "/" : prefix;
+        }
+
+        /// <summary>
+        /// The group whose JSON options were applied to the application-wide Minimal API JSON options.
+        /// </summary>
+        private sealed record MinimalApiJsonOwner(string Prefix, JsonSerializationOptions Options);
     }
 }

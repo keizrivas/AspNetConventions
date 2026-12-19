@@ -148,7 +148,7 @@ namespace AspNetConventions
             group.UseEndpointConventions(options, prefix);
 
             // Apply JSON serialization settings
-            app.UseHttpJsonOptions(options.Json);
+            app.UseHttpJsonOptions(options.Json, prefix);
 
             // Apply exception handling middleware
             app.UseExceptionHandlingMiddleware(group, options);

@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text.Encodings.Web;
 using AspNetConventions.Configuration.Options;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -176,8 +176,7 @@ namespace AspNetConventions.UI.TagHelpers
             // Get container metadata
             var containerName = parts[0];
             var modelMetadata = ViewContext.ViewData.ModelMetadata;
-            var containerMetadata = modelMetadata?.Properties
-                .FirstOrDefault(p => p.PropertyName == containerName);
+            var containerMetadata = FindProperty(modelMetadata, containerName);
 
             // Get the container prefix
             var prefix = containerMetadata?.BinderModelName ?? containerName;
@@ -186,14 +185,14 @@ namespace AspNetConventions.UI.TagHelpers
             if (parts.Length > 2)
             {
                 var currentMetadata = containerMetadata;
-                var nestedParts = new HashSet<string> { prefix };
+                // A list, not a set: the same name can appear at several levels (Home.Address.Home.Street)
+                var nestedParts = new List<string>(parts.Length) { prefix };
 
                 // Iterate through the nested properties and build the 
                 // transformed name, considering any custom binder model names
                 for (int i = 1; i < parts.Length - 1; i++)
                 {
-                    var nestedProperty = currentMetadata?.Properties
-                        .FirstOrDefault(p => p.PropertyName == parts[i]);
+                    var nestedProperty = FindProperty(currentMetadata, parts[i]);
 
                     var nestedName = nestedProperty?.BinderModelName ?? parts[i];
 
@@ -206,6 +205,25 @@ namespace AspNetConventions.UI.TagHelpers
             }
 
             return $"{prefix}.{propertyName}";
+        }
+
+        private static ModelMetadata? FindProperty(ModelMetadata? metadata, string propertyName)
+        {
+            if (metadata is null)
+            {
+                return null;
+            }
+
+            var properties = metadata.Properties;
+            for (var i = 0; i < properties.Count; i++)
+            {
+                if (properties[i].PropertyName == propertyName)
+                {
+                    return properties[i];
+                }
+            }
+
+            return null;
         }
     }
 }

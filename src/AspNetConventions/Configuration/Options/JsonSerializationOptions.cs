@@ -16,6 +16,10 @@ namespace AspNetConventions.Configuration.Options
     public sealed class JsonSerializationOptions : ICloneable
     {
         private IJsonSerializerAdapter? _serializerAdapter;
+
+        // The adapter set explicitly through ConfigureAdapter
+        private IJsonSerializerAdapter? _configuredAdapter;
+        
         private List<Assembly> _scanAssemblies = [];
 
         // Escape hatch for serializer-specific needs
@@ -127,6 +131,7 @@ namespace AspNetConventions.Configuration.Options
                 typeof(TAdapter),
                 this,
                 configure)!;
+            _configuredAdapter = _serializerAdapter;
         }
 
         /// <summary>
@@ -155,6 +160,78 @@ namespace AspNetConventions.Configuration.Options
         public object GetSerializerOptions()
         {
             return GetSerializerAdapter().GetOptions();
+        }
+
+        /// <summary>
+        /// Determines whether this instance produces the same serializer configuration as <paramref name="other"/>.
+        /// </summary>
+        /// <param name="other">The options to compare with.</param>
+        /// <returns><see langword="true"/> when both instances configure the serializer the same way.</returns>
+        /// <remarks>
+        /// Delegates (<see cref="ConfigureTypes"/>, <see cref="Hooks"/>, <see cref="ConfigureAdapter{TAdapter, TOptions}"/>)
+        /// cannot be compared by behavior, so they must be the same delegate or adapter instance. Converters and case
+        /// converters are compared by type.
+        /// </remarks>
+        internal bool HasSameSettingsAs(JsonSerializationOptions other)
+        {
+            ArgumentNullException.ThrowIfNull(other);
+
+            if (ReferenceEquals(this, other))
+            {
+                return true;
+            }
+
+            if (IsEnabled != other.IsEnabled
+                || CaseStyle != other.CaseStyle
+                || CaseConverter?.GetType() != other.CaseConverter?.GetType()
+                || IgnoreCondition != other.IgnoreCondition
+                || CaseInsensitive != other.CaseInsensitive
+                || WriteIndented != other.WriteIndented
+                || MaxDepth != other.MaxDepth
+                || AllowTrailingCommas != other.AllowTrailingCommas
+                || NumberHandling != other.NumberHandling
+                || UseStringEnumConverter != other.UseStringEnumConverter
+                || !Equals(ConfigureTypes, other.ConfigureTypes)
+                || !ReferenceEquals(_configuredAdapter, other._configuredAdapter))
+            {
+                return false;
+            }
+
+            if (!Equals(Hooks.ShouldSerializeType, other.Hooks.ShouldSerializeType)
+                || !Equals(Hooks.ResolvePropertyName, other.Hooks.ResolvePropertyName)
+                || !Equals(Hooks.ShouldSerializeProperty, other.Hooks.ShouldSerializeProperty)
+                || !Equals(Hooks.OnTypeResolved, other.Hooks.OnTypeResolved))
+            {
+                return false;
+            }
+
+            if (Converters.Count != other.Converters.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < Converters.Count; i++)
+            {
+                if (Converters[i]?.GetType() != other.Converters[i]?.GetType())
+                {
+                    return false;
+                }
+            }
+
+            if (_scanAssemblies.Count != other._scanAssemblies.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _scanAssemblies.Count; i++)
+            {
+                if (!other._scanAssemblies.Contains(_scanAssemblies[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>

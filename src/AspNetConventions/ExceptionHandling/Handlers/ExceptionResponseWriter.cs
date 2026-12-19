@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.ExceptionServices;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
@@ -22,6 +23,15 @@ namespace AspNetConventions.ExceptionHandling.Handlers
         ILogger<GlobalExceptionHandler> logger) : ConventionOptions(options), IExceptionResponseWriter
     {
         private readonly ILogger<GlobalExceptionHandler> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+
+        /// <summary>
+        /// Gets the serializer options used instead of the configured adapter, or <see langword="null"/> to use the adapter.
+        /// </summary>
+        /// <remarks>
+        /// Minimal API groups set this to the application-wide Minimal API JSON options, so error responses are
+        /// serialized exactly like the successful responses of the same endpoints.
+        /// </remarks>
+        internal JsonSerializerOptions? SerializerOptions { get; init; }
 
         public async ValueTask WriteResponseAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
         {
@@ -66,14 +76,23 @@ namespace AspNetConventions.ExceptionHandling.Handlers
             httpContext.Response.StatusCode = (int)statusCode;
             httpContext.Response.ContentType = ContentTypes.JsonUtf8;
 
-            // Get the JSON serializer adapter
-            var serializerAdapter = options.Json.GetSerializerAdapter();
-
             // Serialize and write the response
-            await serializerAdapter.SerializeAsync(
-                httpContext.Response.Body,
-                response,
-                cancellationToken).ConfigureAwait(false);
+            if (SerializerOptions != null)
+            {
+                await JsonSerializer.SerializeAsync(
+                    httpContext.Response.Body,
+                    response,
+                    response.GetType(),
+                    SerializerOptions,
+                    cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                await options.Json.GetSerializerAdapter().SerializeAsync(
+                    httpContext.Response.Body,
+                    response,
+                    cancellationToken).ConfigureAwait(false);
+            }
 
             return true;
         }
