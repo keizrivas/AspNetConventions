@@ -38,7 +38,9 @@ namespace AspNetConventions
         /// </para>
         /// <para>
         /// It makes API descriptions (and the OpenAPI documents built from them by Swashbuckle,
-        /// Microsoft.AspNetCore.OpenApi or NSwag) report renamed Minimal API route parameters under their new names.
+        /// Microsoft.AspNetCore.OpenApi or NSwag) report renamed Minimal API route parameters under their new names,
+        /// and lets URL generation (<c>LinkGenerator</c>, <c>Results.CreatedAtRoute</c>, ...) accept route values
+        /// under the original parameter names.
         /// </para>
         /// <para>
         /// <see cref="AddAspNetConventions(IMvcBuilder, Action{AspNetConventionOptions}?)"/> calls this method,
@@ -52,6 +54,9 @@ namespace AspNetConventions
             services.TryAddSingleton<AspNetConventionsServicesMarker>();
             services.TryAddEnumerable(
                 ServiceDescriptor.Transient<IApiDescriptionProvider, ConventionApiDescriptionProvider>());
+
+            // Match original route value names to renamed Minimal API parameters in generated URLs
+            services.AddConventionLinkGenerator(includeMvcParameterNames: false);
 
             return services;
         }

@@ -6,6 +6,8 @@ using AspNetConventions.Extensions;
 using AspNetConventions.Http.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AspNetConventions.Responses.Filters
 {
@@ -63,6 +65,10 @@ namespace AspNetConventions.Responses.Filters
                         return result;
                     }
 
+                    // The original result is replaced by a JSON envelope and never executes,
+                    // so carry over the Location header it would have written.
+                    CopyLocationHeader(context.HttpContext, iResult);
+
                     content = (iResult as IValueHttpResult)?.Value;
                     statusCode = (HttpStatusCode)(
                         iResult is IStatusCodeHttpResult { StatusCode: int status } ? status
@@ -101,6 +107,64 @@ namespace AspNetConventions.Responses.Filters
             }
 
             return Results.Json(response, statusCode: (int)responseStatusCode);
+        }
+
+        /// <summary>
+        /// Writes the <c>Location</c> header of <c>Created</c>, <c>Accepted</c>, <c>CreatedAtRoute</c> and
+        /// <c>AcceptedAtRoute</c> results (including their generic variants), as those results would when executed.
+        /// </summary>
+        /// <param name="httpContext">The current HTTP context.</param>
+        /// <param name="result">The endpoint result.</param>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when a route-based result does not match any route, like ASP.NET Core does.
+        /// </exception>
+        private static void CopyLocationHeader(HttpContext httpContext, IResult result)
+        {
+            var location = result switch
+            {
+                Created created => created.Location,
+                Accepted accepted => accepted.Location,
+                CreatedAtRoute createdAtRoute => GetRouteLocation(httpContext, createdAtRoute.RouteName, createdAtRoute.RouteValues),
+                AcceptedAtRoute acceptedAtRoute => GetRouteLocation(httpContext, acceptedAtRoute.RouteName, acceptedAtRoute.RouteValues),
+                _ => GetGenericResultLocation(httpContext, result),
+            };
+
+            if (!string.IsNullOrEmpty(location))
+            {
+                httpContext.Response.Headers.Location = location;
+            }
+        }
+
+        private static string? GetGenericResultLocation(HttpContext httpContext, IResult result)
+        {
+            var type = result.GetType();
+            if (!type.IsGenericType)
+            {
+                return null;
+            }
+
+            var definition = type.GetGenericTypeDefinition();
+            if (definition == typeof(Created<>) || definition == typeof(Accepted<>))
+            {
+                return type.GetProperty(nameof(Created.Location))?.GetValue(result) as string;
+            }
+
+            if (definition == typeof(CreatedAtRoute<>) || definition == typeof(AcceptedAtRoute<>))
+            {
+                return GetRouteLocation(
+                    httpContext,
+                    type.GetProperty(nameof(CreatedAtRoute.RouteName))?.GetValue(result) as string,
+                    type.GetProperty(nameof(CreatedAtRoute.RouteValues))?.GetValue(result) as RouteValueDictionary);
+            }
+
+            return null;
+        }
+
+        private static string GetRouteLocation(HttpContext httpContext, string? routeName, RouteValueDictionary? routeValues)
+        {
+            var linkGenerator = httpContext.RequestServices.GetRequiredService<LinkGenerator>();
+            return linkGenerator.GetUriByRouteValues(httpContext, routeName, routeValues, fragment: FragmentString.Empty)
+                ?? throw new InvalidOperationException("No route matches the supplied values.");
         }
 
         /// <summary>
