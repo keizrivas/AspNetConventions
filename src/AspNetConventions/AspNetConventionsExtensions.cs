@@ -153,16 +153,25 @@ namespace AspNetConventions
             // Apply exception handling middleware
             app.UseExceptionHandlingMiddleware(group, options);
 
-            WarnIfApiDescriptionProviderMissing(app, options);
+            EnsureConventionServicesRegistered(app, options);
 
             return group;
         }
 
         /// <summary>
-        /// Warns when renamed Minimal API route parameters would be described under their original names,
+        /// Fails fast when renamed Minimal API route parameters would be described under their original names,
         /// because API descriptions are in use but <see cref="AddAspNetConventions(IServiceCollection)"/> was not called.
         /// </summary>
-        private static void WarnIfApiDescriptionProviderMissing(WebApplication app, AspNetConventionOptions options)
+        /// <exception cref="InvalidOperationException">
+        /// Thrown when route parameters are renamed, API descriptions (OpenAPI) are registered and the
+        /// AspNetConventions services are missing.
+        /// </exception>
+        /// <remarks>
+        /// Without the services, OpenAPI documents describe a renamed parameter as a query string parameter and the
+        /// path placeholder as undeclared, so Swagger UI and Scalar send broken requests. Applications without
+        /// API descriptions are not affected.
+        /// </remarks>
+        private static void EnsureConventionServicesRegistered(WebApplication app, AspNetConventionOptions options)
         {
             var route = options.Route;
             if (!route.IsEnabled || !route.MinimalApi.IsEnabled || !route.MinimalApi.TransformRouteParameters)
@@ -176,10 +185,11 @@ namespace AspNetConventions
                 return;
             }
 
-            app.Services
-                .GetRequiredService<ILoggerFactory>()
-                .CreateLogger(typeof(AspNetConventionsExtensions))
-                .LogApiDescriptionProviderMissing();
+            throw new InvalidOperationException(
+                "Minimal API route parameters are renamed (Route.MinimalApi.TransformRouteParameters is enabled) and " +
+                "API descriptions are in use (OpenAPI, Swagger, Scalar), but the AspNetConventions services are not " +
+                "registered. Call builder.Services.AddAspNetConventions() before builder.Build(), or set " +
+                "Route.MinimalApi.TransformRouteParameters to false.");
         }
 
         /// <summary>
