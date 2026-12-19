@@ -14,9 +14,9 @@ Controls how unhandled exceptions are caught, mapped, and formatted across the a
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables global exception handling. When `false`, exceptions propagate normally |
-| `Mappers` | `HashSet<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered custom exception mappers. Evaluated before the built-in default mapper |
-| `ExcludeStatusCodes` | `HashSet<HttpStatusCode>` | `[]` | HTTP status codes that should not be intercepted or reformatted |
-| `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally |
+| `Mappers` | `IList<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered custom exception mappers. Evaluated in insertion order, before the built-in mappers |
+| `ExcludeStatusCodes` | `HashSet<HttpStatusCode>` | `[]` | When a mapper returns one of these status codes, the exception is re-thrown instead of formatted |
+| `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally. Matched by exact type |
 | `Hooks` | [`ExceptionHandlingHooks`](#exceptionhandlinghooks) | `new()` | Hooks for intercepting the exception handling pipeline |
 
 ### ScanAssemblies {#scanassemblies}
@@ -61,7 +61,7 @@ options.ExceptionHandling.ExcludeStatusCodes.Add(HttpStatusCode.Unauthorized);
 options.ExceptionHandling.ExcludeStatusCodes.Add(HttpStatusCode.Forbidden);
 ```
 
-When a mapper returns an excluded status code, the exception is re-thrown to be handled by other middleware.
+When a mapper returns an excluded status code, the exception is re-thrown to be handled by other middleware. The check uses the status code returned by the mapper (after the `AfterMappingAsync` hook), not the current response status code.
 
 ### Excluding Exception Types {#excluding-exception-types}
 
@@ -76,14 +76,14 @@ options.ExceptionHandling.ExcludeException.Add(typeof(TaskCanceledException));
 
 ## IExceptionMapper {#iexceptionmapper}
 
-**Namespace:** `AspNetConventions.Core.Abstractions`
+**Namespace:** `AspNetConventions.ExceptionHandling.Abstractions`
 
 The contract that all exception mappers must implement. Custom mappers registered in [`ExceptionHandlingOptions`{.code-left}](#exceptionhandlingoptions)`.Mappers`{.code-right} must implement this interface.
 
 | Member | Signature | Description |
 |---|---|---|
-| `CanMap` | `(Exception) → bool` | Returns `true` if this mapper handles the given exception type |
-| `Map` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`)  →  `{.code-left .code-right}[`ExceptionDescriptor`{.code-right}](#exceptiondescriptor) | Produces the [`ExceptionDescriptor`](#exceptiondescriptor) that controls the error response |
+| `CanMapException` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`)  →  bool`{.code-right} | Returns `true` if this mapper handles the given exception |
+| `MapException` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`)  →  `{.code-left .code-right}[`ExceptionDescriptor`{.code-right}](#exceptiondescriptor) | Produces the [`ExceptionDescriptor`](#exceptiondescriptor) that controls the error response |
 
 ### Implementing IExceptionMapper {#implementing-iexceptionmapper}
 
@@ -111,10 +111,10 @@ For cases where you need to handle multiple exception types in a single mapper, 
 ```csharp
 public class PaymentExceptionMapper : IExceptionMapper
 {
-    public bool CanMap(Exception exception) =>
+    public bool CanMapException(Exception exception, RequestDescriptor request) =>
         exception is PaymentFailedException or PaymentDeclinedException;
 
-    public ExceptionDescriptor Map(Exception exception, RequestDescriptor request)
+    public ExceptionDescriptor MapException(Exception exception, RequestDescriptor request)
     {
         var statusCode = exception is PaymentDeclinedException
             ? HttpStatusCode.UnprocessableEntity
@@ -129,6 +129,10 @@ public class PaymentExceptionMapper : IExceptionMapper
     }
 }
 ```
+
+::: callout warning <u>Do not widen</u> `ExceptionMapper<TException>.CanMapException`
+`ExceptionMapper<TException>` only maps exceptions of type `TException`: it throws `InvalidOperationException` when asked to map any other type. Overriding `CanMapException` to accept additional exception types therefore fails at runtime. To handle several unrelated exception types in one mapper, implement `IExceptionMapper` directly as shown above. Overriding `CanMapException` to accept *fewer* exceptions (for example, based on the request) is safe.
+:::
 
 ---
 
@@ -153,6 +157,8 @@ When an exception is thrown, mappers are resolved in this order:
 1. **Custom mappers** in `Mappers`, evaluated in insertion order — first match wins
 2. **Built-in mappers** for `ArgumentNullException`, `ArgumentException`, `ValidationException`, etc.
 3. **DefaultExceptionMapper** as the final fallback (returns 500)
+
+Built-in mappers set the status code and type only. The exception message is used as the response message when exception details are enabled ([`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), which defaults to the Development environment). Otherwise the response uses `DefaultErrorMessage`, so exception messages are not disclosed in production by default. Custom mappers control the message themselves.
 
 ### Replacing Built-in Mappers {#replacing-built-in-mappers}
 

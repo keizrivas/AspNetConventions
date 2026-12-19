@@ -322,6 +322,43 @@ When [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions)
 
 ---
 
+## Minimal APIs {#minimal-apis}
+
+Minimal API route parameters are transformed by default ([`TransformRouteParameters`](./configuration.md#minimalapirouteoptions)), and handler parameters keep their original names. ASP.NET Core generates a Minimal API handler's binding code from the original route template, so **AspNetConventions** also exposes every renamed route value under its original name when the endpoint runs:
+
+```csharp
+builder.Services.AddAspNetConventions();
+
+var app = builder.Build();
+var api = app.UseAspNetConventions();
+
+// Route: GET /orders/{order-id}
+api.MapGet("/Orders/{orderId}", (int orderId) => Results.Ok(orderId)) // binds from {order-id}
+   .WithName("GetOrder");
+```
+
+| Scenario | Name to use | Example |
+|---|---|---|
+| Handler parameter | Original | `(int orderId)` |
+| `[FromRoute(Name = "...")]` and `[AsParameters]` properties | Original | `[FromRoute(Name = "orderId")]` |
+| Reading route values | Either | `RouteValues["order-id"]` or `RouteValues["orderId"]` |
+| Generating URLs | Either | `Results.CreatedAtRoute("GetOrder", new { orderId = 42 })` → `/orders/42` |
+| OpenAPI document | Transformed | path parameter `order-id` |
+
+::: callout warning Use the original name in `[FromRoute]`
+ASP.NET Core validates `[FromRoute(Name = "...")]` against the original template at startup, so `[FromRoute(Name = "order-id")]` on `{orderId}` throws `InvalidOperationException: 'order-id' is not a route parameter.`
+:::
+
+::: callout info Middleware sees only the transformed name
+The original-name values are added when the endpoint starts running, so endpoint handlers and endpoint filters see both names. Middleware that runs after routing but before the endpoint (authorization policies, rate limiting, custom middleware) sees only the transformed name, for example `RouteValues["order-id"]`.
+:::
+
+`builder.Services.AddAspNetConventions()` is required for OpenAPI and URL generation. If route parameters are transformed, API descriptions are in use (OpenAPI, Swagger, Scalar) and the call is missing, `UseAspNetConventions()` throws an `InvalidOperationException` at startup. Controllers-based apps don't need the call: `AddControllers().AddAspNetConventions()` registers the same services.
+
+To keep the original parameter names, set `options.Route.MinimalApi.TransformRouteParameters = false`, or keep only explicitly named parameters with [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions).
+
+---
+
 ## Razor Pages Property Binding {#razor-pages-property-binding}
 
 In Razor Pages, [`TransformPropertyNames`](./configuration.md#razorpagesrouteoptions) (enabled by default) transforms `[BindProperty]` names automatically, creating a seamless experience between standardized routes and your page models.

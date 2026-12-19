@@ -77,32 +77,25 @@ In Minimal APIs, route segments are transformed, but parameters are kept stable 
 | Original | Standardized |
 | --- | --- |
 | `GET /WeatherForecast/{city}` | `GET /weather-forecast/{city}` |
-| `GET /GetUserById/{userId}` | `GET /get-user-by-id/{userId}` |
+| `GET /GetUserById/{userId}` | `GET /get-user-by-id/{user-id}` |
 
-::: callout warning <u>Important:</u> Parameter Binding in Minimal APIs 
-Minimal APIs handle parameter binding strictly by name. If the library automatically transforms a route parameter like `{userId}` to `{user-id}`, the underlying .NET binder will fail to locate the value unless explicitly told where to look.
-
-**Enabling Parameter Transformation** 
-To enable automatic casing for Minimal API route parameters, toggle this feature in your configuration:
+::: callout info <u>Note:</u> Route Parameters in Minimal APIs 
+Route parameter names are transformed by default, and handler parameters keep binding by their original names. Register the services before `Build()` so OpenAPI documents and generated URLs use the transformed names:
 
 ```csharp
-app.UseAspNetConventions(options => {
-    // Default is "false" to prevent binding breaks
-    options.Route.MinimalApi.TransformRouteParameters = true;
-});
-```
+builder.Services.AddAspNetConventions();
 
-**The Solution: Explicit Binding** 
-When transformation is enabled, you must use the `[FromRoute(Name = "...")]` attribute to manually map the transformed segment name back to your C# parameter:
+var app = builder.Build();
+var api = app.UseAspNetConventions();
 
-```csharp
-// The URL becomes: /user-account/{user-id}
-api.MapGet("/UserAccount/{userId}", ([FromRoute(Name = "user-id")] int userId) => {
-    // Parameter binding works
+// The route becomes: /user-account/{user-id}
+api.MapGet("/UserAccount/{userId}", (int userId) => {
+    // Binding still works: the value is also available under its original name
     return Results.Ok(new { userId });
 });
 ```
 
+If you bind with `[FromRoute(Name = "...")]`, use the **original** parameter name (`"userId"`), not the transformed one. To keep the original names in the route, set `options.Route.MinimalApi.TransformRouteParameters = false`.
 :::
 
 See [`MinimalApiRouteOptions`](../route-standardization/configuration.md#minimalapirouteoptions) for more information about Minimal APIs route customization.

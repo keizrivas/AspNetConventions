@@ -57,7 +57,7 @@ import {
     // Register the jsonResponse component
     // Values are kept deliberately short so no line clips horizontally
     // inside the response mock at any breakpoint.
-    var json = `{"status":"success","statusCode":201,"message":"Transaction created.","data":{"transactionId":"BNK_5290","amount":250.38,"currency":"USD","fromAccount":"****4582","toAccount":"****9174","status":"pending","createdAt":"[DATE]"},"metadata":{"requestType":"POST","timestamp":"[DATE]","traceId":"00-ed89d1cc-99b8b9a3-00","path":"/api/transactions"}}`;
+    var json = `{"status":"success","statusCode":201,"message":"Transaction created.","data":{"transactionId":"BNK_5290_SV","amount":250.38,"currency":"USD","fromAccount":"****4582","toAccount":"****9174","status":"pending","createdAt":"[DATE]"},"metadata":{"requestType":"POST","timestamp":"[DATE]","traceId":"00-ed89d1cc-99b8b9a3-00","path":"/api/transactions"}}`;
     var currentDate = new Date().toISOString().slice(0, 19) + "Z";
     json = json.replace(/\[DATE\]/g, currentDate);
     Alpine.store('jsonResponse', json);
@@ -98,10 +98,10 @@ import {
             Link,
             Route,
             Braces,
-    Play,
-    Loader,
-    RotateCcw,
-    Search,
+            Play,
+            Loader,
+            RotateCcw,
+            Search,
             FileJson,
         }
     });

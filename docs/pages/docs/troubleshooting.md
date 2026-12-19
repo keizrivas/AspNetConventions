@@ -42,22 +42,43 @@ options.Route.Hooks.ShouldTransformToken = token =>
 
 ### Parameter Binding Fails in Minimal APIs {#parameter-binding-fails-in-minimal-apis}
 
-**Problem:** After enabling route transformation, Minimal API parameters return `null` or cause binding errors.
+**Problem:** A Minimal API route parameter is `null`, or startup fails with `InvalidOperationException: 'user-id' is not a route parameter`.
 
-**Cause:** Minimal APIs bind parameters strictly by name. When `{userId}` is transformed to `{user-id}`, the binder can no longer match the value.
+**Cause:** Handler parameters bind by their **original** names. The renamed value is also exposed under the original name, so a plain parameter binds, but `[FromRoute(Name = "...")]` must use the original name, and middleware that runs before the endpoint only sees the transformed name.
 
-**Solution A — Explicit binding:**
+**Solution A — Use the original name in `[FromRoute]`:**
 ```csharp
-options.Route.MinimalApi.TransformRouteParameters = true;
-
 api.MapGet("/UserAccount/{userId}",
-    ([FromRoute(Name = "user-id")] int userId) => Results.Ok(userId));
+    ([FromRoute(Name = "userId")] int userId) => Results.Ok(userId)); // not "user-id"
 ```
 
-**Solution B — Leave parameter transformation off (the default):**
+**Solution B — Read the transformed name in middleware:**
 ```csharp
-options.Route.MinimalApi.TransformRouteParameters = false; // default
+var userId = context.Request.RouteValues["user-id"];
 ```
+
+**Solution C — Keep the original parameter names:**
+```csharp
+options.Route.MinimalApi.TransformRouteParameters = false;
+```
+
+---
+
+### Startup Fails: AspNetConventions Services Are Not Registered {#services-not-registered}
+
+**Problem:** `UseAspNetConventions()` throws `InvalidOperationException: Minimal API route parameters are renamed ... but the AspNetConventions services are not registered.`
+
+**Cause:** Route parameters are transformed (the default) and API descriptions are in use (`AddEndpointsApiExplorer()`, `AddOpenApi()`, `AddSwaggerGen()`), but the library's services were not registered. Without them, OpenAPI documents would describe `{user-id}` as an undeclared placeholder and Swagger UI or Scalar would send `/user-account/{user-id}?userId=42`.
+
+**Solution:** Register the services before `builder.Build()`:
+```csharp
+builder.Services.AddAspNetConventions();
+
+var app = builder.Build();
+var api = app.UseAspNetConventions();
+```
+
+Or keep the original parameter names with `options.Route.MinimalApi.TransformRouteParameters = false`.
 
 ---
 

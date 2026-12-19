@@ -26,6 +26,22 @@ IMvcBuilder AddAspNetConventions(
 |---|---|---|
 | configure | `Action<AspNetConventionsOptions>?` | An optional action to configure conventions via [AspNetConventionsOptions](./configuration-reference.md#aspnetconventionoptions) object. |
 
+#### Minimal API services {#addaspnetconventions-services}
+Applications that only use Minimal APIs register the library's services on the `IServiceCollection` instead, **before** `builder.Build()`. Minimal API conventions are configured per group by [`UseAspNetConventions()`](#useaspnetconventions), so this overload takes no options.
+
+```csharp
+IServiceCollection AddAspNetConventions(this IServiceCollection services)
+```
+
+```csharp
+builder.Services.AddAspNetConventions();
+
+var app = builder.Build();
+var api = app.UseAspNetConventions();
+```
+
+It makes API descriptions, and the OpenAPI documents built from them (Swashbuckle, `Microsoft.AspNetCore.OpenApi`, NSwag, and UIs such as Swagger UI or Scalar), report renamed route parameters under their new names, and lets URL generation (`LinkGenerator`, `Results.CreatedAtRoute`) accept the original parameter names. The `IMvcBuilder` overload already calls it, and calling it more than once is safe. If route parameters are renamed (the default) while API descriptions are in use and this call is missing, `UseAspNetConventions()` throws an `InvalidOperationException` at startup.
+
 ---
 
 ### UseAspNetConventions {#useaspnetconventions}

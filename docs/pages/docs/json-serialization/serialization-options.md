@@ -128,6 +128,10 @@ options.Json.NumberHandling = NumberHandling.WriteAsString;
 
 // Allow NaN, Infinity, -Infinity for floating-point fields
 options.Json.NumberHandling = NumberHandling.AllowNamedFloatingPointLiterals;
+
+// Values are flags and can be combined
+options.Json.NumberHandling = NumberHandling.AllowReadingFromString
+    | NumberHandling.AllowNamedFloatingPointLiterals;
 ```
 
 See [`NumberHandling`](./configuration.md#numberhandling) for all values.

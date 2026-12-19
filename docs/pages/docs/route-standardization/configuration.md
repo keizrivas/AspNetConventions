@@ -96,45 +96,59 @@ options.Route.Controllers.ExcludeAreas.Add("Admin");
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables route transformations for Minimal API endpoints |
-| `TransformRouteParameters` | `bool` | `false` | Transforms route parameter names to the configured casing style |
+| `TransformRouteParameters` | `bool` | `true` | Transforms route parameter names to the configured casing style. Requires `builder.Services.AddAspNetConventions()` when OpenAPI is used |
 | `PreserveExplicitBindingNames` | `bool` | `false` | When `true`, parameters with an explicit `[FromRoute(Name = "...")]` binding name are not transformed |
-| `ExcludeRoutePatterns` | `HashSet<string>` | `[]` | Route patterns excluded from transformation. Supports wildcards |
+| `ExcludeRoutePatterns` | `HashSet<string>` | `[]` | Route patterns excluded from transformation. Supports `*` wildcards. Matched with or without the group prefix |
 | `ExcludeTags` | `HashSet<string>` | `[]` | Endpoint tags excluded from transformation |
 
-::: callout warning <u>Important:</u> Parameter Binding in Minimal APIs 
-Minimal APIs handle parameter binding strictly by name. If the library automatically transforms a route parameter like `{userId}` to `{user-id}`, the underlying .NET binder will fail to locate the value unless explicitly told where to look.
+::: callout info <u>Note:</u> Parameter Binding in Minimal APIs 
+Minimal APIs bind route parameters by name. When `TransformRouteParameters` (enabled by default) renames `{userId}` to `{user-id}`, the renamed value is also exposed under its original name, so handler parameters keep binding without any extra attributes:
 
-**Enabling Parameter Transformation** 
-To enable automatic casing for Minimal API route parameters, toggle this feature in your configuration:
+```csharp
+var api = app.UseAspNetConventions();
+
+// The route becomes: /user-account/{user-id}
+api.MapGet("/UserAccount/{userId}", (int userId) => Results.Ok(new { userId }));
+```
+
+The value can also be read by its transformed name, for example `HttpContext.Request.RouteValues["user-id"]`.
+
+###### OpenAPI, Swagger UI and Scalar
+Call `builder.Services.AddAspNetConventions()` before `builder.Build()`. The generated OpenAPI document then describes `user-id` as a path parameter, so Swagger UI and Scalar send `/user-account/42`. Without it, ASP.NET Core would describe the handler parameter `userId` as a query string parameter, and those tools would send `/user-account/{user-id}?userId=42`. To prevent that, `UseAspNetConventions()` throws an `InvalidOperationException` at startup when route parameters are transformed, API descriptions are in use and the call is missing. Controllers-based apps already get it from `AddControllers().AddAspNetConventions()`.
+
+###### Generating URLs
+With the same call, links to the endpoint can use the original parameter name. `LinkGenerator.GetPathByName("GetUserAccount", new { userId = 42 })` and `Results.CreatedAtRoute("GetUserAccount", new { userId = 42 })` both produce `/user-account/42`. The renames are taken from the target endpoint itself, so each route group's own casing style is used.
+
+###### Explicit binding names
+`[FromRoute(Name = "...")]` must use the **original** parameter name from the route template. ASP.NET Core validates the name against the original template at startup, so the transformed name (`"user-id"`) throws `InvalidOperationException: 'user-id' is not a route parameter.`
+
+```csharp
+api.MapGet("/UserAccount/{userId}", ([FromRoute(Name = "userId")] int id) => Results.Ok(new { id }));
+```
+
+###### Preserve Explicit Binding Names
+Enable `PreserveExplicitBindingNames` to keep the original name of any route parameter bound with an explicit `[FromRoute(Name = "...")]` (including properties of `[AsParameters]` types). In the example above, the route stays `/user-account/{userId}`:
 
 ```csharp
 var api = app.UseAspNetConventions(options => {
-    // Default is "false" to prevent binding breaks
-    options.Route.MinimalApi.TransformRouteParameters = true;
-});
-```
-
-**Option 1: Explicit Binding** 
-Use the `[FromRoute(Name = "...")]` attribute to manually map the transformed segment name back to your C# parameter:
-
-```csharp
-// The URL becomes: /user-account/{user-id}
-api.MapGet("/UserAccount/{userId}", ([FromRoute(Name = "user-id")] int userId) => {
-    // Parameter binding works
-    return Results.Ok(new { userId });
-});
-```
-
-**Option 2: Preserve Explicit Binding Names**
-Enable `PreserveExplicitBindingNames` to automatically skip transformation for any parameter that already has an explicit `[FromRoute(Name = "...")]`:
-
-```csharp
-var api = app.UseAspNetConventions(options => {
-    options.Route.MinimalApi.TransformRouteParameters = true;
     options.Route.MinimalApi.PreserveExplicitBindingNames = true;
 });
 ```
+
+###### Keeping the original names
+Set `TransformRouteParameters` to `false` to leave every route parameter name as written:
+
+```csharp
+var api = app.UseAspNetConventions(options => {
+    options.Route.MinimalApi.TransformRouteParameters = false;
+});
+```
+
+See [Parameter Binding](./parameter-binding.md#minimal-apis) for the full list of names to use in each scenario.
 :::
+
+**Excluding routes** 
+`ExcludeRoutePatterns` entries are matched case-insensitively, ignoring leading and trailing slashes, against both the full template and the template relative to the prefix passed to `UseAspNetConventions`. With `app.UseAspNetConventions("api", ...)`, both `"/metrics/*"` and `"api/metrics/*"` exclude `api/metrics/RequestCount`.
 
 **Example:**
 ```csharp
@@ -241,5 +255,5 @@ The `RouteParameterContext` provides information about the parameter being trans
 | `RazorPages.TransformPropertyNames` | `true` |
 | `RazorPages.PreserveExplicitBindingNames` | `false` |
 | `MinimalApi.IsEnabled` | `true` |
-| `MinimalApi.TransformRouteParameters` | `false` |
+| `MinimalApi.TransformRouteParameters` | `true` |
 | `MinimalApi.PreserveExplicitBindingNames` | `false` |

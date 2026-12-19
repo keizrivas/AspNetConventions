@@ -20,7 +20,7 @@ Install-Package AspNetConventions
 ```
 :::
 
-**Requirements:** .NET 8, .NET 9, or .NET 10 ([.NET SDK](https://dotnet.microsoft.com/en-us/download){target="_blank"})
+**Requirements:** .NET 8, .NET 9, .NET 10, or .NET 11 ([.NET SDK](https://dotnet.microsoft.com/en-us/download){target="_blank"})
 
 
 ---
@@ -57,6 +57,8 @@ Call [`.UseAspNetConventions()`](../getting-started.md#useaspnetconventions) on 
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddAspNetConventions(); // ← Registers services (before Build)
 
 var app = builder.Build();
 

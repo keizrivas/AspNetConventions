@@ -22,7 +22,7 @@ customHead: |
         "name": "Will it break my existing routes?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Route standardization only rewrites what the framework already generates: route tokens such as [controller] and [action], and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments — the library registers binding aliases, so int userId still binds from {user-id}. If a controller has to keep its current URLs, add it to Route.Controllers.ExcludeControllers, or set Route.IsEnabled = false and use the other conventions on their own."
+          "text": "Route standardization only rewrites what the framework already generates: route tokens such as [controller] and [action], and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments, the library registers binding aliases, so int userId still binds from {user-id}. If a controller has to keep its current URLs, add it to Route.Controllers.ExcludeControllers, or set Route.IsEnabled = false and use the other conventions on their own."
         }
       },
       {
@@ -38,7 +38,7 @@ customHead: |
         "name": "Does it work with Minimal APIs?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes, through the route group returned by UseAspNetConventions(), with two limits worth knowing. Route parameter transformation is off by default (MinimalApi.TransformRouteParameters) because Minimal APIs bind strictly by name, so turning it on also requires [FromRoute(Name = \"...\")] on the handler parameters. Endpoints also have to be mapped on the returned group: anything mapped straight on app bypasses response formatting."
+          "text": "Yes, through the route group returned by UseAspNetConventions(), with two things worth knowing. Route parameters are transformed and handler parameters still bind by their original names, but call builder.Services.AddAspNetConventions() before Build() so OpenAPI documents and generated URLs use the new names. Endpoints also have to be mapped on the returned group: anything mapped straight on app bypasses response formatting."
         }
       },
       {
@@ -46,7 +46,7 @@ customHead: |
         "name": "Does it work with Swagger / OpenAPI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Routes are rewritten in the MVC application model before endpoint metadata is built, so generators report the final, transformed URLs. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with [ProducesResponseType] if it needs to appear in the spec."
+          "text": "Routes are rewritten before endpoint metadata is built, so generators report the final, transformed URLs, including renamed Minimal API route parameters once builder.Services.AddAspNetConventions() is registered. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with [ProducesResponseType] if it needs to appear in the spec."
         }
       },
       {
@@ -146,7 +146,7 @@ customHead: |
   </nav>
 
   <!-- Hero Section -->
-  <section class="relative pt-24 pb-6 px-6 w-full overflow-hidden z-10">
+  <section class="relative py-24 px-6 w-full overflow-hidden z-10">
     <div class="absolute top-0 left-1/2 -translate-y-1/2 -translate-x-1/2  w-full max-w-4xl h-40 bg-brand-purple/25 dark:bg-brand-purple/10 blur-[120px] rounded-full -z-10"></div>
     <div class="max-w-7xl mx-auto text-center">
       <a class="package-box mb-8"
@@ -165,7 +165,7 @@ customHead: |
         </span>
       </h1>
       <p class="text-lg md:text-2xl text-slate-600 dark:text-slate-300 mb-10 max-w-3xl mx-auto leading-relaxed text-balance">
-        Routing, responses, exceptions and JSON — standardized across your
+        Routing, responses, exceptions and JSON standardized across your
         ASP.NET Core API with one extension method.
       </p>
       <div class="flex flex-wrap justify-center items-center gap-4">
@@ -206,158 +206,27 @@ customHead: |
         </div>
         <div class="flex items-center gap-2">
           <i data-lucide="layers" class="w-4.5 h-4.5 min-w-4.5"></i>
-          <span class="text-slate-600 dark:text-slate-400">.NET 8 &middot; 9 &middot; 10</span>
+          <span class="text-slate-600 dark:text-slate-400">.NET 8 &middot; 9 &middot; 10 &middot; 11</span>
         </div>
       </div>
     </div>
-    <div class="absolute -rotate-45 -right-32 -bottom-20 md:-bottom-32 -z-10 w-100 h-100 md:w-135 md:h-135 lg:w-150 lg:h-150 opacity-50 md:opacity-85 dark:opacity-40 md:dark:opacity-70">
+    <div class="absolute -rotate-45 -right-32 -bottom-20 md:-bottom-20 -z-10 w-100 h-100 md:w-135 md:h-135 lg:w-150 lg:h-150 opacity-50 md:opacity-85 dark:opacity-40 md:dark:opacity-70">
       <img src="assets/images/logo_3d-alpha.png" alt="3d">
-    </div>
-  </section>
-
-  <!-- Before / After Section -->
-  <section id="before-after" class="pt-8 pb-20 px-6 w-full">
-    <div class="mx-auto max-w-7xl">
-      <div>
-        <h2 class="text-2xl sm:text-4xl font-semibold tracking-tight">
-          The same endpoint, minus the plumbing.
-        </h2>
-        <p class="mt-3 max-w-xl text-sm/6 text-slate-600 dark:text-slate-300">
-          Routing, the response envelope and error mapping are rewritten by hand in every
-          action.<span class="hidden lg:inline"> Press play to hand them over, one
-          convention at a time.</span><span class="lg:hidden"> Everything struck through below
-          is what the library takes over.</span>
-        </p>
-      </div>
-      <div class="mt-8 grid gap-6 items-start lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]" data-diff>
-        <div class="card relative min-w-0">
-          <div class="glow"></div>
-          <div class="relative flex flex-col gap-y-3 rounded-2xl p-3">
-            <div class="flex items-center gap-x-3 px-1.5 pt-1">
-              <div class="flex items-center font-medium text-xs max-w-44 text-slate-600 dark:text-slate-400 border border-black/5 dark:border-white/5 bg-dark-50/10 dark:bg-dark-50/70 backdrop-blur-sm px-2.5 py-1 rounded-md">
-                <span class="font-bold text-emerald-600 dark:text-emerald-400 pr-2">C#</span>
-                OrdersController.cs
-              </div>
-              <button type="button" class="diff-play hidden lg:inline-flex" data-state="idle" data-diff-play>
-                <span class="dp-icon dp-play"><i data-lucide="play" class="w-3.5 h-3.5"></i></span>
-                <span class="dp-icon dp-playing"><i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i></span>
-                <span class="dp-icon dp-reset"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></span>
-                <span data-diff-play-label>Play</span>
-              </button>
-              <span class="ml-auto rounded-full bg-brand-purple/15 text-brand-purple text-xs font-medium px-2.5 py-1 whitespace-nowrap">
-                <span data-diff-label>Before</span>
-              </span>
-            </div>
-<pre class="bg-slate-100 dark:bg-dark-300 border border-black/10 dark:border-white/5 rounded-xl overflow-x-auto font-mono text-xs leading-relaxed p-4"><code class="diff-lines" style="--diff-count:34">
-            <span class="dl" data-add="4"><span class="text-slate-500">// Program.cs</span></span>
-            <span class="dl" data-add="4">builder.Services.AddControllers()</span>
-            <span class="dl" style="--i:4" data-add="4">.<span class="text-blue-600 dark:text-blue-400">AddAspNetConventions</span>(options =&gt;</span>
-            <span class="dl" style="--i:4" data-add="4">{</span>
-            <span class="dl" style="--i:8" data-add="4">options.Route.Controllers.RoutePrefix = <span class="text-emerald-600 dark:text-emerald-300">"api"</span>;</span>
-            <span class="dl" style="--i:4" data-add="4">});</span>
-            <span class="dl" data-add="4"></span>
-            <span class="dl" data-add="4"><span class="text-slate-500">// OrdersController.cs</span></span>
-            <span class="dl"><span class="text-amber-600 dark:text-amber-300">[ApiController]</span></span>
-            <span class="dl dl-swap" data-swap="1"><span class="dv dv-before"><span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"api/[controller]"</span>)]</span></span><span class="dv dv-after"><span class="text-amber-600 dark:text-amber-300">[Route(<span class="text-emerald-600 dark:text-emerald-300">"[controller]"</span>)]</span></span></span>
-            <span class="dl"><span class="text-purple-600 dark:text-purple-300">public class</span> <span class="text-blue-600 dark:text-blue-400">OrdersController</span> : <span class="text-blue-600 dark:text-blue-400">ControllerBase</span></span>
-            <span class="dl">{</span>
-            <span class="dl" style="--i:4"><span class="text-amber-600 dark:text-amber-300">[HttpGet(<span class="text-emerald-600 dark:text-emerald-300">"[action]/{orderId}"</span>)]</span></span>
-            <span class="dl" style="--i:4"><span class="text-purple-600 dark:text-purple-300">public async</span> Task&lt;ActionResult&gt; GetOrderById(<span class="text-purple-600 dark:text-purple-300">int</span> orderId)</span>
-            <span class="dl" style="--i:4">{</span>
-            <span class="dl" style="--i:8" data-remove="2"><span class="text-purple-600 dark:text-purple-300">try</span></span>
-            <span class="dl" style="--i:8" data-remove="2">{</span>
-            <span class="dl" style="--i:12" data-dedent="2"><span class="text-purple-600 dark:text-purple-300">var</span> order = <span class="text-purple-600 dark:text-purple-300">await</span> _orders.FindAsync(orderId);</span>
-            <span class="dl" style="--i:12" data-dedent="2"></span>
-            <span class="dl" style="--i:12" data-dedent="2"><span class="text-purple-600 dark:text-purple-300">if</span> (order <span class="text-purple-600 dark:text-purple-300">is null</span>)</span>
-            <span class="dl dl-swap" style="--i:16" data-dedent="2" data-swap="3"><span class="dv dv-before"><span class="text-purple-600 dark:text-purple-300">return</span> NotFound(<span class="text-purple-600 dark:text-purple-300">new</span></span><span class="dv dv-after"><span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.NotFound(message: <span class="text-emerald-600 dark:text-emerald-300">"Order not found."</span>);</span></span>
-            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">{</span>
-            <span class="dl" style="--i:20" data-remove="3" data-dedent="2">Success = <span class="text-purple-600 dark:text-purple-300">false</span>,</span>
-            <span class="dl" style="--i:20" data-remove="3" data-dedent="2">Message = <span class="text-emerald-600 dark:text-emerald-300">"Order not found."</span></span>
-            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">});</span>
-            <span class="dl" style="--i:12" data-dedent="2"></span>
-            <span class="dl dl-swap" style="--i:12" data-dedent="2" data-swap="3"><span class="dv dv-before"><span class="text-purple-600 dark:text-purple-300">return</span> Ok(<span class="text-purple-600 dark:text-purple-300">new</span></span><span class="dv dv-after"><span class="text-purple-600 dark:text-purple-300">return</span> ApiResults.Ok(order);</span></span>
-            <span class="dl" style="--i:12" data-remove="3" data-dedent="2">{</span>
-            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">Success = <span class="text-purple-600 dark:text-purple-300">true</span>,</span>
-            <span class="dl" style="--i:16" data-remove="3" data-dedent="2">Data = order</span>
-            <span class="dl" style="--i:12" data-remove="3" data-dedent="2">});</span>
-            <span class="dl" style="--i:8" data-remove="2">}</span>
-            <span class="dl" style="--i:8" data-remove="2"><span class="text-purple-600 dark:text-purple-300">catch</span> (ValidationException ex)</span>
-            <span class="dl" style="--i:8" data-remove="2">{</span>
-            <span class="dl" style="--i:12" data-remove="2"><span class="text-purple-600 dark:text-purple-300">return</span> BadRequest(<span class="text-purple-600 dark:text-purple-300">new</span></span>
-            <span class="dl" style="--i:12" data-remove="2">{</span>
-            <span class="dl" style="--i:16" data-remove="2">Success = <span class="text-purple-600 dark:text-purple-300">false</span>,</span>
-            <span class="dl" style="--i:16" data-remove="2">Message = ex.Message</span>
-            <span class="dl" style="--i:12" data-remove="2">});</span>
-            <span class="dl" style="--i:8" data-remove="2">}</span>
-            <span class="dl" style="--i:4">}</span>
-            <span class="dl">}</span>
-</code></pre>
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-3 px-2 pt-1 pb-1">
-              <div class="hidden! lg:flex flex-1 min-w-40 items-center gap-3">
-                <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">Before</span>
-                <input type="range" min="0" max="4" step="1" value="0" class="diff-range"
-                  aria-label="Apply the conventions, one step at a time" data-diff-range>
-                <span class="text-xs uppercase tracking-wider text-slate-600 dark:text-slate-400">After</span>
-              </div>
-              <p class="flex items-center gap-2 font-mono text-xs whitespace-nowrap text-slate-600 dark:text-slate-300">
-                <span>34 lines</span>
-                <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-brand-purple"></i>
-                <span class="font-medium text-brand-purple">15</span>
-              </p>
-            </div>
-          </div>
-        </div>
-        <ul class="flex flex-col gap-5 min-w-0 lg:pt-2">
-          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="1">
-            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
-              <i data-lucide="route" class="w-4 h-4 text-brand-purple"></i>
-            </span>
-            <span class="text-sm">
-              <span class="font-medium text-slate-900 dark:text-white">Routes rewritten to your case style</span>
-              <span class="mt-0.5 block font-mono text-xs text-brand-purple">/api/orders/get-order-by-id/{order-id}</span><span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">Tokens, parameters and the shared <span class="font-mono text-[11px]">api</span> prefix, from one place.</span>
-            </span>
-          </li>
-          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="2">
-            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
-              <i data-lucide="shield-alert" class="w-4 h-4 text-pink-500"></i>
-            </span>
-            <span class="text-sm">
-              <span class="font-medium text-slate-900 dark:text-white">Exception mapping applied globally</span>
-              <span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">One handler turns every exception into a status code and an error payload.</span>
-            </span>
-          </li>
-          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="3">
-            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
-              <i data-lucide="package" class="w-4 h-4 text-emerald-500"></i>
-            </span>
-            <span class="text-sm">
-              <span class="font-medium text-slate-900 dark:text-white">Envelope and status codes handled</span>
-              <span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">Return the payload; the wrapper, the status and the metadata are added for you.</span>
-            </span>
-          </li>
-          <li class="diff-benefit flex items-start gap-3" data-diff-benefit="4">
-            <span class="mt-0.5 flex h-7 w-7 min-w-7 items-center justify-center rounded-lg bg-glass">
-              <i data-lucide="file-json" class="w-4 h-4 text-amber-500"></i>
-            </span>
-            <span class="text-sm">
-              <span class="font-medium text-slate-900 dark:text-white">JSON serialization configured once</span>
-              <span class="mt-1 block text-xs/5 text-slate-600 dark:text-slate-400">The same casing and serializer options for every response, with no attributes.</span>
-            </span>
-          </li>
-        </ul>
-      </div>
     </div>
   </section>
 
   <!-- features Section -->
   <section id="features" class="pt-20 pb-24 w-full bg-slate-100 dark:bg-dark-200">
     <div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-none lg:px-12 xl:px-20">
+      <h2 class="text-base/7 font-semibold text-brand-purple mb-4">
+        Features
+      </h2>
       <p class="max-w-3xl text-2xl sm:text-4xl font-semibold tracking-tight text-balance">
-        Four conventions, one call, every endpoint.
+        Four conventions. One call. Every endpoint.
       </p>
       <p class="mt-4 max-w-2xl text-sm/6 text-slate-600 dark:text-slate-400">
         All four are on by default, and each one switches off on its own through
-        <span class="font-mono text-xs">IsEnabled</span> — take the whole set or only the parts you want.
+        <span class="font-mono text-xs">IsEnabled</span>, take the whole set or only the parts you want.
       </p>
       <div class="mt-10 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:grid-rows-2">
         <div class="card relative lg:row-span-2 before:lg:rounded-l-4xl! after:lg:rounded-l-4xl!">
@@ -402,7 +271,7 @@ customHead: |
                   <div class="text-slate-600 dark:text-slate-400 break-all">UserProfileController</div>
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
-                    <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
                     <span class="text-slate-600 dark:text-slate-400 break-all">/user-profile</span>
                   </div>
                 </div>
@@ -410,7 +279,7 @@ customHead: |
                   <div class="text-slate-600 dark:text-slate-400 break-all">GetAllItems()</div>
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
-                    <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
                     <span class="text-slate-600 dark:text-slate-400 break-all">/get-all-items</span>
                   </div>
                 </div>
@@ -418,7 +287,7 @@ customHead: |
                   <div class="text-slate-600 dark:text-slate-400 break-all">[HttpGet("{userId:int}")]</div>
                   <div class="flex items-center gap-1.5 mt-1">
                     <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
-                    <span class="font-sans font-bold text-purple-600 dark:text-purple-300">GET</span>
+                    <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
                     <span class="text-slate-600 dark:text-slate-400 break-all">/{user-id:int}</span>
                   </div>
                 </div>
@@ -456,7 +325,7 @@ customHead: |
                   <i data-lucide="shield-alert" class="text-pink-500 w-5 min-w-5 h-5"></i> SecurityException
                 </div>
               </div>
-              <img src="./assets/images/error.svg" alt="" class="absolute h-42 top-4 right-4 opacity-75" />
+              <img src="./assets/images/error.svg" alt="" class="absolute h-42 bottom-8 right-8 opacity-75" />
             </div>
           </div>
         </div>
@@ -475,23 +344,25 @@ customHead: |
               <div class="relative flex flex-col gap-2.5 z-10 pr-24 lg:pr-2 xl:pr-18">
                 <div class="ml-3.5">
                   <ol class="list-disc font-mono space-y-1.5 text-sm text-slate-600 dark:text-slate-300">
+                    <li>MaxDepth</li>
+                    <li>CaseStyle</li>
+                    <li>Converters</li>
                     <li>CaseStyle</li>
                     <li>WriteIndented</li>
                     <li>NumberHandling</li>
-                    <li>Converters</li>
                   </ol>
-                  <a href="/AspNetConventions/docs/json-serialization/serialization-options"
+                  <a href="/AspNetConventions/docs/json-serialization/configuration/#jsonserializationoptions"
                     class="inline-flex items-center gap-1 mt-3 font-mono text-sm text-brand-purple hover:underline">
                     + more
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
                   </a>
                 </div>
               </div>
-              <img src="./assets/images/json.svg" alt="" class="absolute h-56 top-3 right-3 opacity-15 dark:opacity-25" />
+              <img src="./assets/images/json.svg" alt="" class="absolute h-52 bottom-8 right-8 opacity-75" />
             </div>
           </div>
         </div>
-        <div class="card card-editor relative lg:row-span-2 p-0.5 text-white before:max-lg:rounded-b-4xl! before:lg:rounded-r-4xl! after:max-lg:rounded-b-4xl! after:lg:rounded-r-4xl!">
+        <div class="card card-editor relative lg:row-span-2 p-0.5 before:max-lg:rounded-b-4xl! before:lg:rounded-r-4xl! after:max-lg:rounded-b-4xl! after:lg:rounded-r-4xl!">
           <div class="glow"></div>
           <div class="relative h-full w-full rounded-2xl max-lg:rounded-b-4xl lg:rounded-r-4xl overflow-hidden">
             <div class="relative flex h-full flex-col">
@@ -503,7 +374,7 @@ customHead: |
                   Elegant and customizable response models for every endpoint across your API.
                 </p>
               </a>
-              <div class="relative min-h-120 w-full grow">
+              <div class="relative min-h-155 w-full grow">
                 <div class="absolute top-10 right-0 bottom-0 left-6 rounded-tl-3xl outline outline-black/20 dark:outline-white/10 border-glass -mb-0.5 -mr-0.5">
                   <div class="absolute inset-px mt-2 ml-2 rounded-tl-2xl text-black dark:text-white bg-slate-100 dark:bg-dark-300 outline outline-black/10 dark:outline-white/5 overflow-hidden">
                     <div class="flex bg-slate-200 dark:bg-dark-300 outline outline-black/10 dark:outline-white/5 -mb-1">
@@ -568,7 +439,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs break-words">[controller]</span> and <span class="font-mono text-xs break-words">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments — the library registers binding aliases, so <span class="font-mono text-xs break-words">int userId</span> still binds from <span class="font-mono text-xs break-words">{user-id}</span>. If a controller has to keep its current URLs, add it to <span class="font-mono text-xs break-words">Route.Controllers.ExcludeControllers</span>, or set <span class="font-mono text-xs break-words">Route.IsEnabled = false</span> and use the other conventions on their own.
+            No. Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[controller]</span> and <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments, the library registers binding aliases, so <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">int userId</span> still binds from <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">{user-id}</span>.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -579,7 +450,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            Both. Route standardization, response formatting, JSON serialization and exception handling are on by default and each switches off on its own: <span class="font-mono text-xs break-words">Route.IsEnabled</span>, <span class="font-mono text-xs break-words">Response.IsEnabled</span>, <span class="font-mono text-xs break-words">Json.IsEnabled</span>, <span class="font-mono text-xs break-words">ExceptionHandling.IsEnabled</span>. Narrower exclusions exist at every level: <span class="font-mono text-xs break-words">ExcludeControllers</span> and <span class="font-mono text-xs break-words">ExcludeAreas</span> for MVC, <span class="font-mono text-xs break-words">MinimalApi.ExcludeTags</span> / <span class="font-mono text-xs break-words">ExcludeRoutePatterns</span> for Minimal APIs, <span class="font-mono text-xs break-words">ExcludeException</span> and <span class="font-mono text-xs break-words">ExcludeStatusCodes</span> for error handling, and the <span class="font-mono text-xs break-words">Response.Hooks.ShouldWrapResponseAsync</span> hook, which decides per request so you can skip any single endpoint.
+            Yes. Route standardization, response formatting, JSON serialization and exception handling are <b>on</b> by default and each switches off on its own: <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Route.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Response.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Json.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ExceptionHandling.IsEnabled</span>.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -590,7 +461,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            Yes, through the route group returned by <span class="font-mono text-xs break-words">UseAspNetConventions()</span>, with two limits worth knowing. Route parameter transformation is <a href="/AspNetConventions/docs/route-standardization/parameter-binding" class="text-brand-purple hover:underline">off by default</a> (<span class="font-mono text-xs break-words">MinimalApi.TransformRouteParameters</span>) because Minimal APIs bind strictly by name, so turning it on also requires <span class="font-mono text-xs break-words">[FromRoute(Name = "...")]</span> on the handler parameters. Endpoints also have to be <a href="/AspNetConventions/docs/getting-started/quick-start#minimal-apis" class="text-brand-purple hover:underline">mapped on the returned group</a>: anything mapped straight on <span class="font-mono text-xs break-words">app</span> bypasses response formatting.
+            Yes, through the route group returned by <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">UseAspNetConventions()</span>, with two things worth knowing. Route parameters are transformed and handler parameters <a href="/AspNetConventions/docs/route-standardization/parameter-binding#minimal-apis" class="text-brand-purple hover:underline">still bind by their original names</a>, but call <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">builder.Services.AddAspNetConventions()</span> before <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Build()</span> so OpenAPI documents and generated URLs use the new names. Endpoints also have to be <a href="/AspNetConventions/docs/getting-started/quick-start#minimal-apis" class="text-brand-purple hover:underline">mapped on the returned group</a>: anything mapped straight on <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">app</span> bypasses response formatting.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -601,7 +472,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            Routes are rewritten in the MVC application model before endpoint metadata is built, so generators report the final, transformed URLs. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs break-words">[ProducesResponseType]</span> if it needs to appear in the spec.
+            Yes. Routes are rewritten before endpoint metadata is built, so generators report the final, transformed URLs, including renamed Minimal API route parameters once <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">builder.Services.AddAspNetConventions()</span> is registered. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[ProducesResponseType]</span> if it needs to appear in the spec.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -612,7 +483,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            No. The package references only the <span class="font-mono text-xs break-words">Microsoft.AspNetCore.App</span> shared framework, and serialization runs on <span class="font-mono text-xs break-words">System.Text.Json</span>, which ships with .NET. SourceLink and the analyzers used to build it are development-only and never reach your output.
+            No. The package references only the <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Microsoft.AspNetCore.App</span> shared framework, and serialization runs on <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">System.Text.Json</span>, which ships with .NET. SourceLink and the analyzers used to build it are development-only and never reach your output.
           </p>
         </details>
       </div>
@@ -620,12 +491,10 @@ customHead: |
   </section>
 
   <!-- Final CTA Section -->
-  <section id="get-started" class="relative py-20 px-6 w-full overflow-hidden z-10">
-    <img src="assets/images/logo_3d-alpha.png" alt=""
-      class="pointer-events-none absolute -left-16 -bottom-16 -z-10 w-72 md:w-100 -rotate-12 opacity-60 dark:opacity-35">
-    <div class="card card-gradient relative mx-auto max-w-5xl text-white overflow-hidden reveal">
+  <section id="get-started" class="relative pb-20 pt-10 overflow-hidden mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-none lg:px-12 xl:px-20 z-10">
+    <div class="card card-gradient rounded-4xl relative mx-auto max-w-5xlW text-white overflow-hidden reveal">
       <div class="glow"></div>
-      <div class="bg-noise absolute inset-px rounded-2xl opacity-75 bg-black/25 dark:bg-black/50"></div>
+      <div class="bg-noise absolute inset-px rounded-4xl opacity-75 bg-black/25 dark:bg-black/50"></div>
       <div class="relative flex flex-col items-center text-center px-6 py-14 sm:px-12">
         <p class="text-3xl sm:text-4xl font-semibold tracking-tight text-balance">
           Standardize your API in one line.
@@ -713,9 +582,7 @@ customHead: |
         </div>
       </div>
   </footer>
-  <!-- Search modal markup for @docmd/plugin-search. The runtime and the index
-       are the ones the docs use; only the styling is ours, because this page
-       does not load docmd's stylesheet. -->
+  <!-- Search modal markup for @docmd/plugin-search. -->
   <div id="docmd-search-modal" class="docmd-search-modal" style="display: none;">
     <div class="docmd-search-box">
       <div class="docmd-search-header">

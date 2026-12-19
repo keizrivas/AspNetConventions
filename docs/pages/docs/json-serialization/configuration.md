@@ -24,7 +24,7 @@ Controls JSON serialization behaviour application-wide, covering both API respon
 | `UseStringEnumConverter` | `bool` | `true` | When `true`, enum values are serialized as strings using the active naming policy. When `false`, enums are serialized as integers |
 | `NumberHandling` | [`NumberHandling`](#numberhandling) | `Strict` | Controls how numbers are read and written |
 | `IgnoreCondition` | [`IgnoreCondition`](#ignorecondition) | `Never` | Global default ignore condition applied to all properties |
-| `Converters` | `IReadOnlyList<object>` | `[]` | Custom `JsonConverter` instances added to the serializer |
+| `Converters` | `IList<object>` | `[]` | Custom converter instances added to the serializer (for example, `JsonConverter` instances for System.Text.Json) |
 | `Hooks` | [`JsonSerializationHooks`](#jsonserializationhooks) | `new()` | Hooks for intercepting the serialization pipeline |
 
 ### ScanAssemblies {#scanassemblies}
@@ -224,6 +224,8 @@ public class MyApiResponseConfiguration : JsonOpenGenericTypeConfiguration<MyApi
 
 **Namespace:** `AspNetConventions.Core.Enums.Json`
 **Accessed via:** [`options`{.code-left}](../configuration-reference.md#aspnetconventionoptions)`.`{.code-left .code-right}[`Json`{.code-left .code-right}](#jsonserializationoptions)`.NumberHandling`{.code-right}
+
+`NumberHandling` is a flags enum: combine values with `|`, for example `NumberHandling.AllowReadingFromString | NumberHandling.AllowNamedFloatingPointLiterals`.
 
 | Value | Description |
 |---|---|
