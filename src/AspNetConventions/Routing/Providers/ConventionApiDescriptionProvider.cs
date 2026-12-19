@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -63,17 +62,32 @@ namespace AspNetConventions.Routing.Providers
                     continue;
                 }
 
-                var renamed = actionDescriptor.EndpointMetadata?
-                    .OfType<RenamedRouteParametersMetadata>()
-                    .LastOrDefault();
-
-                if (renamed == null)
+                var metadata = actionDescriptor.EndpointMetadata;
+                if (metadata == null)
                 {
                     continue;
                 }
 
-                var handler = actionDescriptor.EndpointMetadata!.OfType<MethodInfo>().LastOrDefault();
-                RenameParameters(description, renamed, handler);
+                // Last registered wins, as with EndpointMetadataCollection.GetMetadata<T>()
+                RenamedRouteParametersMetadata? renamed = null;
+                MethodInfo? handler = null;
+                for (var i = metadata.Count - 1; i >= 0 && (renamed == null || handler == null); i--)
+                {
+                    switch (metadata[i])
+                    {
+                        case RenamedRouteParametersMetadata item when renamed == null:
+                            renamed = item;
+                            break;
+                        case MethodInfo item when handler == null:
+                            handler = item;
+                            break;
+                    }
+                }
+
+                if (renamed != null)
+                {
+                    RenameParameters(description, renamed, handler);
+                }
             }
         }
 
@@ -98,9 +112,7 @@ namespace AspNetConventions.Routing.Providers
                 }
 
                 // Never produce two parameters with the same name.
-                if (description.ParameterDescriptions.Any(other =>
-                    !ReferenceEquals(other, parameter)
-                    && string.Equals(other.Name, routeParameter.Name, StringComparison.OrdinalIgnoreCase)))
+                if (HasOtherParameterNamed(description.ParameterDescriptions, parameter, routeParameter.Name))
                 {
                     continue;
                 }
@@ -118,6 +130,24 @@ namespace AspNetConventions.Routing.Providers
             return parameter.Source == BindingSource.Path || parameter.Source == BindingSource.Query;
         }
 
+        private static bool HasOtherParameterNamed(
+            IList<ApiParameterDescription> parameters,
+            ApiParameterDescription except,
+            string name)
+        {
+            for (var i = 0; i < parameters.Count; i++)
+            {
+                var other = parameters[i];
+                if (!ReferenceEquals(other, except)
+                    && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static bool IsExplicitQueryParameter(MethodInfo? handler, string name)
         {
             if (handler == null)
@@ -127,14 +157,17 @@ namespace AspNetConventions.Routing.Providers
 
             foreach (var parameter in handler.GetParameters())
             {
-                var fromQuery = parameter.GetCustomAttributes(inherit: true)
-                    .OfType<IFromQueryMetadata>()
-                    .FirstOrDefault();
-
-                if (fromQuery != null
-                    && string.Equals(fromQuery.Name ?? parameter.Name, name, StringComparison.OrdinalIgnoreCase))
+                foreach (var attribute in parameter.GetCustomAttributes(inherit: true))
                 {
-                    return true;
+                    if (attribute is IFromQueryMetadata fromQuery)
+                    {
+                        if (string.Equals(fromQuery.Name ?? parameter.Name, name, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return true;
+                        }
+
+                        break;
+                    }
                 }
             }
 

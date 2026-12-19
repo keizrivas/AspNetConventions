@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using System.Text.Json;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.ExceptionHandling.Abstractions;
@@ -57,13 +57,29 @@ namespace AspNetConventions.Extensions
 
                 // Controllers and Razor Pages mapped inside the group (e.g. group.MapControllers()) follow
                 // the MVC conventions, not the Minimal API ones.
-                if (routeEndpointBuilder.Metadata.Any(metadata => metadata is ActionDescriptor))
+                if (IsMvcEndpoint(routeEndpointBuilder.Metadata))
                 {
                     return;
                 }
 
                 transformer.TransformRoutePattern(routeEndpointBuilder);
             });
+        }
+
+        /// <summary>
+        /// Determines whether the endpoint belongs to a controller action or Razor Page.
+        /// </summary>
+        private static bool IsMvcEndpoint(IList<object> metadata)
+        {
+            for (var i = 0; i < metadata.Count; i++)
+            {
+                if (metadata[i] is ActionDescriptor)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
