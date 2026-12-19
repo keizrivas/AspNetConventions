@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.ExceptionHandling.Abstractions;
@@ -7,6 +8,7 @@ using AspNetConventions.ExceptionHandling.Models;
 using AspNetConventions.Routing.Transformation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,6 +51,13 @@ namespace AspNetConventions.Extensions
             ((IEndpointConventionBuilder)group).Finally(builder =>
             {
                 if (builder is not RouteEndpointBuilder routeEndpointBuilder)
+                {
+                    return;
+                }
+
+                // Controllers and Razor Pages mapped inside the group (e.g. group.MapControllers()) follow
+                // the MVC conventions, not the Minimal API ones.
+                if (routeEndpointBuilder.Metadata.Any(metadata => metadata is ActionDescriptor))
                 {
                     return;
                 }

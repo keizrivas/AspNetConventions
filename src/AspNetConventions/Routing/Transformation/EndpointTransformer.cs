@@ -101,6 +101,7 @@ namespace AspNetConventions.Routing.Transformation
             }
 
             var renamedParameters = new List<KeyValuePair<string, string>>();
+            var renamedParts = new Dictionary<string, RoutePatternParameterPart>(StringComparer.OrdinalIgnoreCase);
             var segments = new List<RoutePatternPathSegment>();
             foreach (var segment in routeEndpointBuilder.RoutePattern.PathSegments)
             {
@@ -131,16 +132,18 @@ namespace AspNetConventions.Routing.Transformation
                         }
 
                         var transformedName = _caseConverter.Convert(parameterPart.Name);
-                        newParts.Add(RoutePatternFactory.ParameterPart(
+                        var transformedPart = RoutePatternFactory.ParameterPart(
                             transformedName,
                             parameterPart.Default,
                             parameterPart.ParameterKind,
-                            parameterPart.ParameterPolicies));
+                            parameterPart.ParameterPolicies);
+                        newParts.Add(transformedPart);
 
                         // Route values are case-insensitive, so only a real rename needs an alias.
                         if (!string.Equals(transformedName, parameterPart.Name, StringComparison.OrdinalIgnoreCase))
                         {
                             renamedParameters.Add(new(parameterPart.Name, transformedName));
+                            renamedParts[parameterPart.Name] = transformedPart;
                         }
                     }
                     else
@@ -168,6 +171,13 @@ namespace AspNetConventions.Routing.Transformation
             _options.Route.Hooks.BeforeRouteTransform?.Invoke(template, modelContext);
             routeEndpointBuilder.RoutePattern = newPattern;
             AddRouteValueAliases(routeEndpointBuilder, renamedParameters);
+
+            // Let API descriptions (OpenAPI) report the renamed parameters under their new names.
+            if (renamedParts.Count > 0)
+            {
+                routeEndpointBuilder.Metadata.Add(new RenamedRouteParametersMetadata(renamedParts));
+            }
+
             _options.Route.Hooks.AfterRouteTransform?.Invoke(newTemplate, template, modelContext);
 
             return newPattern;

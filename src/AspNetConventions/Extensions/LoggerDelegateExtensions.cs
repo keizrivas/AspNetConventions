@@ -92,6 +92,14 @@ namespace AspNetConventions.Extensions
             this ILogger logger, string action, string type, string name, string? message = null);
 
         [LoggerMessage(
+            Level = LogLevel.Warning,
+            Message = $"{EventNamePrefix} Minimal API route parameters are renamed (TransformRouteParameters = true) " +
+                "but builder.Services.AddAspNetConventions() was not called before Build(). " +
+                "API descriptions (OpenAPI, Swagger, Scalar) will report renamed route parameters under their " +
+                "original names. Call builder.Services.AddAspNetConventions() to fix this.")]
+        internal static partial void LogApiDescriptionProviderMissing(this ILogger logger);
+
+        [LoggerMessage(
             Level = LogLevel.Debug,
             Message = $"{EventNamePrefix} Name={{name}}, size={{size}}, Message=Cache size contains {{size}} items.")]
         private static partial void LogCacheSizeDebug(

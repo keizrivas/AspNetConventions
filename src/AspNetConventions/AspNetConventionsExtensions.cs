@@ -2,10 +2,13 @@ using System;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Extensions;
 using AspNetConventions.Responses.Filters;
+using AspNetConventions.Routing.Providers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace AspNetConventions
@@ -21,6 +24,39 @@ namespace AspNetConventions
     public static class AspNetConventionsExtensions
     {
         /// <summary>
+        /// Adds the AspNetConventions services required by Minimal APIs.
+        /// </summary>
+        /// <param name="services">The <see cref="IServiceCollection"/> to add the services to.</param>
+        /// <returns>The same <see cref="IServiceCollection"/> instance so that additional calls can be chained.</returns>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="services"/> is null.</exception>
+        /// <remarks>
+        /// <para>
+        /// Call this before <c>builder.Build()</c> in applications that use Minimal APIs with
+        /// <see cref="UseAspNetConventions(WebApplication, string, Action{AspNetConventionOptions}?)"/>.
+        /// Minimal API conventions are configured per route group by <c>UseAspNetConventions</c>; this method only
+        /// registers the services those groups rely on, so it takes no options.
+        /// </para>
+        /// <para>
+        /// It makes API descriptions (and the OpenAPI documents built from them by Swashbuckle,
+        /// Microsoft.AspNetCore.OpenApi or NSwag) report renamed Minimal API route parameters under their new names.
+        /// </para>
+        /// <para>
+        /// <see cref="AddAspNetConventions(IMvcBuilder, Action{AspNetConventionOptions}?)"/> calls this method,
+        /// and calling it more than once is safe.
+        /// </para>
+        /// </remarks>
+        public static IServiceCollection AddAspNetConventions(this IServiceCollection services)
+        {
+            ArgumentNullException.ThrowIfNull(services);
+
+            services.TryAddSingleton<AspNetConventionsServicesMarker>();
+            services.TryAddEnumerable(
+                ServiceDescriptor.Transient<IApiDescriptionProvider, ConventionApiDescriptionProvider>());
+
+            return services;
+        }
+
+        /// <summary>
         /// Adds AspNetConventions to the MVC services with optional configuration.
         /// </summary>
         /// <param name="builder">The <see cref="IMvcBuilder"/> to configure.</param>
@@ -32,6 +68,9 @@ namespace AspNetConventions
             Action<AspNetConventionOptions>? configure = null)
         {
             ArgumentNullException.ThrowIfNull(builder);
+
+            // Add the services shared with Minimal APIs
+            builder.Services.AddAspNetConventions();
 
             // Add options to the service collection
             builder.Services
@@ -109,7 +148,40 @@ namespace AspNetConventions
             // Apply exception handling middleware
             app.UseExceptionHandlingMiddleware(group, options);
 
+            WarnIfApiDescriptionProviderMissing(app, options);
+
             return group;
+        }
+
+        /// <summary>
+        /// Warns when renamed Minimal API route parameters would be described under their original names,
+        /// because API descriptions are in use but <see cref="AddAspNetConventions(IServiceCollection)"/> was not called.
+        /// </summary>
+        private static void WarnIfApiDescriptionProviderMissing(WebApplication app, AspNetConventionOptions options)
+        {
+            var route = options.Route;
+            if (!route.IsEnabled || !route.MinimalApi.IsEnabled || !route.MinimalApi.TransformRouteParameters)
+            {
+                return;
+            }
+
+            if (app.Services.GetService<IApiDescriptionGroupCollectionProvider>() == null
+                || app.Services.GetService<AspNetConventionsServicesMarker>() != null)
+            {
+                return;
+            }
+
+            app.Services
+                .GetRequiredService<ILoggerFactory>()
+                .CreateLogger(typeof(AspNetConventionsExtensions))
+                .LogApiDescriptionProviderMissing();
+        }
+
+        /// <summary>
+        /// Marks that <see cref="AddAspNetConventions(IServiceCollection)"/> has been called.
+        /// </summary>
+        private sealed class AspNetConventionsServicesMarker
+        {
         }
     }
 }
