@@ -23,9 +23,9 @@ public class DefaultExceptionMapperTests
         { new InvalidOperationException(),          HttpStatusCode.Conflict,       "INVALID_OPERATION" },
         { new ObjectDisposedException("obj"),       HttpStatusCode.Gone,           "OBJECT_DISPOSED" },
         { new NotImplementedException(),            HttpStatusCode.NotImplemented, "NOT_IMPLEMENTED" },
-        { new TimeoutException(),                   HttpStatusCode.RequestTimeout, "TIMEOUT" },
-        { new TaskCanceledException(),              HttpStatusCode.RequestTimeout, "REQUEST_CANCELLED" },
-        { new OperationCanceledException(),         HttpStatusCode.RequestTimeout, "OPERATION_CANCELLED" },
+        { new TimeoutException(),                   HttpStatusCode.GatewayTimeout, "TIMEOUT" },
+        { new TaskCanceledException(),              HttpStatusCode.ServiceUnavailable, "REQUEST_CANCELLED" },
+        { new OperationCanceledException(),         HttpStatusCode.ServiceUnavailable, "OPERATION_CANCELLED" },
     };
 
     [Theory, MemberData(nameof(ExceptionMappings))]

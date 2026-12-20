@@ -23,6 +23,12 @@ public sealed class FindingsProbeController : ControllerBase
     [HttpGet("Teapot")]
     public IActionResult Teapot() => throw new TeapotException();
 
+    [HttpGet("TaskCancelled")]
+    public IActionResult TaskCancelled() => throw new TaskCanceledException("Task was cancelled.");
+
+    [HttpGet("InsufficientFunds")]
+    public IActionResult InsufficientFunds() => throw new InsufficientFundsException(150m, 100m);
+
     [HttpGet("InvalidNumber")]
     public IActionResult InvalidNumber() => Ok(new { Value = double.NaN });
 
@@ -35,6 +41,40 @@ public sealed class FindingsProbeController : ControllerBase
 }
 
 public sealed class TeapotException() : Exception("I'm a teapot.");
+
+public sealed class InsufficientFundsException(decimal requested, decimal available)
+    : Exception("Insufficient funds.")
+{
+    public decimal RequestedAmount { get; } = requested;
+
+    public decimal AvailableAmount { get; } = available;
+}
+
+public sealed class FundsShortfall
+{
+    public string InternalCode { get; set; } = string.Empty;
+
+    public decimal ShortfallAmount { get; set; }
+}
+
+/// <summary>Returns the generic descriptor, so the strongly-typed Value path is exercised.</summary>
+public sealed class InsufficientFundsExceptionMapper : ExceptionMapper<InsufficientFundsException>
+{
+    public override ExceptionDescriptor MapException(InsufficientFundsException exception, RequestDescriptor request)
+    {
+        return new ExceptionDescriptor<FundsShortfall>
+        {
+            StatusCode = HttpStatusCode.Conflict,
+            Type = "INSUFFICIENT_FUNDS",
+            Message = exception.Message,
+            Value = new FundsShortfall
+            {
+                InternalCode = "EX200045",
+                ShortfallAmount = exception.RequestedAmount - exception.AvailableAmount,
+            },
+        };
+    }
+}
 
 public sealed class TeapotExceptionMapper : ExceptionMapper<TeapotException>
 {

@@ -54,6 +54,50 @@ public class MvcFindingsTests
     }
 
     [Fact]
+    public async Task GenericDescriptorValue_IsWrittenToErrors()
+    {
+        var (app, client) = await StartAsync(options =>
+            options.ExceptionHandling.Mappers.Add(new InsufficientFundsExceptionMapper()));
+        await using var _ = app;
+
+        var response = await client.GetAsync(new Uri("/findings-probe/insufficient-funds", UriKind.Relative));
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Contains("INSUFFICIENT_FUNDS", body, StringComparison.Ordinal);
+        Assert.Contains("EX200045", body, StringComparison.Ordinal);
+        Assert.Contains("50", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"errors\":[]", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Cancellation_MapsTo503_NotTo408()
+    {
+        var (app, client) = await StartAsync();
+        await using var _ = app;
+
+        var response = await client.GetAsync(new Uri("/findings-probe/task-cancelled", UriKind.Relative));
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Contains("REQUEST_CANCELLED", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExcludedBaseException_AlsoExcludesDerivedTypes()
+    {
+        var (app, client) = await StartAsync(options =>
+            options.ExceptionHandling.ExcludeException.Add(typeof(OperationCanceledException)));
+        await using var _ = app;
+
+        var exception = await Record.ExceptionAsync(() =>
+            client.GetAsync(new Uri("/findings-probe/task-cancelled", UriKind.Relative)));
+
+        var cancelled = Assert.IsType<TaskCanceledException>(exception);
+        Assert.Equal("Task was cancelled.", cancelled.Message);
+    }
+
+    [Fact]
     public async Task MappedStatusCode_IsHandled_WhenNotExcluded()
     {
         var (app, client) = await StartAsync(options =>
