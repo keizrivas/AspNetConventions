@@ -109,7 +109,7 @@ var words = CaseTokenizer.Tokenize("Base64Encoder".AsSpan(), numberBoundaries: t
 
 `CaseTokenizer` is the foundation for all built-in converters. Implementing `ICaseConverter` with it is straightforward:
 
-```csharp
+```csharp "DotCaseConverter.cs"
 using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Core.Converters;
 

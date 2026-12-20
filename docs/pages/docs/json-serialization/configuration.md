@@ -194,7 +194,7 @@ public abstract class JsonOpenGenericTypeConfiguration<T> : JsonTypeConfiguratio
 ```
 
 **Usage:**
-```csharp
+```csharp "MyApiResponseConfiguration.cs"
 // Rules are applied to MyApiResponse<string>, MyApiResponse<User>, MyApiResponse<anything>, etc.
 public class MyApiResponseConfiguration : JsonOpenGenericTypeConfiguration<MyApiResponse<object>>
 {
@@ -266,7 +266,7 @@ This is the **global** default ignore condition that applies to all properties u
 | `ShouldSerializeProperty` | `(object instance, object? value, string clrName, Type) → bool` | Every serialization | Return `false` to suppress a property from the output. Called synchronously by the adapter on every serialization — keep it fast |
 | `OnTypeResolved` | `(Type, IReadOnlyList<string> jsonNames) → void` | Once per type at startup | Receives the final list of JSON property names. Use for logging or diagnostics |
 
-::: callout info Startup vs. per-serialization
+::: callout info title:"Startup vs. per-serialization"
 `ShouldSerializeType`, `ResolvePropertyName`, and `OnTypeResolved` run once per type at initialization, then cached by the adapter.
 
 `ShouldSerializeProperty` runs on **every serialization**. It is the only hook that can make per-call decisions (e.g. based on the current value or instance state). Property **names** cannot be changed per request because they are resolved at startup and cached by the adapter. For per-request name changes, use a custom [`ICaseConverter`](../configuration-reference.md) backed by a scoped service.

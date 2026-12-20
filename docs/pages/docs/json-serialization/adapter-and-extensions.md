@@ -14,7 +14,7 @@ Out of the box, **AspNetConventions** uses `SystemTextJsonAdapter`, which is bui
 
 You don't need to do anything to opt in. If `ConfigureAdapter` is never called, the framework wires up `SystemTextJsonAdapter` automatically:
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>

@@ -20,11 +20,15 @@
 }
 
  /* Dark mode overrides */
- :root[data-theme=dark] {
+:root[data-theme=dark] {
   --primary-color: #9e5dec !important;
   --link-color: #9e5dec !important;
   --accent-color: #9e5dec !important;
   color-scheme: dark;
+}
+
+:root[data-theme="dark"] .content-area::before {
+  background: radial-gradient(rgba(158, 93, 236, 0.05) 30%, transparent 70%) !important;
 }
 
 ::selection {

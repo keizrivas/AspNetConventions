@@ -37,7 +37,7 @@ return NotFound(new { error = "User not found." });
 // With ApiResults
 return ApiResults.NotFound("User not found.");
 ```
-::: callout info ApiResults vs ApiResult
+::: callout info title:"ApiResults vs ApiResult"
 - [**`ApiResult`**](./configuration.md#apiresult) is the **object** that holds your response data—it's the container with properties like `StatusCode`, `Message`, `Data`, and `Metadata`. 
 - **`ApiResults`** (notice the plural) is the **helper class** that creates these objects for you. Think of it this way: `ApiResults` is the factory, `ApiResult` is the product.
 :::
@@ -50,13 +50,13 @@ return ApiResults.NotFound("User not found.");
 
 The [`ApiResult<T>`](./configuration.md#apiresultlttgt) class integrates directly with MVC controllers through **implicit conversions** to `ActionResult<T>` and `ActionResult`. This allows you to return strongly-typed, standardized responses without any additional boilerplate:
 
-::: callout info <u>Choosing the return type</u>
+::: callout info title:"<u>Choosing the return type</u>"
 - Use **`ActionResult`** when an action can return results of different types, for example `ApiResults.NotFound("...")` (an `ApiResult<object?>`) and `ApiResults.Ok(product)` (an `ApiResult<Product>`). C# cannot convert `ApiResult<object?>` to `ActionResult<Product>`.
 - Use **`ActionResult<T>`** when every branch returns an `ApiResult<T>` of the same `T`.
 - **`IActionResult`** is not supported as a return type, because C# does not allow implicit conversions to interfaces. This also applies to Razor Pages handlers: declare them as `ActionResult` (or `Task<ActionResult>`) instead of `IActionResult`.
 :::
 
-```csharp
+```csharp "ProductsController.cs"
 using AspNetConventions.Http;
 
 [ApiController]
@@ -113,7 +113,7 @@ The `ApiResults` helper class is fully compatible with Minimal APIs, offering a 
 
 When a handler returns results of different types, declare its return type as `ApiResult` so C# can infer the delegate type:
 
-```csharp
+```csharp "Program.cs"
 using AspNetConventions.Http;
 using AspNetConventions.Http.Models;
 
@@ -156,7 +156,7 @@ api.MapPut("/products/{id}", ApiResult (int id, UpdateProductRequest request, IP
 });
 ```
 
-::: callout info <u>Note:</u>
+::: callout info title:"<u>Note:</u>"
 `ApiResult` is not an `IResult`. It is wrapped by the endpoint filter that `WithAspNetConventions()` adds to its group, so endpoints mapped directly on `app` serialize the `ApiResult` object itself. Outside the group, call `.ToHttpResult()`.
 :::
 
@@ -164,7 +164,7 @@ api.MapPut("/products/{id}", ApiResult (int id, UpdateProductRequest request, IP
 
 When working with Minimal APIs, you can leverage .NET's `Results<T1, T2, T..>` union type for full type safety. Use the `.ToHttpResult()` method or the implicit conversion to `HttpApiResult<T>`:
 
-```csharp
+```csharp "Program.cs"
 api.MapGet("/users/{id}", Results<HttpApiResult<UserDto>, NotFound> (int id, IUserService userService) =>
 {
     var user = userService.GetById(id);

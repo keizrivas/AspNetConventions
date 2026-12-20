@@ -121,7 +121,7 @@ Using tag helpers handles this automatically:
 <!-- Generates: name="user-name" -->
 ```
 
-See [Enable Tag Helpers](../getting-started/quick-start.md#enable-tag-helpers) for setup instructions.
+See [Enable Tag Helpers](./getting-started/quick-start.md#enable-tag-helpers) for setup instructions.
 
 ---
 
@@ -367,7 +367,7 @@ return new ExceptionDescriptor
 };
 ```
 
-If `StatusCode` is `null`, the fallback behavior can be customized via [`ErrorResponseOptions`](../response-formatting/configuration.md#errorresponseoptions):
+If `StatusCode` is `null`, the fallback behavior can be customized via [`ErrorResponseOptions`](./response-formatting/configuration.md#errorresponseoptions):
 
 ```csharp
 options.Response.ErrorResponse.DefaultStatusCode = HttpStatusCode.InternalServerError; // default

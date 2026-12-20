@@ -165,7 +165,7 @@ The match is **case-insensitive** and tries the CLR name first, then the JSON-tr
 
 For applications with many types to configure, inline delegates in `ConfigureTypes` can grow unwieldy. **AspNetConventions** supports a class-based approach using [`JsonTypeConfiguration<T>`](./configuration.md#jsontypeconfiguration):
 
-```csharp
+```csharp "UserConfiguration.cs"
 public class UserConfiguration : JsonTypeConfiguration<User>
 {
     public override void Configure(IJsonTypeRuleBuilder<User> rule)
@@ -176,7 +176,9 @@ public class UserConfiguration : JsonTypeConfiguration<User>
         rule.Property(x => x.RefreshToken).Ignore();
     }
 }
+```
 
+```csharp "OrderConfiguration.cs"
 public class OrderConfiguration : JsonTypeConfiguration<Order>
 {
     public override void Configure(IJsonTypeRuleBuilder<Order> rule)
@@ -223,7 +225,7 @@ No manual registration needed. Add a new [`JsonTypeConfiguration<T>`](./configur
 
 Use [`JsonOpenGenericTypeConfiguration<T>`](./configuration.md#jsonopengenrictypeconfiguration) to define class-based rules for open generic types:
 
-```csharp
+```csharp "MyApiResponseConfiguration.cs"
 // T must be a closed generic — used only as a property-selection template
 public class MyApiResponseConfiguration : JsonOpenGenericTypeConfiguration<MyApiResponse<object>>
 {

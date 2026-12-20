@@ -24,7 +24,7 @@ Controls how route paths and parameters are transformed across all endpoint type
 
 ### Disabling Route Standardization {#disabling-route-standardization}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -101,10 +101,10 @@ options.Route.Controllers.ExcludeAreas.Add("Admin");
 | `ExcludeRoutePatterns` | `HashSet<string>` | `[]` | Route patterns excluded from transformation. Supports `*` wildcards. Matched against the full route, group prefixes included |
 | `ExcludeTags` | `HashSet<string>` | `[]` | Endpoint tags excluded from transformation |
 
-::: callout info <u>Note:</u> Parameter Binding in Minimal APIs 
+::: callout info title:"<u>Note:</u> Parameter Binding in Minimal APIs"
 Minimal APIs bind route parameters by name. When `TransformRouteParameters` (enabled by default) renames `{userId}` to `{user-id}`, the renamed value is also exposed under its original name, so handler parameters keep binding without any extra attributes:
 
-```csharp
+```csharp "Program.cs"
 var api = app.MapGroup("").WithAspNetConventions();
 
 // The route becomes: /user-account/{user-id}

@@ -67,7 +67,7 @@ RouteGroupBuilder WithAspNetConventions(
 | `configure` | `Action<IMinimalApiGroupOptions>?` | An optional action to override the [`AddMinimalApiConventions()`](#addminimalapiconventions) settings for this group. It receives a copy of them, with `Route`, `Response` and `ExceptionHandling`. |
 
 **Usage:**
-```csharp
+```csharp "Program.cs"
 builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
@@ -80,9 +80,11 @@ api.MapPost("/users", CreateUser);
 app.Run();
 ```
 
-Each group has its own routes, response envelope and exception handling, and nested groups work too (`app.MapGroup("api").MapGroup("v2").WithAspNetConventions()`). `IMinimalApiGroupOptions` has no `Json` property: JSON is application-wide for Minimal APIs and is configured only in `AddMinimalApiConventions()`. Calling `WithAspNetConventions()` without `AddMinimalApiConventions()` throws an `InvalidOperationException` at startup.
-
-Exceptions thrown while an endpoint of the group runs (parameter binding, filters, the handler and its result) are written as error responses built from the group's options. Exceptions from middleware and from endpoints outside convention groups are not handled.
+:::callout
+Each group has its own routes, response envelope and exception handling, and nested groups work too (`app.MapGroup("v1").MapGroup("v2").WithAspNetConventions()`).
+<br>The interface `IMinimalApiGroupOptions` has no `Json` property: JSON is application-wide for Minimal APIs and is configured only in `AddMinimalApiConventions()`. Calling `WithAspNetConventions()` without `AddMinimalApiConventions()` throws an `InvalidOperationException` at startup.
+<br>Exceptions thrown while an endpoint of the group runs are handled. Exceptions from middleware and from endpoints outside convention groups are not handled.
+:::
 
 ## Zero Configuration {#zero-configuration}
 **AspNetConventions** is designed with a "sensible defaults" philosophy. You can automatically achieve consistent standardization across your entire project without writing a single line of configuration code.
@@ -91,7 +93,7 @@ Exceptions thrown while an endpoint of the group runs (parameter binding, filter
 
 Turn complex setup into a zero-effort implementation. This is all you need to do:
 
-```csharp
+```csharp "Program.cs"
 // All conventions applied with default settings
 builder.Services.AddControllers().AddAspNetConventions();
 ```

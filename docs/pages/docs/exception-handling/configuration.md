@@ -42,7 +42,7 @@ See [Registering via Assembly Scanning](./exception-mappers.md#registering-via-a
 
 ### Disabling Exception Handling {#disabling-exception-handling}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -88,7 +88,7 @@ The contract that all exception mappers must implement. Custom mappers registere
 
 The recommended approach is to extend the abstract `ExceptionMapper<TException>` base class, which provides a strongly-typed implementation of `IExceptionMapper`:
 
-```csharp
+```csharp "OrderNotFoundExceptionMapper.cs"
 public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundException>
 {
     public override ExceptionDescriptor MapException(
@@ -107,7 +107,7 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
 
 For cases where you need to handle multiple exception types in a single mapper, implement `IExceptionMapper` directly:
 
-```csharp
+```csharp "PaymentExceptionMapper.cs"
 public class PaymentExceptionMapper : IExceptionMapper
 {
     public bool CanMapException(Exception exception, RequestDescriptor request) =>
@@ -129,7 +129,7 @@ public class PaymentExceptionMapper : IExceptionMapper
 }
 ```
 
-::: callout warning <u>Do not widen</u> `ExceptionMapper<TException>.CanMapException`
+::: callout warning title:"<u>Do not widen</u> `ExceptionMapper<TException>.CanMapException`"
 `ExceptionMapper<TException>` only maps exceptions of type `TException`: it throws `InvalidOperationException` when asked to map any other type. Overriding `CanMapException` to accept additional exception types therefore fails at runtime. To handle several unrelated exception types in one mapper, implement `IExceptionMapper` directly as shown above. Overriding `CanMapException` to accept *fewer* exceptions (for example, based on the request) is safe.
 :::
 
@@ -139,7 +139,7 @@ public class PaymentExceptionMapper : IExceptionMapper
 
 Add instances of your `ExceptionMapper<T>` implementations to the `Mappers` set:
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -307,7 +307,7 @@ options.ExceptionHandling.Hooks.TryHandleAsync = async (exception) =>
 };
 ```
 
-::: callout info Observer Only
+::: callout info title:"Observer Only"
 `TryHandleAsync` is a side-effect hook. It does not replace the mapper, modify the response, or short-circuit the pipeline. The normal exception handling flow always continues after it runs.
 :::
 

@@ -24,7 +24,7 @@ Controls how successful and error responses are wrapped and formatted.
 
 ### Disabling Response Formatting {#disabling-response-formatting}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -35,7 +35,7 @@ builder.Services.AddControllers()
 
 ### Disabling Metadata {#disabling-metadata}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -120,7 +120,7 @@ The `IncludeExceptionDetails` property controls whether stack traces and inner e
 | `true` | Always include exception details |
 | `false` | Never include exception details |
 
-::: callout warning Security Note
+::: callout warning title:"Security Note"
 Never enable `IncludeExceptionDetails = true` in production environments. Stack traces can expose sensitive information about your application's internals.
 :::
 
@@ -208,7 +208,7 @@ Encapsulates the standard execution result structure for an HTTP request. This i
 | `GetValue()` | `object?` | Retrieves the main result value. For `ApiResult<T>`, returns strongly-typed value |
 
 
-::: callout info Note on GetValue() vs Payload:
+::: callout info title:"Note on GetValue() vs Payload:"
 
 - `GetValue()` returns the primary business data of the response.
 

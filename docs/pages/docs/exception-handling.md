@@ -9,7 +9,7 @@
 Without centralized handling, exceptions lead to inconsistent error responses, duplicated error handling code, and missed logging opportunities.
 
 **Without AspNetConventions:**
-```csharp
+```csharp "UserController.cs"
 // Repeated try/catch in every controller
 [HttpGet("{id}")]
 public ActionResult GetUser(int id)
@@ -30,7 +30,7 @@ public ActionResult GetUser(int id)
 ```
 
 **With AspNetConventions:**
-```csharp
+```csharp "UserController.cs"
 // Clean controller code — exceptions handled automatically
 [HttpGet("{id}")]
 public ActionResult GetUser(int id)
@@ -110,7 +110,7 @@ The following exceptions are handled automatically:
 | `OperationCanceledException` | **503** Service Unavailable | `OPERATION_CANCELLED` |
 | Any other exception | **500** Internal Server Error | `UNEXPECTED_ERROR` |
 
-::: callout info <u>Note:</u> Cancellations and Timeouts
+::: callout info title:"<u>Note:</u> Cancellations and Timeouts"
 If the client disconnects, the cancellation isn't handled: no one is left to read the response. Timeouts and cancellations don't use **408**, because 408 means the client was too slow to send its request.
 :::
 

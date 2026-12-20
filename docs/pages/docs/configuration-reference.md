@@ -2,12 +2,10 @@
 
 Configuration for **AspNetConventions** is centralized through the options callback. Depending on your project type, you can access these settings via the [`.AddAspNetConventions()`](./getting-started.md#addaspnetconventions) method on `IMvcBuilder`, or, for Minimal APIs, the [`AddMinimalApiConventions()`](./getting-started.md#addminimalapiconventions) and [`.WithAspNetConventions()`](./getting-started.md#withaspnetconventions) methods.
 
----
-
 ## Entry Points {#entry-points}
 
 For **MVC Controllers** and **Razor Pages**:
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllersWithViews()
     .AddAspNetConventions(options =>
@@ -16,7 +14,7 @@ builder.Services
     });
 ```
 For **Minimal APIs**:
-```csharp
+```csharp "Program.cs"
 // Before Build(): JSON (application-wide) and defaults for every group
 builder.Services.AddMinimalApiConventions(options =>
     {
@@ -44,7 +42,7 @@ Several `WithAspNetConventions()` groups can each have their own routes, respons
 
 ---
 **Example:**
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllersWithViews()
     .AddAspNetConventions(options =>
@@ -81,7 +79,7 @@ The `AspNetConventionOptions` object is the root configuration container. Every 
 **Configuration Example:**
 You can configure multiple features simultaneously to ensure your API remains consistent across all layers.
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>

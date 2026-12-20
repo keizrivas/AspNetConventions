@@ -8,7 +8,7 @@ When using MVC Controllers, the library integrates [`.AddAspNetConventions()`](.
 
 ### Your Code {#your-code}
 
-```csharp
+```csharp "ProfileController.cs"
     [ApiController]
     [Route("api/[controller]")]
     public class ProfileController : ControllerBase
@@ -40,7 +40,7 @@ The following table demonstrates how the library automatically transforms standa
 
 If you prefer a different naming convention, such as `snake_case` or remove prefixes/suffixes on controller/action names, you can define it globally during service registration. 
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>
@@ -60,7 +60,7 @@ For Minimal APIs, register the library with [`AddMinimalApiConventions()`](../ge
 
 ### Your Code {#your-code}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
@@ -83,10 +83,10 @@ In Minimal APIs, route segments are transformed, but parameters are kept stable 
 | `GET /WeatherForecast/{city}` | `GET /weather-forecast/{city}` |
 | `GET /GetUserById/{userId}` | `GET /get-user-by-id/{user-id}` |
 
-::: callout info <u>Note:</u> Route Parameters in Minimal APIs 
+::: callout info title:"<u>Note:</u> Route Parameters in Minimal APIs"
 Route parameter names are transformed by default, and handler parameters keep binding by their original names. OpenAPI documents and generated URLs use the transformed names:
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
@@ -114,8 +114,7 @@ Razor Pages often suffer from inconsistent URL structures due to folder nesting.
 
 The transformation applies to the page path and any parameters defined in `OnGet` / `OnPost` method signatures or `@page` directives. Additionally, it can transform properties marked with `[BindProperty]`.
 
-```csharp
-// Pages/UserProfile/EditAddress.cshtml.cs
+```csharp "Pages/UserProfile/EditAddress.cshtml.cs"
 public class EditAddressModel : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -136,7 +135,7 @@ public class EditAddressModel : PageModel
 
 If you need to keep property names in their original C# casing (e.g., for compatibility with external integrations), you can disable property-level transformation.
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddRazorPages()
     .AddAspNetConventions(e =>
@@ -202,7 +201,7 @@ Errors are categorized by `type` (e.g., `VALIDATION_ERROR`) and include a detail
 
 You can control the verbosity of your responses globally, such as hiding metadata in production or changing default messages.
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {

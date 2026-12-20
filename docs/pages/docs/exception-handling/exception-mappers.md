@@ -8,7 +8,7 @@ Exception mappers transform exceptions into structured error responses. Create c
 
 Inherit from `ExceptionMapper<TException>` and implement the `MapException` method:
 
-```csharp
+```csharp "OrderNotFoundExceptionMapper.cs"
 using System.Net;
 using AspNetConventions.ExceptionHandling.Mappers;
 using AspNetConventions.ExceptionHandling.Models;
@@ -36,7 +36,7 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
 
 ### Registering Your Mapper {#registering-your-mapper}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -48,7 +48,7 @@ builder.Services.AddControllers()
 
 Instead of adding each mapper by hand, use `ScanAssemblies` to discover and register every mapper in one or more assemblies automatically:
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -111,7 +111,7 @@ See [`ExceptionDescriptor`](./configuration.md#exceptiondescriptor) for more inf
 
 ### Not Found Exception {#not-found-exception}
 
-```csharp
+```csharp "ResourceNotFoundException.cs"
 public class ResourceNotFoundException : Exception
 {
     public string ResourceType { get; }
@@ -149,7 +149,7 @@ public class ResourceNotFoundExceptionMapper : ExceptionMapper<ResourceNotFoundE
 
 ### Validation Exception {#validation-exception}
 
-```csharp
+```csharp "BusinessValidationException.cs"
 public class BusinessValidationException : Exception
 {
     public Dictionary<string, string[]> Errors { get; }
@@ -181,7 +181,7 @@ public class BusinessValidationExceptionMapper : ExceptionMapper<BusinessValidat
 
 ### Conflict Exception {#conflict-exception}
 
-```csharp
+```csharp "DuplicateEntityException.cs"
 public class DuplicateEntityException : Exception
 {
     public string EntityType { get; }
@@ -222,7 +222,7 @@ public class DuplicateEntityExceptionMapper : ExceptionMapper<DuplicateEntityExc
 
 ### Rate Limit Exception {#rate-limit-exception}
 
-```csharp
+```csharp "RateLimitExceededException.cs"
 public class RateLimitExceededException : Exception
 {
     public int RetryAfterSeconds { get; }
@@ -260,7 +260,7 @@ public class RateLimitExceptionMapper : ExceptionMapper<RateLimitExceededExcepti
 
 ### External Service Exception {#external-service-exception}
 
-```csharp
+```csharp "ExternalServiceException.cs"
 public class ExternalServiceException : Exception
 {
     public string ServiceName { get; }
@@ -302,7 +302,7 @@ public class ExternalServiceExceptionMapper : ExceptionMapper<ExternalServiceExc
 
 For mappers that need injected services, create them with dependencies and register appropriately:
 
-```csharp
+```csharp "LoggingExceptionMapper.cs"
 public class LoggingExceptionMapper : ExceptionMapper<MyException>
 {
     private readonly ILogger<LoggingExceptionMapper> _logger;

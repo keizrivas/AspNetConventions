@@ -11,7 +11,7 @@ If the default response envelope doesn't match your API contract, you can replac
 - **Third-party integration** — Conforming to partner/client requirements
 - **Minimalist responses** — Removing metadata or simplifying the envelope
 
-::: callout info Before you start
+::: callout info title:"Before you start"
 Make sure you understand [`ApiResult`](./configuration.md#apiresult) and [`RequestDescriptor`](./configuration.md#requestdescriptor) before proceeding. The following examples build on these concepts.
 :::
 
@@ -38,7 +38,7 @@ public interface IResponseBuilder
 
 ### Implementing IResponseBuilder {#implementing-iresponsebuilder}
 
-```csharp
+```csharp "MyResponseBuilder.cs"
 using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
@@ -84,7 +84,7 @@ public interface IErrorResponseBuilder
 
 ### Implementing IErrorResponseBuilder {#implementing-ierrorresponsebuilder}
 
-```csharp
+```csharp "MyErrorResponseBuilder.cs"
 using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
@@ -118,7 +118,7 @@ The `exception` parameter is the original exception (if one was thrown). Use it 
 
 Register your custom builders in the options configuration:
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -170,7 +170,7 @@ When `IsWrappedResponse` returns `true`:
 
 A minimal, flat response structure:
 
-```csharp
+```csharp "FlatResponseBuilder.cs"
 public class FlatResponseBuilder : IResponseBuilder
 {
     public bool IsWrappedResponse(object? value) => false;
@@ -222,7 +222,7 @@ public class FlatErrorResponseBuilder : IErrorResponseBuilder
 
 Adding hypermedia links to responses:
 
-```csharp
+```csharp "HateoasResponseBuilder.cs"
 public class HateoasResponseBuilder : IResponseBuilder
 {
     public bool IsWrappedResponse(object? value) => false;
@@ -271,7 +271,7 @@ public class HateoasResponseBuilder : IResponseBuilder
 
 Conforming to the Problem Details specification:
 
-```csharp
+```csharp "ProblemDetailsErrorBuilder.cs"
 public class ProblemDetailsErrorBuilder : IErrorResponseBuilder
 {
     private readonly string _baseUrl;
@@ -330,7 +330,7 @@ public class ProblemDetailsErrorBuilder : IErrorResponseBuilder
 
 Wrap only certain response types:
 
-```csharp
+```csharp "ConditionalResponseBuilder.cs"
 public class ConditionalResponseBuilder : IResponseBuilder
 {
     public bool IsWrappedResponse(object? value)
@@ -367,7 +367,7 @@ Because **AspNetConventions** only includes offset-based pagination natively, cu
 
 **Step 1 — Define a carrier type:**
 
-```csharp
+```csharp "CursorPage.cs"
 public sealed class CursorPage<T>
 {
     public IEnumerable<T> Items { get; init; } = [];
@@ -379,7 +379,7 @@ public sealed class CursorPage<T>
 
 **Step 2 — Implement the builder:**
 
-```csharp
+```csharp "CursorResponseBuilder.cs"
 using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
@@ -426,7 +426,7 @@ public class CursorResponseBuilder : IResponseBuilder
 
 **Step 3 — Register:**
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -436,7 +436,7 @@ builder.Services.AddControllers()
 
 **Step 4 — Use in a controller:**
 
-```csharp
+```csharp "OrdersController.cs"
 [HttpGet]
 public ApiResult<CursorPage<OrderDto>> GetOrders(
     [FromQuery] string? cursor,
@@ -501,7 +501,7 @@ private static string EncodeCursor(int id) =>
 }
 ```
 
-::: callout info Cursor encoding
+::: callout info title:"Cursor encoding"
 The example uses Base64 over a plain integer for illustration. In production, encode whatever opaque value marks the position in your dataset — a timestamp, a composite key, or an encrypted value. Clients should treat it as a black box.
 :::
 
@@ -511,7 +511,7 @@ The example uses Base64 over a plain integer for illustration. In production, en
 
 For builders that need dependencies, register them with DI:
 
-```csharp
+```csharp "LoggingResponseBuilder.cs"
 public class LoggingResponseBuilder : IResponseBuilder
 {
     private readonly ILogger<LoggingResponseBuilder> _logger;
@@ -537,8 +537,11 @@ public class LoggingResponseBuilder : IResponseBuilder
         };
     }
 }
+```
 
-// Registration
+Registration:
+
+```csharp "Program.cs"
 builder.Services.AddSingleton<IResponseBuilder, LoggingResponseBuilder>();
 
 builder.Services.AddControllers()

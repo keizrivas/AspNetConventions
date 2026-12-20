@@ -31,15 +31,15 @@ Install-Package AspNetConventions
 
 Call [`.AddAspNetConventions()`](../getting-started.md#addaspnetconventions) on the `IMvcBuilder` returned by `.AddControllers()` or `.AddControllersWithViews()`:
 
-```csharp
-// Program.cs
+
+```csharp "Program.cs"
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddControllers()
-    .AddAspNetConventions();   // ← Here
+    .AddAspNetConventions();
 
 var app = builder.Build();
 
@@ -52,17 +52,18 @@ app.Run();
 
 Call [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) before `Build()`, then call [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions) on a route group and map your endpoints on it.
 
-```csharp
-// Program.cs
+```csharp "Program.cs"
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddMinimalApiConventions();               // ← Services and settings (before Build)
+builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
 
-var api = app.MapGroup("").WithAspNetConventions();         // ← Here
+var api = app
+    .MapGroup("")
+    .WithAspNetConventions();
 
 api.MapGet("/WeatherForecast/{City}", (string City) =>
     Results.Ok(new { City, ZipCode = 000 }));
@@ -76,15 +77,14 @@ app.Run();
 
 Call [`.AddAspNetConventions()`](../getting-started.md#addaspnetconventions) on the `IMvcBuilder` returned by `.AddRazorPages()` or `.AddControllersWithViews()`:
 
-```csharp
-// Program.cs
+```csharp "Program.cs"
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddRazorPages()
-    .AddAspNetConventions();   // ← Here
+    .AddAspNetConventions();
 
 var app = builder.Build();
 
@@ -97,8 +97,7 @@ app.Run();
 To support standardized routing and property binding within your views, add the `AspNetConventions` directive to your `_ViewImports.cshtml` file. 
 This ensures that helper attributes like `asp-for` correctly map your C# properties to the transformed HTML name attributes:
 
-```less
-// _ViewImports.cshtml
+```less "_ViewImports.cshtml"
 @addTagHelper *, AspNetConventions
 ```
 
