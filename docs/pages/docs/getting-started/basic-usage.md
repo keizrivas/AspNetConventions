@@ -56,12 +56,16 @@ See [`RouteConventionOptions`](../route-standardization/configuration.md#routeco
 
 ## Minimal APIs {#minimal-apis}
 
-For Minimal APIs, the library provides a [`.UseAspNetConventions()`](../getting-started.md#useaspnetconventions) extension for `WebApplication` that returns a `RouteGroupBuilder`. Map your endpoints on the returned group to apply conventions to a specific branch of your API tree or the entire application.
+For Minimal APIs, register the library with [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) before `Build()`, then apply the conventions to a route group with [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions). Map your endpoints on that group: use `app.MapGroup("")` for the whole application, or a prefix such as `app.MapGroup("api")` for one branch of your API tree.
 
 ### Your Code {#your-code}
 
 ```csharp
-var api = app.UseAspNetConventions();
+builder.Services.AddMinimalApiConventions();
+
+var app = builder.Build();
+
+var api = app.MapGroup("").WithAspNetConventions();
 
 api.MapGet("/WeatherForecast/{city}", (string city) =>
     Results.Ok(new { city }));
@@ -80,13 +84,13 @@ In Minimal APIs, route segments are transformed, but parameters are kept stable 
 | `GET /GetUserById/{userId}` | `GET /get-user-by-id/{user-id}` |
 
 ::: callout info <u>Note:</u> Route Parameters in Minimal APIs 
-Route parameter names are transformed by default, and handler parameters keep binding by their original names. Register the services before `Build()` so OpenAPI documents and generated URLs use the transformed names:
+Route parameter names are transformed by default, and handler parameters keep binding by their original names. OpenAPI documents and generated URLs use the transformed names:
 
 ```csharp
-builder.Services.AddAspNetConventions();
+builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("").WithAspNetConventions();
 
 // The route becomes: /user-account/{user-id}
 api.MapGet("/UserAccount/{userId}", (int userId) => {

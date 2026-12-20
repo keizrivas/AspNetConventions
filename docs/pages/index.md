@@ -38,7 +38,7 @@ customHead: |
         "name": "Does it work with Minimal APIs?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes, through the route group returned by UseAspNetConventions(), with two things worth knowing. Route parameters are transformed and handler parameters still bind by their original names, but call builder.Services.AddAspNetConventions() before Build() so OpenAPI documents and generated URLs use the new names. Endpoints also have to be mapped on the returned group: anything mapped straight on app bypasses response formatting."
+          "text": "Yes. Call builder.Services.AddMinimalApiConventions() before Build(), then apply the conventions to a route group with app.MapGroup(\"api\").WithAspNetConventions(). Each group can have its own routes, envelope and error handling; JSON is application-wide and set in AddMinimalApiConventions(). Route parameters are transformed and handler parameters still bind by their original names. Endpoints have to be mapped on a convention group: anything mapped straight on app bypasses response formatting."
         }
       },
       {
@@ -46,7 +46,7 @@ customHead: |
         "name": "Does it work with Swagger / OpenAPI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Routes are rewritten before endpoint metadata is built, so generators report the final, transformed URLs, including renamed Minimal API route parameters once builder.Services.AddAspNetConventions() is registered. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with [ProducesResponseType] if it needs to appear in the spec."
+          "text": "Routes are rewritten before endpoint metadata is built, so generators report the final, transformed URLs, including renamed Minimal API route parameters. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with [ProducesResponseType] if it needs to appear in the spec."
         }
       },
       {
@@ -461,7 +461,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            Yes, through the route group returned by <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">UseAspNetConventions()</span>, with two things worth knowing. Route parameters are transformed and handler parameters <a href="/AspNetConventions/docs/route-standardization/parameter-binding#minimal-apis" class="text-brand-purple hover:underline">still bind by their original names</a>, but call <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">builder.Services.AddAspNetConventions()</span> before <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Build()</span> so OpenAPI documents and generated URLs use the new names. Endpoints also have to be <a href="/AspNetConventions/docs/getting-started/quick-start#minimal-apis" class="text-brand-purple hover:underline">mapped on the returned group</a>: anything mapped straight on <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">app</span> bypasses response formatting.
+            Yes. Call <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">builder.Services.AddMinimalApiConventions()</span> before <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Build()</span>, then apply the conventions to a route group with <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">app.MapGroup("api").WithAspNetConventions()</span>. Each group can have its own routes, envelope and error handling; JSON is application-wide and set in <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">AddMinimalApiConventions()</span>. Route parameters are transformed and handler parameters <a href="/AspNetConventions/docs/route-standardization/parameter-binding#minimal-apis" class="text-brand-purple hover:underline">still bind by their original names</a>. Endpoints have to be <a href="/AspNetConventions/docs/getting-started/quick-start#minimal-apis" class="text-brand-purple hover:underline">mapped on a convention group</a>: anything mapped straight on <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">app</span> bypasses response formatting.
           </p>
         </details>
         <details class="faq-item card relative reveal">
@@ -472,7 +472,7 @@ customHead: |
             <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
           </summary>
           <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-            Yes. Routes are rewritten before endpoint metadata is built, so generators report the final, transformed URLs, including renamed Minimal API route parameters once <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">builder.Services.AddAspNetConventions()</span> is registered. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[ProducesResponseType]</span> if it needs to appear in the spec.
+            Yes. Routes are rewritten before endpoint metadata is built, so generators report the final, transformed URLs, including renamed Minimal API route parameters. Response wrapping happens later, in a result filter for MVC and an endpoint filter for Minimal APIs, so the generated schema still describes your unwrapped return type. Declare the envelope with <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[ProducesResponseType]</span> if it needs to appear in the spec.
           </p>
         </details>
         <details class="faq-item card relative reveal">

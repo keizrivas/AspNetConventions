@@ -50,7 +50,7 @@ app.Run();
 
 ### Minimal APIs {#minimal-apis}
 
-Call [`.UseAspNetConventions()`](../getting-started.md#useaspnetconventions) on the `WebApplication` to get a `RouteGroupBuilder`, then map your endpoints on the returned group.
+Call [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) before `Build()`, then call [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions) on a route group and map your endpoints on it.
 
 ```csharp
 // Program.cs
@@ -58,11 +58,11 @@ using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddAspNetConventions(); // ← Registers services (before Build)
+builder.Services.AddMinimalApiConventions();               // ← Services and settings (before Build)
 
 var app = builder.Build();
 
-var api = app.UseAspNetConventions();   // ← Here
+var api = app.MapGroup("").WithAspNetConventions();         // ← Here
 
 api.MapGet("/WeatherForecast/{City}", (string City) =>
     Results.Ok(new { City, ZipCode = 000 }));

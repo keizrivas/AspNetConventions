@@ -327,10 +327,10 @@ When [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions)
 Minimal API route parameters are transformed by default ([`TransformRouteParameters`](./configuration.md#minimalapirouteoptions)), and handler parameters keep their original names. ASP.NET Core generates a Minimal API handler's binding code from the original route template, so **AspNetConventions** also exposes every renamed route value under its original name when the endpoint runs:
 
 ```csharp
-builder.Services.AddAspNetConventions();
+builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("").WithAspNetConventions();
 
 // Route: GET /orders/{order-id}
 api.MapGet("/Orders/{orderId}", (int orderId) => Results.Ok(orderId)) // binds from {order-id}
@@ -353,7 +353,7 @@ ASP.NET Core validates `[FromRoute(Name = "...")]` against the original template
 The original-name values are added when the endpoint starts running, so endpoint handlers and endpoint filters see both names. Middleware that runs after routing but before the endpoint (authorization policies, rate limiting, custom middleware) sees only the transformed name, for example `RouteValues["order-id"]`.
 :::
 
-`builder.Services.AddAspNetConventions()` is required for OpenAPI and URL generation. If route parameters are transformed, API descriptions are in use (OpenAPI, Swagger, Scalar) and the call is missing, `UseAspNetConventions()` throws an `InvalidOperationException` at startup. Controllers-based apps don't need the call: `AddControllers().AddAspNetConventions()` registers the same services.
+OpenAPI documents (Swagger, Scalar) and URL generation use the transformed names through services registered by `builder.Services.AddMinimalApiConventions()`, which `WithAspNetConventions()` requires.
 
 To keep the original parameter names, set `options.Route.MinimalApi.TransformRouteParameters = false`, or keep only explicitly named parameters with [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions).
 

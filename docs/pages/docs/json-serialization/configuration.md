@@ -11,9 +11,11 @@ Complete reference for all JSON Serialization configuration options.
 
 Controls JSON serialization behaviour application-wide, covering both API response output and model serialization. The default underlying serializer is `System.Text.Json`.
 
+MVC and Minimal APIs have separate JSON options. Within Minimal APIs, one set of JSON options applies to every endpoint, so `Json` is configured in `AddMinimalApiConventions()` and can't be changed in `WithAspNetConventions()` groups. See [MVC vs Minimal APIs](../json-serialization.md#mvc-vs-minimal-apis).
+
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `IsEnabled` | `bool` | `true` | Enables or disables **AspNetConventions** JSON configuration. When `false`, the application's default serializer settings are used unchanged |
+| `IsEnabled` | `bool` | `true` | Enables or disables **AspNetConventions** JSON configuration. When `false`, the application's default serializer settings are used unchanged. |
 | `CaseStyle` | [`CasingStyle`](#casingstyle) | `CamelCase` | JSON property naming style applied globally |
 | `CaseConverter` | `ICaseConverter?` | `null` | Custom case converter for property names. Takes precedence over `CaseStyle` when set |
 | `ConfigureTypes` | `Action<`{.code-left}[`IJsonTypesConfigurationBuilder`{.code-left .code-right}](#ijsontypesconfigurationbuilder)`>?`{.code-right} | `null` | Delegate for registering per-type and global JSON serialization rules |

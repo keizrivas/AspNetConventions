@@ -69,7 +69,7 @@ POST /api/user-profile/create-account
 == tab "Minimal APIs"
 
 ```csharp
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("").WithAspNetConventions();
 
 api.MapGet("Inventory/GetOrder/{orderId}", (int orderId) =>
     Results.Ok(new { order = orderId }));
@@ -201,10 +201,10 @@ Use this as an opt-out for endpoints that need to live outside the global prefix
 :::
 
 ::: callout info <u>MVC Controllers Only</u>
-`RoutePrefix` applies to **MVC controllers only**. For Minimal APIs, pass a prefix directly to [`.UseAspNetConventions()`](./getting-started.md#useaspnetconventions) method, it returns a prefixed `RouteGroupBuilder` for all subsequent endpoint registrations.
+`RoutePrefix` applies to **MVC controllers only**. For Minimal APIs, use the prefix of the route group that [`.WithAspNetConventions()`](./getting-started.md#withaspnetconventions) is applied to.
 
 ```csharp
-var api = app.UseAspNetConventions("api/");
+var api = app.MapGroup("api").WithAspNetConventions();
 
 api.MapGet("/users/{id}", (int id) => Results.Ok());
 // → GET /api/users/{id}

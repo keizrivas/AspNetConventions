@@ -66,19 +66,17 @@ options.Route.MinimalApi.TransformRouteParameters = false;
 
 ### Startup Fails: AspNetConventions Services Are Not Registered {#services-not-registered}
 
-**Problem:** `UseAspNetConventions()` throws `InvalidOperationException: Minimal API route parameters are renamed ... but the AspNetConventions services are not registered.`
+**Problem:** `WithAspNetConventions()` throws `InvalidOperationException: WithAspNetConventions() requires the AspNetConventions Minimal API services.`
 
-**Cause:** Route parameters are transformed (the default) and API descriptions are in use (`AddEndpointsApiExplorer()`, `AddOpenApi()`, `AddSwaggerGen()`), but the library's services were not registered. Without them, OpenAPI documents would describe `{user-id}` as an undeclared placeholder and Swagger UI or Scalar would send `/user-account/{user-id}?userId=42`.
+**Cause:** `builder.Services.AddMinimalApiConventions()` was not called. It holds the Minimal API settings (JSON included) and registers the services that make OpenAPI documents and generated URLs use renamed route parameters. `AddControllers().AddAspNetConventions()` configures MVC only and doesn't replace it.
 
-**Solution:** Register the services before `builder.Build()`:
+**Solution:** Call it before `builder.Build()`:
 ```csharp
-builder.Services.AddAspNetConventions();
+builder.Services.AddMinimalApiConventions();
 
 var app = builder.Build();
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("").WithAspNetConventions();
 ```
-
-Or keep the original parameter names with `options.Route.MinimalApi.TransformRouteParameters = false`.
 
 ---
 
@@ -159,9 +157,9 @@ options.Route.Hooks.AfterRouteTransform = (newRoute, originalRoute, model) =>
 options.Response.IsEnabled = true; // default
 ```
 
-2. **Minimal API middleware not registered** — endpoints must be mapped on the group returned by `UseAspNetConventions()`:
+2. **Endpoint outside a convention group** — endpoints must be mapped on a group that `WithAspNetConventions()` is applied to:
 ```csharp
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("").WithAspNetConventions();
 api.MapGet("/api/test", () => Results.Ok("test")); // ✓
 app.MapGet("/api/test", () => Results.Ok("test")); // ✗ bypasses formatting
 ```
@@ -342,14 +340,13 @@ options.ExceptionHandling.Hooks.ShouldHandleAsync = async (exception, request) =
 };
 ```
 
-2. **Exception thrown before middleware** — exceptions in `ConfigureServices` or early pipeline stages won't be caught.
+2. **Exception thrown outside an endpoint** — exceptions at startup or in middleware (authentication, custom middleware) are not handled. For Minimal APIs, only exceptions thrown while an endpoint of a `WithAspNetConventions()` group runs (parameter binding, filters, the handler and its result) are handled. Use ASP.NET Core's `app.UseExceptionHandler()` for the rest of the pipeline.
 
-3. **Middleware order** — `UseAspNetConventions()` must be called before the endpoints that throw:
+3. **Minimal API endpoint outside a convention group** — endpoints mapped straight on `app`, or on a group without `WithAspNetConventions()`, are not handled:
 ```csharp
-app.UseAuthentication();
-app.UseAuthorization();
-var api = app.UseAspNetConventions(); // ← here
-api.MapGet("/api/orders", ...);
+var api = app.MapGroup("api").WithAspNetConventions();
+api.MapGet("/orders", ...);       // ✓ handled
+app.MapGet("/api/legacy", ...);   // ✗ not handled
 ```
 
 ---
@@ -457,7 +454,7 @@ cfg.Type<UserResponse>(type =>
 
 **Problem:** Properties are still camelCase even though a different `CaseStyle` is set.
 
-**Cause:** Each `AddAspNetConventions()` / `UseAspNetConventions()` call has its own independent options scope. If you configure `CaseStyle` in one call but your endpoints are registered under a different call, the setting won't apply there.
+**Cause:** MVC (`AddControllers().AddAspNetConventions()`) and Minimal APIs (`AddMinimalApiConventions()`) have independent options scopes. If you configure `CaseStyle` in one call but your endpoints are registered under a different call, the setting won't apply there.
 
 **Solution:** Check that the `CaseStyle` is set in the correct scope. For example, these two calls are independent — a `CasingStyle` set in one does not affect the other:
 
@@ -467,10 +464,22 @@ builder.Services.AddControllers()
     .AddAspNetConventions(o => o.Json.CaseStyle = CasingStyle.SnakeCase);
 
 // Minimal APIs — camelCase (separate scope, separate options)
-var api = app.UseAspNetConventions(o => o.Json.CaseStyle = CasingStyle.CamelCase);
+builder.Services.AddMinimalApiConventions(o => o.Json.CaseStyle = CasingStyle.CamelCase);
 ```
 
-Set `CaseStyle` in every scope where it needs to apply.
+Set `CaseStyle` in every scope where it needs to apply. For Minimal APIs, JSON is set only in `AddMinimalApiConventions()`, and applies to every Minimal API endpoint (see [Minimal API groups](./json-serialization.md#several-minimal-api-groups)).
+
+---
+
+### Request Body Binds Default Values {#request-body-binds-default-values}
+
+**Problem:** A Minimal API endpoint receives an object with empty strings, `0` and `false`, although the request body has values. Often the request came from Swagger UI or Scalar.
+
+**Cause:** The body uses a different casing than the Minimal API JSON options (for example `full_name` instead of `fullName`). Unknown properties are skipped without an error. When MVC and Minimal APIs use different casings, OpenAPI generators show one casing for both (see [OpenAPI, Swagger and Scalar](./json-serialization.md#openapi-casing)), so the example body can be in the wrong one.
+
+**Solution:**
+- **Send the Minimal API casing:** the casing `Json.CaseStyle` sets in `AddMinimalApiConventions()`.
+- **Make the OpenAPI document match:** use the same `Json.CaseStyle` for MVC and Minimal APIs.
 
 ---
 

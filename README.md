@@ -55,10 +55,12 @@ builder.Services
   .AddControllersWithViews()
   .AddAspNetConventions();
 
+// Apply conventions to Minimal APIs
+builder.Services.AddMinimalApiConventions();
+
 var app = builder.Build();
 
-// Apply conventions to Minimal APIs
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("").WithAspNetConventions();
 
 api.MapGet("/GetUser/{UserId}", (int UserId) => new { userId = UserId });
 
@@ -100,8 +102,7 @@ GET /api/users/public-profile/{id}
 
 **Your Code:**
 ```csharp
-
-var api = app.UseAspNetConventions();
+var api = app.MapGroup("Api").WithAspNetConventions();
 
 api.MapGet("/WeatherForecasts/City/{name}", (string name) => 
     Results.Ok(new { CityName = name, Temperature = 72 }));

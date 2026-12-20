@@ -26,49 +26,63 @@ IMvcBuilder AddAspNetConventions(
 |---|---|---|
 | configure | `Action<AspNetConventionsOptions>?` | An optional action to configure conventions via [AspNetConventionsOptions](./configuration-reference.md#aspnetconventionoptions) object. |
 
-#### Minimal API services {#addaspnetconventions-services}
-Applications that only use Minimal APIs register the library's services on the `IServiceCollection` instead, **before** `builder.Build()`. Minimal API conventions are configured per group by [`UseAspNetConventions()`](#useaspnetconventions), so this overload takes no options.
-
-```csharp
-IServiceCollection AddAspNetConventions(this IServiceCollection services)
-```
-
-```csharp
-builder.Services.AddAspNetConventions();
-
-var app = builder.Build();
-var api = app.UseAspNetConventions();
-```
-
-It makes API descriptions, and the OpenAPI documents built from them (Swashbuckle, `Microsoft.AspNetCore.OpenApi`, NSwag, and UIs such as Swagger UI or Scalar), report renamed route parameters under their new names, and lets URL generation (`LinkGenerator`, `Results.CreatedAtRoute`) accept the original parameter names. The `IMvcBuilder` overload already calls it, and calling it more than once is safe. If route parameters are renamed (the default) while API descriptions are in use and this call is missing, `UseAspNetConventions()` throws an `InvalidOperationException` at startup.
-
 ---
 
-### UseAspNetConventions {#useaspnetconventions}
-This method enables conventions for Minimal APIs. It returns a `RouteGroupBuilder` — map your endpoints on the returned group so that response formatting, route transformation, and exception handling are applied to them.
+### AddMinimalApiConventions {#addminimalapiconventions}
+This method enables conventions for Minimal APIs. Call it on the `IServiceCollection` **before** `builder.Build()`. It registers the services Minimal API groups rely on and holds the Minimal API settings.
 
 ```csharp
-RouteGroupBuilder UseAspNetConventions(
-    this WebApplication app,
-    string prefix = "",
+IServiceCollection AddMinimalApiConventions(
+    this IServiceCollection services,
     Action<AspNetConventionOptions>? configure = null)
 ```
 
 | Parameter | Type | Description |
 |---|---|---|
-| `app` | `WebApplication` | The current web application instance. |
-| `prefix` | `string` | An optional route prefix applied to all endpoints registered on the returned group. Defaults to `""` (root, no prefix). |
-| `configure` | `Action<AspNetConventionsOptions>?` | An optional action to configure conventions via [AspNetConventionsOptions](./configuration-reference.md#aspnetconventionoptions). |
+| `configure` | `Action<AspNetConventionsOptions>?` | An optional action to configure the Minimal API settings via [AspNetConventionsOptions](./configuration-reference.md#aspnetconventionoptions). |
+
+The options configured here have two roles:
+
+- **JSON (`options.Json`) is application-wide.** ASP.NET Core uses one set of JSON options for every Minimal API endpoint, so JSON is configured here and nowhere else. See [MVC vs Minimal APIs](./json-serialization.md#mvc-vs-minimal-apis).
+- **Everything else is a default.** Routes, responses and exception handling configured here are the starting point of every [`WithAspNetConventions()`](#withaspnetconventions) group, which can override them.
+
+It also makes API descriptions, and the OpenAPI documents built from them (Swashbuckle, `Microsoft.AspNetCore.OpenApi`, NSwag, and UIs such as Swagger UI or Scalar), report renamed route parameters under their new names, and lets URL generation (`LinkGenerator`, `Results.CreatedAtRoute`) accept the original parameter names. Calling it more than once is safe; every `configure` action is applied.
+
+MVC is configured separately by [`AddAspNetConventions()`](#addaspnetconventions) and keeps its own settings, JSON included.
+
+---
+
+### WithAspNetConventions {#withaspnetconventions}
+This method applies the conventions to the Minimal API endpoints of a route group. Create the group with `MapGroup` and map your endpoints on it, so that route transformation, response formatting and exception handling are applied to them.
+
+```csharp
+RouteGroupBuilder WithAspNetConventions(
+    this RouteGroupBuilder group,
+    Action<IMinimalApiGroupOptions>? configure = null)
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `group` | `RouteGroupBuilder` | The route group, for example `app.MapGroup("api")`. Use `app.MapGroup("")` for endpoints without a prefix. |
+| `configure` | `Action<IMinimalApiGroupOptions>?` | An optional action to override the [`AddMinimalApiConventions()`](#addminimalapiconventions) settings for this group. It receives a copy of them, with `Route`, `Response` and `ExceptionHandling`. |
 
 **Usage:**
 ```csharp
-var api = app.UseAspNetConventions();
+builder.Services.AddMinimalApiConventions();
+
+var app = builder.Build();
+
+var api = app.MapGroup("api").WithAspNetConventions();
 
 api.MapGet("/users", GetUsers);
 api.MapPost("/users", CreateUser);
 
 app.Run();
 ```
+
+Each group has its own routes, response envelope and exception handling, and nested groups work too (`app.MapGroup("api").MapGroup("v2").WithAspNetConventions()`). `IMinimalApiGroupOptions` has no `Json` property: JSON is application-wide for Minimal APIs and is configured only in `AddMinimalApiConventions()`. Calling `WithAspNetConventions()` without `AddMinimalApiConventions()` throws an `InvalidOperationException` at startup.
+
+Exceptions thrown while an endpoint of the group runs (parameter binding, filters, the handler and its result) are written as error responses built from the group's options. Exceptions from middleware and from endpoints outside convention groups are not handled.
 
 ## Zero Configuration {#zero-configuration}
 **AspNetConventions** is designed with a "sensible defaults" philosophy. You can automatically achieve consistent standardization across your entire project without writing a single line of configuration code.

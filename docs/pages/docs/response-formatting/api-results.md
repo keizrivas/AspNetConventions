@@ -109,7 +109,7 @@ public class ProductsController : ControllerBase
 
 ### Minimal APIs {#minimal-apis}
 
-The `ApiResults` helper class is fully compatible with Minimal APIs, offering a consistent and expressive way to return standardized responses. Map your endpoints on the group returned by [`.UseAspNetConventions()`](../getting-started.md#useaspnetconventions): an `ApiResult` returned from those endpoints is wrapped in the response envelope with its value and status code.
+The `ApiResults` helper class is fully compatible with Minimal APIs, offering a consistent and expressive way to return standardized responses. Map your endpoints on a group that [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions) is applied to: an `ApiResult` returned from those endpoints is wrapped in the response envelope with its value and status code.
 
 When a handler returns results of different types, declare its return type as `ApiResult` so C# can infer the delegate type:
 
@@ -117,7 +117,7 @@ When a handler returns results of different types, declare its return type as `A
 using AspNetConventions.Http;
 using AspNetConventions.Http.Models;
 
-var api = app.UseAspNetConventions("api");
+var api = app.MapGroup("api").WithAspNetConventions();
 
 // GET endpoint with not found handling
 api.MapGet("/products/{id}", ApiResult (int id, IProductService productService) =>
@@ -157,7 +157,7 @@ api.MapPut("/products/{id}", ApiResult (int id, UpdateProductRequest request, IP
 ```
 
 ::: callout info <u>Note:</u>
-`ApiResult` is not an `IResult`. It is wrapped by the endpoint filter that `UseAspNetConventions()` adds to its group, so endpoints mapped directly on `app` serialize the `ApiResult` object itself. Outside the group, call `.ToHttpResult()`.
+`ApiResult` is not an `IResult`. It is wrapped by the endpoint filter that `WithAspNetConventions()` adds to its group, so endpoints mapped directly on `app` serialize the `ApiResult` object itself. Outside the group, call `.ToHttpResult()`.
 :::
 
 #### Strongly-Typed Responses {#strongly-typed-responses}
