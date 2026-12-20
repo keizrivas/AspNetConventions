@@ -20,11 +20,17 @@ public class MinimalApiFindingsTests
         Action<RouteGroupBuilder> map,
         bool preserveExplicitBindingNames = false,
         Action<WebApplicationBuilder>? configureServices = null,
-        Action<AspNetConventions.Configuration.Options.AspNetConventionOptions>? configure = null)
+        Action<AspNetConventions.Configuration.Options.IMinimalApiGroupOptions>? configure = null)
     {
-        var app = await TestApp.StartAsync(configureServices, app =>
+        var app = await TestApp.StartAsync(
+            builder =>
+            {
+                builder.Services.AddMinimalApiConventions();
+                configureServices?.Invoke(builder);
+            },
+            app =>
         {
-            var api = app.UseAspNetConventions("api", options =>
+            var api = app.MapGroup("api").WithAspNetConventions(options =>
             {
                 options.Route.CaseStyle = CasingStyle.KebabCase;
                 options.Route.MinimalApi.TransformRouteParameters = true;
@@ -115,11 +121,11 @@ public class MinimalApiFindingsTests
     }
 
     [Theory]
-    [InlineData("/metrics/*")]
-    [InlineData("metrics/*")]
     [InlineData("api/metrics/*")]
     [InlineData("/api/metrics/*")]
-    public async Task ExcludeRoutePatterns_MatchesWithOrWithoutGroupPrefix(string pattern)
+    [InlineData("*/metrics/*")]
+    [InlineData("/api/metrics/RequestCount/")]
+    public async Task ExcludeRoutePatterns_MatchTheFullTemplate(string pattern)
     {
         var (app, client) = await StartAsync(
             api => api.MapGet("/metrics/RequestCount", () => Results.Ok(42)),
@@ -130,6 +136,17 @@ public class MinimalApiFindingsTests
 
         var response = await client.GetAsync(new Uri("/api/metrics/RequestCount", UriKind.Relative));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ExcludeRoutePatterns_WithoutTheGroupPrefix_DoNotMatch()
+    {
+        var (app, _) = await StartAsync(
+            api => api.MapGet("/metrics/RequestCount", () => Results.Ok(42)),
+            configure: options => options.Route.MinimalApi.ExcludeRoutePatterns.Add("/metrics/*"));
+        await using var _ = app;
+
+        Assert.Contains("api/metrics/request-count", GetRoutePatterns(app));
     }
 
     [Fact]

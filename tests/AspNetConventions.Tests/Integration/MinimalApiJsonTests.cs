@@ -2,22 +2,20 @@ using System.Net;
 using System.Text;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Enums;
-using AspNetConventions.Core.Enums.Json;
 using AspNetConventions.Http;
-using AspNetConventions.Serialization.Configuration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace AspNetConventions.Tests.Integration;
 
 /// <summary>
-/// Minimal API JSON options are application-wide: one set reads request bodies and writes
-/// responses (successful and error) for every Minimal API endpoint.
+/// AddMinimalApiConventions holds the application-wide Minimal API JSON options and the defaults
+/// every WithAspNetConventions group starts from. Groups override everything except JSON.
 /// </summary>
 public class MinimalApiJsonTests
 {
@@ -28,9 +26,20 @@ public class MinimalApiJsonTests
         public int AgeInYears { get; set; }
     }
 
-    private static async Task<WebApplication> StartAsync(Action<WebApplication> configureApp)
+    private const string SnakeBody = """{"full_name":"Ada","age_in_years":36}""";
+
+    private static Task<WebApplication> StartAsync(
+        Action<AspNetConventionOptions>? defaults,
+        Action<WebApplication> configureApp,
+        Action<WebApplicationBuilder>? configureServices = null)
     {
-        return await TestApp.StartAsync(configureServices: null, configureApp);
+        return TestApp.StartAsync(
+            builder =>
+            {
+                builder.Services.AddMinimalApiConventions(defaults);
+                configureServices?.Invoke(builder);
+            },
+            configureApp);
     }
 
     private static StringContent Json(string json)
@@ -38,23 +47,19 @@ public class MinimalApiJsonTests
         return new StringContent(json, Encoding.UTF8, "application/json");
     }
 
-    private static void MapEcho(RouteGroupBuilder group)
+    private static void MapEcho(IEndpointRouteBuilder endpoints)
     {
-        group.MapPost("/Echo", ([FromBody] EchoRequest request) => ApiResults.Ok(request));
+        endpoints.MapPost("/Echo", ([FromBody] EchoRequest request) => ApiResults.Ok(request));
     }
 
     [Fact]
-    public async Task RequestBody_UsesTheGroupCasing()
+    public async Task RequestBody_UsesTheApplicationWideCasing()
     {
-        await using var app = await StartAsync(app =>
-        {
-            var api = app.UseAspNetConventions("api", options => options.Json.CaseStyle = CasingStyle.SnakeCase);
-            MapEcho(api);
-        });
+        await using var app = await StartAsync(
+            defaults => defaults.Json.CaseStyle = CasingStyle.SnakeCase,
+            app => MapEcho(app.MapGroup("api").WithAspNetConventions()));
 
-        var response = await app.GetTestClient().PostAsync(
-            new Uri("/api/echo", UriKind.Relative),
-            Json("""{"full_name":"Ada","age_in_years":36}"""));
+        var response = await app.GetTestClient().PostAsync(new Uri("/api/echo", UriKind.Relative), Json(SnakeBody));
         var body = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -63,93 +68,160 @@ public class MinimalApiJsonTests
     }
 
     [Fact]
-    public async Task GroupsWithTheSameJsonSettings_Start()
+    public async Task Json_AppliesToEveryGroup_AndToEndpointsOutsideGroups()
     {
-        await using var app = await StartAsync(app =>
+        await using var app = await StartAsync(
+            defaults => defaults.Json.CaseStyle = CasingStyle.SnakeCase,
+            app =>
+            {
+                MapEcho(app.MapGroup("v1").WithAspNetConventions());
+                MapEcho(app.MapGroup("v2").WithAspNetConventions(options => options.Response.IncludeMetadata = false));
+                app.MapPost("/plain", ([FromBody] EchoRequest request) => request);
+            });
+
+        var client = app.GetTestClient();
+        foreach (var path in new[] { "/v1/echo", "/v2/echo", "/plain" })
         {
-            MapEcho(app.UseAspNetConventions("v1", options => options.Json.CaseStyle = CasingStyle.SnakeCase));
-            MapEcho(app.UseAspNetConventions("v2", options => options.Json.CaseStyle = CasingStyle.SnakeCase));
-        });
+            var body = await (await client.PostAsync(new Uri(path, UriKind.Relative), Json(SnakeBody)))
+                .Content.ReadAsStringAsync();
 
-        var response = await app.GetTestClient().PostAsync(
-            new Uri("/v2/echo", UriKind.Relative),
-            Json("""{"full_name":"Ada","age_in_years":36}"""));
-        var body = await response.Content.ReadAsStringAsync();
-
-        Assert.Contains("\"full_name\":\"Ada\"", body, StringComparison.Ordinal);
+            Assert.Contains("\"full_name\":\"Ada\"", body, StringComparison.Ordinal);
+        }
     }
 
-    [Fact]
-    public async Task GroupsWithDifferentJsonSettings_FailAtStartup()
+    [Theory]
+    [InlineData("case-style")]
+    [InlineData("disabled")]
+    [InlineData("type-rules")]
+    public async Task GroupThatCastsToChangeJson_FailsAtStartup(string change)
     {
         var exception = await Record.ExceptionAsync(async () =>
         {
-            await using var app = await StartAsync(app =>
-            {
-                MapEcho(app.UseAspNetConventions("v1", options => options.Json.CaseStyle = CasingStyle.SnakeCase));
-                MapEcho(app.UseAspNetConventions("v2", options => options.Json.CaseStyle = CasingStyle.CamelCase));
-            });
+            await using var app = await StartAsync(
+                defaults => defaults.Json.CaseStyle = CasingStyle.SnakeCase,
+                app => MapEcho(app.MapGroup("api").WithAspNetConventions(groupOptions =>
+                {
+                    // IMinimalApiGroupOptions has no Json; only a cast reaches it
+                    var options = (AspNetConventionOptions)groupOptions;
+                    switch (change)
+                    {
+                        case "case-style":
+                            options.Json.CaseStyle = CasingStyle.CamelCase;
+                            break;
+                        case "disabled":
+                            options.Json.IsEnabled = false;
+                            break;
+                        default:
+                            options.Json.ConfigureTypes = _ => { };
+                            break;
+                    }
+                })));
         });
 
         var invalidOperation = Assert.IsType<InvalidOperationException>(exception);
-        Assert.Contains("'v2'", invalidOperation.Message, StringComparison.Ordinal);
-        Assert.Contains("'v1'", invalidOperation.Message, StringComparison.Ordinal);
-        Assert.Contains("options.Json.IsEnabled = false", invalidOperation.Message, StringComparison.Ordinal);
+        Assert.Contains("AddMinimalApiConventions", invalidOperation.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task GroupWithJsonDisabled_UsesTheApplicationWideSettings()
+    public void GroupOptions_DoNotExposeJson()
     {
-        await using var app = await StartAsync(app =>
-        {
-            MapEcho(app.UseAspNetConventions("v1", options => options.Json.CaseStyle = CasingStyle.SnakeCase));
-            MapEcho(app.UseAspNetConventions("v2", options => options.Json.IsEnabled = false));
-        });
+        Assert.Null(typeof(IMinimalApiGroupOptions).GetProperty(nameof(AspNetConventionOptions.Json)));
+        Assert.True(typeof(IMinimalApiGroupOptions).IsAssignableFrom(typeof(AspNetConventionOptions)));
+    }
 
-        var response = await app.GetTestClient().PostAsync(
-            new Uri("/v2/echo", UriKind.Relative),
-            Json("""{"full_name":"Ada","age_in_years":36}"""));
-        var body = await response.Content.ReadAsStringAsync();
+    [Fact]
+    public async Task GroupThatCastsOnlyToReadJson_Starts()
+    {
+        await using var app = await StartAsync(
+            defaults => defaults.Json.CaseStyle = CasingStyle.SnakeCase,
+            app => MapEcho(app.MapGroup("api").WithAspNetConventions(options =>
+                Assert.Equal(CasingStyle.SnakeCase, ((AspNetConventionOptions)options).Json.CaseStyle))));
+
+        var response = await app.GetTestClient().PostAsync(new Uri("/api/echo", UriKind.Relative), Json(SnakeBody));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("\"full_name\":\"Ada\"", body, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task ErrorResponses_UseTheSameSettingsAsSuccessfulResponses()
+    public async Task Groups_InheritDefaults_AndOverrideThemIndependently()
     {
-        await using var app = await StartAsync(app =>
-        {
-            MapEcho(app.UseAspNetConventions("v1", options => options.Json.CaseStyle = CasingStyle.SnakeCase));
-
-            // This group's own (default camelCase) JSON options are not applied; its errors must
-            // still come out in the application-wide snake_case, like its successful responses.
-            var v2 = app.UseAspNetConventions("v2", options => options.Json.IsEnabled = false);
-            v2.MapGet("/Throw", IResult () => throw new BadImageFormatException("Nothing maps this."));
-            v2.MapGet("/Ok", () => ApiResults.Ok(new EchoRequest { FullName = "Ada" }));
-        });
+        await using var app = await StartAsync(
+            defaults =>
+            {
+                defaults.Route.CaseStyle = CasingStyle.SnakeCase;
+                defaults.Response.IncludeMetadata = true;
+            },
+            app =>
+            {
+                app.MapGroup("v1").WithAspNetConventions()
+                    .MapGet("/OrderItems", () => ApiResults.Ok(1));
+                app.MapGroup("v2").WithAspNetConventions(options => options.Response.IncludeMetadata = false)
+                    .MapGet("/OrderItems", () => ApiResults.Ok(2));
+            });
 
         var client = app.GetTestClient();
-        var success = await client.GetStringAsync(new Uri("/v2/ok", UriKind.Relative));
-        var error = await client.GetAsync(new Uri("/v2/throw", UriKind.Relative));
-        var errorBody = await error.Content.ReadAsStringAsync();
+        var v1 = await client.GetStringAsync(new Uri("/v1/order_items", UriKind.Relative));
+        var v2 = await client.GetStringAsync(new Uri("/v2/order_items", UriKind.Relative));
 
-        Assert.Contains("\"status_code\"", success, StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.InternalServerError, error.StatusCode);
-        Assert.Contains("\"status_code\"", errorBody, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"statusCode\"", errorBody, StringComparison.Ordinal);
+        Assert.Contains("\"metadata\"", v1, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"metadata\"", v2, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GroupErrors_UseTheGroupOptions_AndTheApplicationWideJson()
+    {
+        await using var app = await StartAsync(
+            defaults => defaults.Json.CaseStyle = CasingStyle.SnakeCase,
+            app =>
+            {
+                app.MapGroup("v1").WithAspNetConventions(options => options.Response.ErrorResponse.DefaultErrorType = "V1_ERROR")
+                    .MapGet("/Throw", IResult () => throw new BadImageFormatException("Nothing maps this."));
+                app.MapGroup("v2").WithAspNetConventions(options => options.Response.ErrorResponse.DefaultErrorType = "V2_ERROR")
+                    .MapGet("/Throw", IResult () => throw new BadImageFormatException("Nothing maps this."));
+            });
+
+        var client = app.GetTestClient();
+        var v1 = await client.GetAsync(new Uri("/v1/throw", UriKind.Relative));
+        var v2 = await client.GetAsync(new Uri("/v2/throw", UriKind.Relative));
+        var v1Body = await v1.Content.ReadAsStringAsync();
+        var v2Body = await v2.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.InternalServerError, v1.StatusCode);
+        Assert.Contains("V1_ERROR", v1Body, StringComparison.Ordinal);
+        Assert.Contains("V2_ERROR", v2Body, StringComparison.Ordinal);
+        Assert.Contains("\"status_code\"", v1Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"statusCode\"", v1Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GroupErrors_DiscardHeadersSetBeforeTheFailure()
+    {
+        await using var app = await StartAsync(
+            defaults: null,
+            app => app.MapGroup("api").WithAspNetConventions()
+                .MapGet("/Fail", IResult (HttpContext context) =>
+                {
+                    context.Response.Headers.Location = "/somewhere";
+                    throw new BadImageFormatException("Nothing maps this.");
+                }));
+
+        var response = await app.GetTestClient().GetAsync(new Uri("/api/fail", UriKind.Relative));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Null(response.Headers.Location);
     }
 
     [Fact]
     public async Task MvcJson_StaysSeparateFromMinimalApiJson()
     {
-        await using var app = await TestApp.StartAsync(
-            builder => builder.AddControllersWithConventions(options => options.Json.CaseStyle = CasingStyle.SnakeCase),
+        await using var app = await StartAsync(
+            defaults => defaults.Json.CaseStyle = CasingStyle.CamelCase,
             app =>
             {
                 app.MapControllers();
-                MapEcho(app.UseAspNetConventions("minimal", options => options.Json.CaseStyle = CasingStyle.CamelCase));
-            });
+                MapEcho(app.MapGroup("minimal").WithAspNetConventions());
+            },
+            builder => builder.AddControllersWithConventions(options => options.Json.CaseStyle = CasingStyle.SnakeCase));
 
         var response = await app.GetTestClient().PostAsync(
             new Uri("/minimal/echo", UriKind.Relative),
@@ -162,105 +234,15 @@ public class MinimalApiJsonTests
     }
 
     [Fact]
-    public void CompareSettings_SeparatesDelegateDifferencesFromSettingDifferences()
+    public async Task NestedGroups_ApplyTheirOwnConventions()
     {
-        Action<IJsonTypesConfigurationBuilder> shared = _ => { };
+        await using var app = await StartAsync(
+            defaults => defaults.Route.CaseStyle = CasingStyle.KebabCase,
+            app => app.MapGroup("Api").MapGroup("V2").WithAspNetConventions()
+                .MapGet("/OrderItems/{orderId}", (string orderId) => ApiResults.Ok(orderId)));
 
-        var first = new JsonSerializationOptions { ConfigureTypes = shared };
-        var sameDelegate = new JsonSerializationOptions { ConfigureTypes = shared };
-        var otherDelegate = new JsonSerializationOptions { ConfigureTypes = _ => { } };
-        var otherSetting = new JsonSerializationOptions { ConfigureTypes = shared, CaseStyle = CasingStyle.SnakeCase };
-        var both = new JsonSerializationOptions { ConfigureTypes = _ => { }, WriteIndented = true };
+        var response = await app.GetTestClient().GetAsync(new Uri("/api/v2/order-items/7", UriKind.Relative));
 
-        Assert.Equal(JsonSettingsComparison.Same, first.CompareSettings(sameDelegate));
-        Assert.Equal(JsonSettingsComparison.DelegatesDiffer, first.CompareSettings(otherDelegate));
-        Assert.Equal(JsonSettingsComparison.SettingsDiffer, first.CompareSettings(otherSetting));
-        Assert.Equal(JsonSettingsComparison.SettingsDiffer, first.CompareSettings(both));
-        Assert.Equal(JsonSettingsComparison.Same, new JsonSerializationOptions().CompareSettings(new JsonSerializationOptions()));
-    }
-
-    [Fact]
-    public async Task GroupsWithDifferentDelegatesOnly_LogWarning_AndKeepTheFirstGroupsJson()
-    {
-        var logs = new ListLoggerProvider();
-
-        await using var app = await TestApp.StartAsync(
-            builder => builder.Logging.AddProvider(logs),
-            app =>
-            {
-                MapEcho(app.UseAspNetConventions("v1", options =>
-                {
-                    options.Json.CaseStyle = CasingStyle.SnakeCase;
-                    options.Json.ConfigureTypes = cfg => cfg.Type<EchoRequest>(t => t.Property(x => x.FullName).Name("name"));
-                }));
-                MapEcho(app.UseAspNetConventions("v2", options =>
-                {
-                    options.Json.CaseStyle = CasingStyle.SnakeCase;
-                    options.Json.ConfigureTypes = cfg => cfg.Type<EchoRequest>(t => t.Property(x => x.FullName).Name("full"));
-                }));
-            });
-
-        var warning = Assert.Single(logs.Messages, message => message.Level == LogLevel.Warning);
-        Assert.Contains("'v2'", warning.Text, StringComparison.Ordinal);
-        Assert.Contains("'v1'", warning.Text, StringComparison.Ordinal);
-
-        // The first group's rules apply to both groups
-        var response = await app.GetTestClient().PostAsync(
-            new Uri("/v2/echo", UriKind.Relative),
-            Json("""{"name":"Ada","age_in_years":36}"""));
-        var body = await response.Content.ReadAsStringAsync();
-
-        Assert.Contains("\"name\":\"Ada\"", body, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task GroupsWithDifferentDelegatesAndSettings_FailAtStartup()
-    {
-        var exception = await Record.ExceptionAsync(async () =>
-        {
-            await using var app = await StartAsync(app =>
-            {
-                MapEcho(app.UseAspNetConventions("v1", options => options.Json.ConfigureTypes = _ => { }));
-                MapEcho(app.UseAspNetConventions("v2", options =>
-                {
-                    options.Json.ConfigureTypes = _ => { };
-                    options.Json.NumberHandling = NumberHandling.AllowReadingFromString;
-                }));
-            });
-        });
-
-        Assert.IsType<InvalidOperationException>(exception);
-    }
-
-    private sealed class ListLoggerProvider : ILoggerProvider
-    {
-        public List<(LogLevel Level, string Text)> Messages { get; } = [];
-
-        public ILogger CreateLogger(string categoryName) => new ListLogger(Messages);
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class ListLogger(List<(LogLevel Level, string Text)> messages) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state)
-                where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(
-                LogLevel logLevel,
-                EventId eventId,
-                TState state,
-                Exception? exception,
-                Func<TState, Exception?, string> formatter)
-            {
-                lock (messages)
-                {
-                    messages.Add((logLevel, formatter(state, exception)));
-                }
-            }
-        }
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

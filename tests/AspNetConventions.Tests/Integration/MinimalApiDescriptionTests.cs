@@ -31,12 +31,12 @@ public class MinimalApiDescriptionTests
                 builder.Services.AddEndpointsApiExplorer();
                 if (addConventionServices)
                 {
-                    builder.Services.AddAspNetConventions();
+                    builder.Services.AddMinimalApiConventions();
                 }
             },
             app =>
             {
-                var api = app.UseAspNetConventions("api", options =>
+                var api = app.MapGroup("api").WithAspNetConventions(options =>
                 {
                     options.Route.CaseStyle = CasingStyle.KebabCase;
                     options.Route.MinimalApi.TransformRouteParameters = true;
@@ -163,40 +163,28 @@ public class MinimalApiDescriptionTests
     }
 
     [Fact]
-    public async Task WithoutConventionServices_AndApiExplorer_StartupFails()
+    public async Task WithoutMinimalApiConventions_StartupFails()
     {
         var exception = await Record.ExceptionAsync(() => StartAsync(
             api => api.MapGet("/BrokenBinding/{orderId}", (string? orderId) => Results.Ok(orderId)),
             addConventionServices: false));
 
         var invalidOperation = Assert.IsType<InvalidOperationException>(exception);
-        Assert.Contains("builder.Services.AddAspNetConventions()", invalidOperation.Message, StringComparison.Ordinal);
+        Assert.Contains("builder.Services.AddMinimalApiConventions()", invalidOperation.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task WithoutConventionServices_AndWithoutApiExplorer_StartsAndBinds()
+    public async Task TransformDisabled_DescribesOriginalNames()
     {
         await using var app = await TestApp.StartAsync(
-            configureServices: null,
+            builder =>
+            {
+                builder.Services.AddEndpointsApiExplorer();
+                builder.Services.AddMinimalApiConventions();
+            },
             app =>
             {
-                var api = app.UseAspNetConventions("api", options => options.Route.CaseStyle = CasingStyle.KebabCase);
-                api.MapGet("/Orders/{orderId}", (string orderId) => Results.Ok(new { orderId }));
-            });
-
-        var body = await app.GetTestClient().GetStringAsync(new Uri("/api/orders/42", UriKind.Relative));
-
-        Assert.Contains("\"orderId\":\"42\"", body, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task WithoutConventionServices_AndTransformDisabled_Starts()
-    {
-        await using var app = await TestApp.StartAsync(
-            builder => builder.Services.AddEndpointsApiExplorer(),
-            app =>
-            {
-                var api = app.UseAspNetConventions("api", options =>
+                var api = app.MapGroup("api").WithAspNetConventions(options =>
                     options.Route.MinimalApi.TransformRouteParameters = false);
                 api.MapGet("/Orders/{orderId}", (string orderId) => Results.Ok(orderId));
             });
@@ -251,10 +239,14 @@ public class MinimalApiDescriptionTests
     public async Task ControllersMappedInsideConventionGroup_KeepMvcRoutes()
     {
         await using var app = await TestApp.StartAsync(
-            builder => builder.AddControllersWithConventions(options => options.Route.CaseStyle = CasingStyle.KebabCase),
+            builder =>
+            {
+                builder.AddControllersWithConventions(options => options.Route.CaseStyle = CasingStyle.KebabCase);
+                builder.Services.AddMinimalApiConventions();
+            },
             app =>
             {
-                var api = app.UseAspNetConventions("api", (AspNetConventionOptions options) =>
+                var api = app.MapGroup("api").WithAspNetConventions(options =>
                 {
                     options.Route.CaseStyle = CasingStyle.SnakeCase;
                     options.Route.MinimalApi.TransformRouteParameters = true;

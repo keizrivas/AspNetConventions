@@ -17,9 +17,15 @@ public class MinimalApiLinkGenerationTests
 {
     private static Task<WebApplication> StartAsync(Action<WebApplicationBuilder> configureServices)
     {
-        return TestApp.StartAsync(configureServices, app =>
+        return TestApp.StartAsync(
+            builder =>
+            {
+                builder.Services.AddMinimalApiConventions();
+                configureServices(builder);
+            },
+            app =>
         {
-            var api = app.UseAspNetConventions("api", options =>
+            var api = app.MapGroup("api").WithAspNetConventions(options =>
             {
                 options.Route.CaseStyle = CasingStyle.KebabCase;
                 options.Route.MinimalApi.TransformRouteParameters = true;
@@ -45,7 +51,7 @@ public class MinimalApiLinkGenerationTests
     [Fact]
     public async Task GetPathByName_MapsOriginalName_AndKeepsQueryValues()
     {
-        await using var app = await StartAsync(builder => builder.Services.AddAspNetConventions());
+        await using var app = await StartAsync(_ => { });
         var links = app.Services.GetRequiredService<LinkGenerator>();
 
         Assert.Equal("/api/orders/5", links.GetPathByName("GetOrder", new { orderId = 5 }));
@@ -55,7 +61,7 @@ public class MinimalApiLinkGenerationTests
     [Fact]
     public async Task GetPathByName_AcceptsTransformedName()
     {
-        await using var app = await StartAsync(builder => builder.Services.AddAspNetConventions());
+        await using var app = await StartAsync(_ => { });
         var links = app.Services.GetRequiredService<LinkGenerator>();
 
         Assert.Equal("/api/orders/5", links.GetPathByName("GetOrder", new RouteValueDictionary { ["order-id"] = 5 }));
@@ -64,7 +70,7 @@ public class MinimalApiLinkGenerationTests
     [Fact]
     public async Task CreatedAtRoute_LocationUsesRenamedParameter()
     {
-        await using var app = await StartAsync(builder => builder.Services.AddAspNetConventions());
+        await using var app = await StartAsync(_ => { });
 
         var response = await app.GetTestClient().PostAsync(new Uri("/api/orders", UriKind.Relative), content: null);
 
@@ -80,7 +86,7 @@ public class MinimalApiLinkGenerationTests
     [InlineData("/api/results/accepted", HttpStatusCode.Accepted, "/queue/3")]
     public async Task WrappedResults_KeepLocationHeader(string path, HttpStatusCode expectedStatus, string expectedLocation)
     {
-        await using var app = await StartAsync(builder => builder.Services.AddAspNetConventions());
+        await using var app = await StartAsync(_ => { });
 
         var response = await app.GetTestClient().PostAsync(new Uri(path, UriKind.Relative), content: null);
         var body = await response.Content.ReadAsStringAsync();
