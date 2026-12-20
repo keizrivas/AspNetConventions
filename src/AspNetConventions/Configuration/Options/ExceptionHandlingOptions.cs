@@ -34,8 +34,13 @@ namespace AspNetConventions.Configuration.Options
         public HashSet<HttpStatusCode> ExcludeStatusCodes { get; private set; } = [];
 
         /// <summary>
-        /// Gets or sets the Exception that shouldn't be handled.
+        /// Gets the exception types that shouldn't be handled.
         /// </summary>
+        /// <remarks>
+        /// Derived types are excluded too: adding <see cref="OperationCanceledException"/> also excludes
+        /// <see cref="System.Threading.Tasks.TaskCanceledException"/>. Excluded exceptions propagate to the rest of
+        /// the pipeline.
+        /// </remarks>
         public HashSet<Type> ExcludeException { get; private set; } = [];
 
         /// <summary>

@@ -136,13 +136,54 @@ namespace AspNetConventions.ExceptionHandling
         /// <param name="exception">The exception to evaluate.</param>
         /// <returns>true if the exception should be handled; otherwise, false.</returns>
         /// <remarks>
+        /// <para>
+        /// An exception is not handled when its type, or one of its base types, is listed in
+        /// <see cref="ExceptionHandlingOptions.ExcludeException"/>, or when it is an
+        /// <see cref="OperationCanceledException"/> caused by the client disconnecting: there is nobody left to
+        /// read the response, and ASP.NET Core treats the request as aborted.
+        /// </para>
+        /// <para>
         /// <see cref="ExceptionHandlingOptions.ExcludeStatusCodes"/> is checked after mapping, against the status
         /// code the mapper returns, in <see cref="BuildExceptionDescriptorAsync"/>.
+        /// </para>
         /// </remarks>
         internal bool ShouldHandleException(Exception exception)
         {
-            return _options.ExceptionHandling.IsEnabled &&
-                !_options.ExceptionHandling.ExcludeException.Contains(exception.GetType());
+            if (!_options.ExceptionHandling.IsEnabled)
+            {
+                return false;
+            }
+
+            if (exception is OperationCanceledException
+                && requestDescriptor.HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            return !IsExcludedException(exception.GetType());
+        }
+
+        /// <summary>
+        /// Determines whether the exception type, or one of its base types, is listed in
+        /// <see cref="ExceptionHandlingOptions.ExcludeException"/>.
+        /// </summary>
+        private bool IsExcludedException(Type exceptionType)
+        {
+            var excluded = _options.ExceptionHandling.ExcludeException;
+            if (excluded.Count == 0)
+            {
+                return false;
+            }
+
+            for (var type = exceptionType; type != null; type = type.BaseType)
+            {
+                if (excluded.Contains(type))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

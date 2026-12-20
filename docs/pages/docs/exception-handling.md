@@ -105,10 +105,14 @@ The following exceptions are handled automatically:
 | `InvalidOperationException` | **409** Conflict | `INVALID_OPERATION` |
 | `ObjectDisposedException` | **410** Gone | `OBJECT_DISPOSED` |
 | `NotImplementedException` | **501** Not Implemented | `NOT_IMPLEMENTED` |
-| `TimeoutException` | **408** Request Timeout | `TIMEOUT` |
-| `TaskCanceledException` | **408** Request Timeout | `REQUEST_CANCELLED` |
-| `OperationCanceledException` | **408** Request Timeout | `OPERATION_CANCELLED` |
+| `TimeoutException` | **504** Gateway Timeout | `TIMEOUT` |
+| `TaskCanceledException` | **503** Service Unavailable | `REQUEST_CANCELLED` |
+| `OperationCanceledException` | **503** Service Unavailable | `OPERATION_CANCELLED` |
 | Any other exception | **500** Internal Server Error | `UNEXPECTED_ERROR` |
+
+::: callout info <u>Note:</u> Cancellations and Timeouts
+If the client disconnects, the cancellation isn't handled: no one is left to read the response. Timeouts and cancellations don't use **408**, because 408 means the client was too slow to send its request.
+:::
 
 ### Default Behavior {#default-behavior}
 

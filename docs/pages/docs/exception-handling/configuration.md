@@ -16,7 +16,7 @@ Controls how unhandled exceptions are caught, mapped, and formatted across the a
 | `IsEnabled` | `bool` | `true` | Enables or disables global exception handling. When `false`, exceptions propagate normally |
 | `Mappers` | `IList<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered custom exception mappers. Evaluated in insertion order, before the built-in mappers |
 | `ExcludeStatusCodes` | `HashSet<HttpStatusCode>` | `[]` | When a mapper returns one of these status codes, the exception is re-thrown instead of formatted |
-| `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally. Matched by exact type |
+| `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally. Derived types are excluded too |
 | `Hooks` | [`ExceptionHandlingHooks`](#exceptionhandlinghooks) | `new()` | Hooks for intercepting the exception handling pipeline |
 
 ### ScanAssemblies {#scanassemblies}
@@ -65,11 +65,10 @@ When a mapper returns an excluded status code, the exception is re-thrown to be 
 
 ### Excluding Exception Types {#excluding-exception-types}
 
-Allow specific exception types to bypass the handler entirely and propagate up the pipeline:
+Allow specific exception types to bypass the handler entirely and propagate up the pipeline. Types derived from an excluded type are excluded too, so this also covers `TaskCanceledException`:
 
 ```csharp
 options.ExceptionHandling.ExcludeException.Add(typeof(OperationCanceledException));
-options.ExceptionHandling.ExcludeException.Add(typeof(TaskCanceledException));
 ```
 
 ---

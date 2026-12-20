@@ -54,6 +54,14 @@ namespace AspNetConventions.ExceptionHandling.Models
         /// <summary>
         /// Gets or sets the response value.
         /// </summary>
-        public new TValue? Value { get; set; }
+        /// <remarks>
+        /// A typed view of <see cref="ExceptionDescriptor.Value"/>: both properties share the same value, so a
+        /// descriptor read through the base type still sees it.
+        /// </remarks>
+        public new TValue? Value
+        {
+            get => base.Value is TValue value ? value : default;
+            set => base.Value = value;
+        }
     }
 }
