@@ -72,6 +72,9 @@ namespace AspNetConventions.ExceptionHandling.Handlers
                 return false;
             }
 
+            // Discard headers set before the failure (for example a Location header)
+            httpContext.Response.Clear();
+
             // Set response details
             httpContext.Response.StatusCode = (int)statusCode;
             httpContext.Response.ContentType = ContentTypes.JsonUtf8;

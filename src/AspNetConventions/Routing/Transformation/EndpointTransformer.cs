@@ -16,23 +16,17 @@ namespace AspNetConventions.Routing.Transformation
     /// Transforms Minimal API endpoints to apply naming conventions.
     /// </summary>
     /// <param name="options">The convention options to apply.</param>
-    /// <param name="groupPrefix">
-    /// The prefix of the route group the endpoints belong to. Exclusion patterns are matched both
-    /// against the full template and against the template relative to this prefix.
-    /// </param>
     /// <remarks>
     /// This transformer applies configured route naming conventions to Minimal API endpoints.
     /// The route pattern is rewritten after ASP.NET Core has already bound the handler parameters
     /// to the original parameter names, so renamed route values are also exposed under their
     /// original names at request time. This keeps handler parameter binding working.
     /// </remarks>
-    internal sealed class EndpointTransformer(AspNetConventionOptions options, string? groupPrefix = null)
+    internal sealed class EndpointTransformer(AspNetConventionOptions options)
     {
         private readonly AspNetConventionOptions _options = options ?? throw new ArgumentNullException(nameof(options));
 
         private readonly ICaseConverter _caseConverter = options.Route.GetCaseConverter();
-
-        private readonly string _groupPrefix = NormalizeRoutePattern(groupPrefix);
 
         /// <summary>
         /// Transforms a route endpoint's pattern according to configured conventions.
@@ -317,10 +311,9 @@ namespace AspNetConventions.Routing.Transformation
         /// Determines whether the template matches one of the configured exclusion patterns.
         /// </summary>
         /// <remarks>
-        /// Leading and trailing slashes are ignored. A pattern matches either the full template
-        /// (including the group prefix) or the template relative to the group prefix, so both
-        /// <c>"/metrics/*"</c> and <c>"api/metrics/*"</c> match <c>api/metrics/RequestCount</c>
-        /// in a group created with the <c>"api"</c> prefix.
+        /// Leading and trailing slashes are ignored. Patterns match the full template, including
+        /// the prefixes of every enclosing group: <c>"api/metrics/*"</c> matches
+        /// <c>api/metrics/RequestCount</c>, and <c>"*/metrics/*"</c> matches it under any prefix.
         /// </remarks>
         private bool IsExcludedRoute(string template)
         {
@@ -330,42 +323,18 @@ namespace AspNetConventions.Routing.Transformation
             }
 
             var fullTemplate = NormalizeRoutePattern(template);
-            var relativeTemplate = GetRelativeTemplate(fullTemplate);
 
             foreach (var pattern in _options.Route.MinimalApi.ExcludeRoutePatterns)
             {
                 var normalizedPattern = NormalizeRoutePattern(pattern);
 
-                if (MatchesRoutePattern(fullTemplate, normalizedPattern)
-                    || (relativeTemplate != null && MatchesRoutePattern(relativeTemplate, normalizedPattern)))
+                if (MatchesRoutePattern(fullTemplate, normalizedPattern))
                 {
                     return true;
                 }
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// Gets the template relative to the group prefix, or null when there is no prefix to remove.
-        /// </summary>
-        private string? GetRelativeTemplate(string fullTemplate)
-        {
-            if (_groupPrefix.Length == 0)
-            {
-                return null;
-            }
-
-            if (string.Equals(fullTemplate, _groupPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Empty;
-            }
-
-            return fullTemplate.Length > _groupPrefix.Length
-                && fullTemplate[_groupPrefix.Length] == '/'
-                && fullTemplate.StartsWith(_groupPrefix, StringComparison.OrdinalIgnoreCase)
-                    ? fullTemplate[(_groupPrefix.Length + 1)..]
-                    : null;
         }
 
         /// <summary>
