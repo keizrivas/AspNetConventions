@@ -199,7 +199,8 @@ MVC and Minimal APIs can use different settings, for example snake_case Controll
 builder.Services.AddControllers()
     .AddAspNetConventions(o => o.Json.CaseStyle = CasingStyle.SnakeCase);
 
-builder.Services.AddMinimalApiConventions(o => o.Json.CaseStyle = CasingStyle.CamelCase);
+builder.Services
+    .AddMinimalApiConventions(o => o.Json.CaseStyle = CasingStyle.CamelCase);
 
 var app = builder.Build();
 
@@ -221,9 +222,6 @@ var app = builder.Build();
 
 var v1 = app.MapGroup("v1").WithAspNetConventions();
 var v2 = app.MapGroup("v2").WithAspNetConventions(o => o.Response.IncludeMetadata = false);
-
-// Doesn't compile: JSON is application-wide
-// app.MapGroup("v3").WithAspNetConventions(o => o.Json.CaseStyle = CasingStyle.CamelCase);
 ```
 
 ### OpenAPI, Swagger and Scalar {#openapi-casing}

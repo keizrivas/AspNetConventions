@@ -15,19 +15,17 @@ builder.Services
 ```
 For **Minimal APIs**:
 ```csharp "Program.cs"
-// Before Build(): JSON (application-wide) and defaults for every group
 builder.Services.AddMinimalApiConventions(options =>
-    {
-        // Convention options for Minimal APIs here...
-    });
+{
+    // Convention options for Minimal APIs here...
+});
 
 var app = builder.Build();
 
-// Per group: overrides everything except JSON
 var api = app.MapGroup("api").WithAspNetConventions(options =>
-    {
-        // Overrides for this group here...
-    });
+{
+    // Overrides for this group here...
+});
 ```
 ## MVC vs Minimal APIs {#mvc-vs-minimal-apis}
 
