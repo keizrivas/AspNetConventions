@@ -217,7 +217,7 @@ namespace AspNetConventions.Routing.Conventions
 
             // Check for explicit binding name preservation
             if (bindingContext.BinderModelName != null &&
-                (Options.Route.Controllers.PreserveExplicitBindingNames || Options.Route.RazorPages.PreserveExplicitBindingNames))
+                ShouldPreserveExplicitNames(rootComplexType))
             {
                 if (_logger.IsEnabled(LogLevel.Debug))
                 {
@@ -254,6 +254,27 @@ namespace AspNetConventions.Routing.Conventions
         }
 
         /// <summary>
+        /// Determines whether explicit names are preserved, using the Razor Pages option for types bound by
+        /// Razor Pages and the controllers option for any other type.
+        /// </summary>
+        /// <param name="rootComplexType">The root complex type being bound.</param>
+        /// <returns>True if explicit names are preserved; otherwise, false.</returns>
+        private bool ShouldPreserveExplicitNames(Type rootComplexType)
+        {
+            return IsRazorPageType(rootComplexType) || IsRazorPagesParameter(rootComplexType)
+                ? Options.Route.RazorPages.PreserveExplicitBindingNames
+                : Options.Route.Controllers.PreserveExplicitBindingNames;
+        }
+
+        /// <summary>
+        /// Determines whether the type is a page model, or a page that declares its own handlers.
+        /// </summary>
+        private static bool IsRazorPageType(Type? type)
+        {
+            return typeof(PageModel).IsAssignableFrom(type) || typeof(PageBase).IsAssignableFrom(type);
+        }
+
+        /// <summary>
         /// Caches a complex type for tracking its properties
         /// </summary>
         /// <param name="bindingContext">The binding context containing the complex type to cache.</param>
@@ -278,8 +299,7 @@ namespace AspNetConventions.Routing.Conventions
 
             // Determine if this is a Razor Page model container
             var containerType = bindingContext.ContainerType;
-            var razorPageContainer = typeof(PageModel).IsAssignableFrom(containerType) ||
-                (containerType != null && typeof(PageModel) == containerType);
+            var razorPageContainer = IsRazorPageType(containerType);
 
             var info = new ComplexTypeInfo
             {

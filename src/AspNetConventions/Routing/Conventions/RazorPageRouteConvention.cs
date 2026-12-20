@@ -4,6 +4,7 @@ using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Models;
 using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.Options;
 
 namespace AspNetConventions.Routing.Conventions
@@ -12,8 +13,13 @@ namespace AspNetConventions.Routing.Conventions
     /// Applies naming conventions to Razor Page routes.
     /// </summary>
     /// <param name="options">The convention options to apply.</param>
-    internal sealed class RazorPageRouteConvention(IOptions<AspNetConventionOptions> options) : ConventionOptions(options), IPageRouteModelConvention
+    /// <param name="partManager">The application part manager, used to find the explicit binding names of each page.</param>
+    internal sealed class RazorPageRouteConvention(
+        IOptions<AspNetConventionOptions> options,
+        ApplicationPartManager? partManager = null) : ConventionOptions(options), IPageRouteModelConvention
     {
+        private readonly RazorPageExplicitNameResolver _explicitNames = new(partManager);
+
         public void Apply(PageRouteModel pageModel)
         {
             // Setup options
@@ -50,6 +56,11 @@ namespace AspNetConventions.Routing.Conventions
             }
 
             var caseConverter = Options.Route.GetCaseConverter();
+            var preservedNames = Options.Route.RazorPages.TransformParameterNames
+                && Options.Route.RazorPages.PreserveExplicitBindingNames
+                    ? _explicitNames.GetExplicitNames(pageModel.RelativePath)
+                    : null;
+
             foreach (var selector in pageModel.Selectors)
             {
                 // Check if action selector has a route template
@@ -77,7 +88,8 @@ namespace AspNetConventions.Routing.Conventions
                     newTemplate = RouteTransformer.TransformRouteParameters(
                         newTemplate,
                         modelContext,
-                        Options);
+                        Options,
+                        preservedNames: preservedNames);
                 }
 
                 selector.AttributeRouteModel.Template = newTemplate;

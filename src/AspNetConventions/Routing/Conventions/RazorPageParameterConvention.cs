@@ -86,6 +86,13 @@ namespace AspNetConventions.Routing.Conventions
                 return;
             }
 
+            // Skip if preserving explicit names
+            if (Options.Route.RazorPages.PreserveExplicitBindingNames
+                && !string.IsNullOrEmpty(bindingContext.BinderModelName))
+            {
+                return;
+            }
+
             // Skip if should not set binder model name
             if (bindingContext.MetadataKind == ModelMetadataKind.Parameter &&
                 !BindingDescriptor.ShouldSetBinderModelName(bindingContext, out var name))

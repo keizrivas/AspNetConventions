@@ -3,7 +3,9 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text.Encodings.Web;
 using AspNetConventions.Configuration.Options;
+using AspNetConventions.Core.Abstractions.Contracts;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.AspNetCore.Razor.TagHelpers;
@@ -31,7 +33,7 @@ namespace AspNetConventions.UI.TagHelpers
             string transformedName);
 
         // Cache to store transformed property names for performance optimization
-        internal readonly static ConcurrentDictionary<string, string> _propertyCache = new(StringComparer.OrdinalIgnoreCase);
+        private static readonly ConcurrentDictionary<PropertyNameKey, string> _propertyCache = new();
 
         // Store the convention options
         internal readonly IOptions<AspNetConventionOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -70,21 +72,25 @@ namespace AspNetConventions.UI.TagHelpers
                 return;
             }
 
-            string? propertyName;
+            var preserveExplicitNames = ShouldPreserveExplicitNames();
+
+            // The same expression can have a different explicit name in each model
+            var cacheKey = new PropertyNameKey(
+                ViewContext?.ViewData?.ModelMetadata?.ModelType,
+                ForModel.Metadata.ContainerType,
+                ForModel.Name,
+                preserveExplicitNames);
 
             // Check if the transformed property name is already cached
-            if (_propertyCache.TryGetValue(ForModel.Name, out var propertyCache))
+            if (!_propertyCache.TryGetValue(cacheKey, out var propertyName))
             {
-                propertyName = propertyCache;
-            }
-            else
-            {
-                // Get the original property name and transform it using the case converter
                 var caseConverter = _options.Value.Route.GetCaseConverter();
-                propertyName = caseConverter.Convert(GetPropertyName());
+                propertyName = preserveExplicitNames
+                    ? GetPropertyName(caseConverter)
+                    : caseConverter.Convert(GetPropertyName());
 
                 // Cache the transformed property name
-                _propertyCache[ForModel.Name] = propertyName;
+                _propertyCache[cacheKey] = propertyName;
             }
 
             // If an OnProcess callback is defined, invoke it to allow for custom 
@@ -159,18 +165,29 @@ namespace AspNetConventions.UI.TagHelpers
         /// This method ensures that the correct property name is used for transformation, especially in 
         /// cases where the model has nested properties or custom binder names.
         /// </summary>
-        /// <returns>The property name to be transformed.</returns>
-        private string GetPropertyName()
+        /// <param name="implicitNameConverter">
+        /// When set, converts only the parts without a binder model name, so the result needs no further transformation.
+        /// </param>
+        /// <returns>The property name.</returns>
+        private string GetPropertyName(ICaseConverter? implicitNameConverter = null)
         {
+            string ResolveName(string? binderModelName, string name)
+                => binderModelName ?? implicitNameConverter?.Convert(name) ?? name;
+
             // Split the model expression name to handle nested properties
             var parts = ForModel.Name.Split('.');
 
             // Get the property name from the metadata, considering any custom binder model names
-            var propertyName = ForModel.Metadata.BinderModelName ?? ForModel.Metadata.PropertyName;
-
-            if (parts.Length == 1 || string.IsNullOrEmpty(propertyName))
+            var metadata = ForModel.Metadata;
+            if (string.IsNullOrEmpty(metadata.BinderModelName ?? metadata.PropertyName))
             {
-                return propertyName ?? ForModel.Name;
+                return ResolveName(null, ForModel.Name);
+            }
+
+            var propertyName = ResolveName(metadata.BinderModelName, metadata.PropertyName ?? ForModel.Name);
+            if (parts.Length == 1)
+            {
+                return propertyName;
             }
 
             // Get container metadata
@@ -179,7 +196,7 @@ namespace AspNetConventions.UI.TagHelpers
             var containerMetadata = FindProperty(modelMetadata, containerName);
 
             // Get the container prefix
-            var prefix = containerMetadata?.BinderModelName ?? containerName;
+            var prefix = ResolveName(containerMetadata?.BinderModelName, containerName);
 
             // Handle nested properties
             if (parts.Length > 2)
@@ -194,7 +211,7 @@ namespace AspNetConventions.UI.TagHelpers
                 {
                     var nestedProperty = FindProperty(currentMetadata, parts[i]);
 
-                    var nestedName = nestedProperty?.BinderModelName ?? parts[i];
+                    var nestedName = ResolveName(nestedProperty?.BinderModelName, parts[i]);
 
                     nestedParts.Add(nestedName);
                     currentMetadata = nestedProperty;
@@ -206,6 +223,31 @@ namespace AspNetConventions.UI.TagHelpers
 
             return $"{prefix}.{propertyName}";
         }
+
+        /// <summary>
+        /// Determines whether explicit names are preserved for the page or controller rendering the view.
+        /// </summary>
+        private bool ShouldPreserveExplicitNames()
+        {
+            var route = _options.Value.Route;
+
+            return ViewContext?.ActionDescriptor is PageActionDescriptor
+                ? route.RazorPages.PreserveExplicitBindingNames
+                : route.Controllers.PreserveExplicitBindingNames;
+        }
+
+        /// <summary>
+        /// Identifies a transformed property name in the cache.
+        /// </summary>
+        /// <param name="ViewModelType">The model type of the view, which declares the prefix of nested names.</param>
+        /// <param name="ContainerType">The type that declares the property.</param>
+        /// <param name="Expression">The model expression, such as <c>Form.UserName</c>.</param>
+        /// <param name="PreserveExplicitNames">Whether explicit names are preserved.</param>
+        private readonly record struct PropertyNameKey(
+            Type? ViewModelType,
+            Type? ContainerType,
+            string Expression,
+            bool PreserveExplicitNames);
 
         private static ModelMetadata? FindProperty(ModelMetadata? metadata, string propertyName)
         {

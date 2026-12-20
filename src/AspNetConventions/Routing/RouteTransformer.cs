@@ -126,12 +126,14 @@ namespace AspNetConventions.Routing
         /// <param name="modelContext">Route model context to create parameter contexts for evaluation.</param>
         /// <param name="options">The AspNetConventions options containing transformation rules.</param>
         /// <param name="cache">Optional cache for parameter transformation decisions to improve performance.</param>
+        /// <param name="preservedNames">Parameter names to keep as written, if any.</param>
         /// <returns>A transformed route template with each parameter converted according to the configured case style.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="template"/> is null or whitespace.</exception>
         internal static string TransformRouteParameters(string template,
             RouteModelContext modelContext,
             AspNetConventionOptions options,
-            Dictionary<RouteParameterContext, bool>? cache = null)
+            Dictionary<RouteParameterContext, bool>? cache = null,
+            HashSet<string>? preservedNames = null)
         {
 
             ArgumentException.ThrowIfNullOrWhiteSpace(template, "The \"template\" param can't be null or white space");
@@ -141,6 +143,11 @@ namespace AspNetConventions.Routing
             {
                 // Create the route key
                 var paramName = RouteParameterPatterns.CleanParameterName(name);
+                if (preservedNames?.Contains(paramName) == true)
+                {
+                    return "{" + name + constraint + "}";
+                }
+
                 var parameterContext = new RouteParameterContext(modelContext, paramName);
 
                 // Determine if parameter should be transformed

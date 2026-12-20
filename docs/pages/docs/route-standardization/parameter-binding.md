@@ -274,6 +274,45 @@ Only the explicit names are preserved. The rest of the route (`GetUser` → `get
 
 For route parameters, the explicit name must match the placeholder in the route template (`{user_id}` above), as ASP.NET Core requires.
 
+#### Razor Pages {#preserve-explicit-binding-names-razor-pages}
+
+`options.Route.RazorPages.PreserveExplicitBindingNames` does the same for page model properties, handler parameters, and the matching parameters in the `@page` route:
+
+```csharp "Pages/Edit.cshtml.cs"
+public class EditModel : PageModel
+{
+    [BindProperty(SupportsGet = true, Name = "user_id")]
+    public int UserId { get; set; }        // explicit: binds from {user_id}
+
+    [BindProperty(Name = "source_device")]
+    public string? Source { get; set; }    // explicit: binds from form field "source_device"
+
+    [BindProperty]
+    public string? UserName { get; set; }  // no explicit name: binds from form field "user-name"
+}
+```
+
+```html "Pages/Edit.cshtml"
+@page "{user_id}"
+<!-- Route becomes: /edit/{user_id} -->
+@model EditModel
+
+<form method="post">
+    <input asp-for="Source" />    <!-- Generates name="source_device" -->
+    <input asp-for="UserName" />  <!-- Generates name="user-name" -->
+</form>
+```
+
+Route parameters are preserved only for pages compiled at build time, which is the default. With Razor runtime compilation and no build-time compilation, they are still transformed and won't match the preserved name.
+
+::: callout warning title:"Behavior changes in 1.1.0"
+- **Razor Pages option:** `RazorPages.PreserveExplicitBindingNames` now applies to page model properties, handler parameters and `@page` route parameters. Before, it only affected properties inside complex types, so URLs and form field names can change if you already enable it.
+- **Independent options:** `Controllers.PreserveExplicitBindingNames` and `RazorPages.PreserveExplicitBindingNames` no longer affect each other. Before, enabling either one preserved the property names of complex types in both. Enable both if you relied on that.
+- **Tag Helpers:** `asp-for` and `asp-validation-for` now output preserved names in Razor Pages and MVC views. Before, they always transformed the name, so the form field didn't match the preserved one.
+:::
+
+If a controller and a page bind the same complex type, set both options to the same value. The property names of a type are resolved once, so with different values the first use decides.
+
 #### Minimal APIs {#preserve-explicit-binding-names-minimal-apis}
 Enable [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions) to keep the original name of any route parameter bound with an explicit `[FromRoute(Name = "...")]` (including properties of `[AsParameters]` types):
 
