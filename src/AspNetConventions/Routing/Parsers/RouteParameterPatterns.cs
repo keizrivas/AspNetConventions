@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace AspNetConventions.Routing.Parsers
@@ -57,6 +58,22 @@ namespace AspNetConventions.Routing.Parsers
             return match.Success
                 ? match.Groups["name"].Value
                 : parameter;
+        }
+
+        /// <summary>
+        /// Gets the parameter names of a route template, without markers or constraints.
+        /// </summary>
+        /// <param name="template">Template with parameters</param>
+        /// <returns>The parameter names, compared ignoring case.</returns>
+        public static HashSet<string> GetParameterNames(string template)
+        {
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (var match = ExtractParameterNames().Match(template); match.Success; match = match.NextMatch())
+            {
+                names.Add(match.Groups["name"].Value);
+            }
+
+            return names;
         }
 
         /// <summary>

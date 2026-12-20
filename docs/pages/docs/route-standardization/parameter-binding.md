@@ -219,7 +219,7 @@ x-request-id: abc-123
 
 ## Custom Binding Names {#custom-binding-names}
 
-Some binding attributes allow you to explicitly define the parameter name via `IModelNameProvider`. When an explicit name is provided, **AspNetConventions** transforms it according to your configured casing style.
+Some binding attributes allow you to explicitly define the parameter name via `IModelNameProvider`. When an explicit name is provided, **AspNetConventions** transforms it according to your configured casing style. The exception is `[FromHeader(Name = "...")]`, which is always kept as written because header names are defined by the client.
 
 ```csharp "ProfileController.cs"
 // Route: /api/profile/theme-generator/{accent-color}
@@ -236,7 +236,7 @@ public ActionResult ThemeGenerator([FromRoute(Name = "AccentColor")] string colo
 
 By default, a name you set explicitly in a binding attribute is transformed like any other: `[FromRoute(Name = "user_id")]` binds from `{user-id}`. That is a problem when the name is part of a contract you can't change, such as a published API, a webhook payload, or an existing client that already sends `user_id`.
 
-Enable [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions) to keep those names exactly as written. It applies to any attribute that sets a `Name`, such as `[FromRoute]`, `[FromQuery]`, `[FromForm]`, `[FromHeader]` and `[ModelBinder]`:
+Enable [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions) to keep those names exactly as written. It applies to any attribute that sets a `Name`, such as `[FromRoute]`, `[FromQuery]`, `[FromForm]` and `[ModelBinder]`:
 
 ```csharp "Program.cs"
 
@@ -305,13 +305,9 @@ public class EditModel : PageModel
 
 Route parameters are preserved only for pages compiled at build time, which is the default. With Razor runtime compilation and no build-time compilation, they are still transformed and won't match the preserved name.
 
-::: callout warning title:"Behavior changes in 1.1.0"
-- **Razor Pages option:** `RazorPages.PreserveExplicitBindingNames` now applies to page model properties, handler parameters and `@page` route parameters. Before, it only affected properties inside complex types, so URLs and form field names can change if you already enable it.
-- **Independent options:** `Controllers.PreserveExplicitBindingNames` and `RazorPages.PreserveExplicitBindingNames` no longer affect each other. Before, enabling either one preserved the property names of complex types in both. Enable both if you relied on that.
-- **Tag Helpers:** `asp-for` and `asp-validation-for` now output preserved names in Razor Pages and MVC views. Before, they always transformed the name, so the form field didn't match the preserved one.
+::: callout info title:"A complex type has one set of names"
+The property names of a complex type, and of the types nested in it, are the same everywhere in the application. Use the same settings for every page and controller that binds the type: if one is excluded and another isn't, the names are transformed for both.
 :::
-
-If a controller and a page bind the same complex type, set both options to the same value. The property names of a type are resolved once, so with different values the first use decides.
 
 #### Minimal APIs {#preserve-explicit-binding-names-minimal-apis}
 Enable [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions) to keep the original name of any route parameter bound with an explicit `[FromRoute(Name = "...")]` (including properties of `[AsParameters]` types):

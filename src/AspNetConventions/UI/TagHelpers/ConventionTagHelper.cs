@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Text.Encodings.Web;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Contracts;
+using AspNetConventions.Routing.Conventions;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -67,7 +69,8 @@ namespace AspNetConventions.UI.TagHelpers
         {
             base.Process(context, output);
 
-            if (output == null)
+            // Names that model binding doesn't transform must be rendered as they are
+            if (output == null || !IsTransformed())
             {
                 return;
             }
@@ -76,6 +79,7 @@ namespace AspNetConventions.UI.TagHelpers
 
             // The same expression can have a different explicit name in each model
             var cacheKey = new PropertyNameKey(
+                _options.Value,
                 ViewContext?.ViewData?.ModelMetadata?.ModelType,
                 ForModel.Metadata.ContainerType,
                 ForModel.Name,
@@ -225,6 +229,34 @@ namespace AspNetConventions.UI.TagHelpers
         }
 
         /// <summary>
+        /// Determines whether the conventions apply to the page or controller rendering the view.
+        /// </summary>
+        private bool IsTransformed()
+        {
+            var route = _options.Value.Route;
+            if (!route.IsEnabled)
+            {
+                return false;
+            }
+
+            switch (ViewContext?.ActionDescriptor)
+            {
+                case PageActionDescriptor page:
+                    return route.RazorPages.IsEnabled
+                        && route.RazorPages.TransformPropertyNames
+                        && !route.RazorPages.IsExcluded(page.ViewEnginePath);
+
+                case ControllerActionDescriptor action:
+                    action.RouteValues.TryGetValue("area", out var area);
+                    return route.Controllers.IsEnabled
+                        && !route.Controllers.IsExcluded(action.ControllerName, area);
+
+                default:
+                    return true;
+            }
+        }
+
+        /// <summary>
         /// Determines whether explicit names are preserved for the page or controller rendering the view.
         /// </summary>
         private bool ShouldPreserveExplicitNames()
@@ -239,11 +271,13 @@ namespace AspNetConventions.UI.TagHelpers
         /// <summary>
         /// Identifies a transformed property name in the cache.
         /// </summary>
+        /// <param name="Options">The options of the application, since a process can host several.</param>
         /// <param name="ViewModelType">The model type of the view, which declares the prefix of nested names.</param>
         /// <param name="ContainerType">The type that declares the property.</param>
         /// <param name="Expression">The model expression, such as <c>Form.UserName</c>.</param>
         /// <param name="PreserveExplicitNames">Whether explicit names are preserved.</param>
         private readonly record struct PropertyNameKey(
+            AspNetConventionOptions Options,
             Type? ViewModelType,
             Type? ContainerType,
             string Expression,

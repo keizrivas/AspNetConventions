@@ -61,7 +61,7 @@ See [Custom Case Converter](../route-standardization.md#custom-case-converter) f
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables route transformations for MVC controllers |
 | `RoutePrefix` | `string?` | `null` | Global prefix prepended to every non-absolute controller route template (e.g. `"api"` or `"api/v{version:apiVersion}"`). See [Global Route Prefix](../route-standardization.md#global-route-prefix) |
-| `TransformParameterNames` | `bool` | `true` | Transforms route parameter names to the configured casing style |
+| `TransformParameterNames` | `bool` | `true` | Transforms route parameter names, and the names of bound controller properties, to the configured casing style |
 | `TransformRouteTokens` | `bool` | `true` | Transforms route segment tokens  (e.g. `"[area]"`, `"[action]"`, `"[controller]"`, etc.) to the configured casing style |
 | `PreserveExplicitBindingNames` | `bool` | `false` | When `true`, parameters with an explicit binding name are not transformed. Applies to controllers only. See [Preserving Explicit Names](./parameter-binding.md#preserve-explicit-binding-names-mvc) |
 | `RemoveActionPrefixes` | `HashSet<string>` | `[]` | Action name prefixes stripped before the route is generated (e.g. `"Get"`, `"Post"`) |
@@ -143,7 +143,7 @@ options.Route.MinimalApi.ExcludeTags.Add("internal");
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables route transformations for Razor Pages |
 | `TransformParameterNames` | `bool` | `true` | Transforms route parameter names to the configured casing style |
-| `TransformPropertyNames` | `bool` | `true` | Transforms page model property names used in binding to the configured casing style |
+| `TransformPropertyNames` | `bool` | `true` | Transforms page model property names used in binding to the configured casing style. A route parameter bound to a property is transformed only when `TransformParameterNames` is enabled too |
 | `PreserveExplicitBindingNames` | `bool` | `false` | When `true`, page model properties, handler parameters and route parameters with an explicit binding name are not transformed. Applies to Razor Pages only. See [Preserving Explicit Names](./parameter-binding.md#preserve-explicit-binding-names-razor-pages) |
 | `ExcludeFolders` | `HashSet<string>` | `[]` | Folder names excluded from route transformation |
 | `ExcludePages` | `HashSet<string>` | `[]` | Page names (without extension) excluded from route transformation |

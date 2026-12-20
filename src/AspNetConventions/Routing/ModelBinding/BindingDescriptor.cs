@@ -1,7 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
+using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
@@ -69,7 +71,10 @@ namespace AspNetConventions.Routing.ModelBinding
                 container,
                 modelBase.Attributes,
                 modelBase.BindingInfo?.BindingSource,
-                modelBase.BindingInfo?.BinderModelName
+                modelBase.BindingInfo?.BinderModelName,
+
+                // ASP.NET Core sets the binding info of every bound property, [BindProperties] included
+                isBoundProperty: modelBase.BindingInfo != null
             );
         }
 
@@ -83,6 +88,7 @@ namespace AspNetConventions.Routing.ModelBinding
         /// <param name="attributes">The attributes applied to the model or parameter.</param>
         /// <param name="source">The binding source, if specified.</param>
         /// <param name="existingBinderName">An existing binder model name, if specified.</param>
+        /// <param name="isBoundProperty">Whether ASP.NET Core already determined that the property is bound.</param>
         /// <returns>A <see cref="BindingContext"/> with the appropriate properties set based on conventions and attributes.</returns>
         private static BindingContext CreateContext(
             string name,
@@ -91,7 +97,8 @@ namespace AspNetConventions.Routing.ModelBinding
             Type? containerType,
             IEnumerable<object> attributes,
             BindingSource? source,
-            string? existingBinderName)
+            string? existingBinderName,
+            bool isBoundProperty = false)
         {
             var attrList = attributes as IReadOnlyList<object> ?? [.. attributes];
 
@@ -109,7 +116,7 @@ namespace AspNetConventions.Routing.ModelBinding
                     : GetExplicitModelName(attrList)
             };
 
-            context.IsBindable = DetermineBindability(context, attrList);
+            context.IsBindable = DetermineBindability(context, attrList, isBoundProperty);
 
             if (!context.IsBindable && context.MetadataKind == ModelMetadataKind.Parameter)
             {
@@ -161,6 +168,47 @@ namespace AspNetConventions.Routing.ModelBinding
             }
 
             return shouldSetModelName;
+        }
+
+        /// <summary>
+        /// Determines whether an explicit name must be kept: names preserved by configuration, and HTTP header names,
+        /// which are defined by the client.
+        /// </summary>
+        /// <param name="bindingContext">The binding context to evaluate.</param>
+        /// <param name="preserveExplicitNames">Whether the options preserve explicit names.</param>
+        /// <returns>True if the name must not be transformed; otherwise, false.</returns>
+        internal static bool HasFixedName(BindingContext bindingContext, bool preserveExplicitNames)
+        {
+            return !string.IsNullOrEmpty(bindingContext.BinderModelName)
+                && (preserveExplicitNames || bindingContext.BindingSource == BindingSource.Header);
+        }
+
+        /// <summary>
+        /// Sets the transformed name of a property or parameter as its binder model name.
+        /// </summary>
+        /// <param name="member">The property or parameter to name.</param>
+        /// <param name="bindingContext">The binding context of the member.</param>
+        /// <param name="caseConverter">The converter that transforms the name.</param>
+        internal static void SetTransformedName(
+            ParameterModelBase member,
+            BindingContext bindingContext,
+            ICaseConverter caseConverter)
+        {
+            member.BindingInfo ??= new BindingInfo();
+
+            var isCollection = bindingContext.ModelType != typeof(string)
+                && typeof(IEnumerable).IsAssignableFrom(bindingContext.ModelType);
+
+            // The prefix of a complex model or a collection is optional unless it was set explicitly
+            if ((bindingContext.IsComplexType || isCollection)
+                && string.IsNullOrEmpty(bindingContext.BinderModelName)
+                && bindingContext.BindingSource == null
+                && member.BindingInfo.BinderType == null)
+            {
+                member.BindingInfo.BinderType = typeof(PrefixFallbackModelBinder);
+            }
+
+            member.BindingInfo.BinderModelName = caseConverter.Convert(bindingContext.ModelName);
         }
 
         /// <summary>
@@ -216,8 +264,12 @@ namespace AspNetConventions.Routing.ModelBinding
         /// </summary>
         /// <param name="context">The binding context containing metadata about the model or parameter.</param>
         /// <param name="attributes">The attributes applied to the model or parameter.</param>
+        /// <param name="isBoundProperty">Whether ASP.NET Core already determined that the property is bound.</param>
         /// <returns>True if the model or parameter is bindable; otherwise, false.</returns>
-        private static bool DetermineBindability(BindingContext context, IReadOnlyList<object> attributes)
+        private static bool DetermineBindability(
+            BindingContext context,
+            IReadOnlyList<object> attributes,
+            bool isBoundProperty)
         {
             // Explicit exclusions
             foreach (var attr in attributes)
@@ -245,6 +297,7 @@ namespace AspNetConventions.Routing.ModelBinding
 
                 // Razor Pages property rules
                 ModelMetadataKind.Property =>
+                    isBoundProperty ||
                     context.BindingSource != null ||
                     attributes.Any(a => a is BindPropertyAttribute),
                 _ => false

@@ -7,6 +7,7 @@ using AspNetConventions.ExceptionHandling.Filters;
 using AspNetConventions.ExceptionHandling.Handlers;
 using AspNetConventions.Responses.Filters;
 using AspNetConventions.Routing.Conventions;
+using AspNetConventions.Routing.ModelBinding;
 using AspNetConventions.Routing.Providers;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
@@ -38,6 +39,7 @@ namespace AspNetConventions.Extensions
             builder.Services.AddScoped<ControllerExceptionFilter>();
 
             // Register convention
+            builder.Services.TryAddSingleton<ComplexTypeRegistry>();
             builder.Services.AddSingleton<RouteControllerConvention>();
             builder.Services.AddSingleton<IValueProviderFactory, QueryValueProviderFactory>();
             builder.Services.AddSingleton<IBindingMetadataProvider, ComplexTypeBindingMetadataProvider>();
@@ -149,13 +151,9 @@ namespace AspNetConventions.Extensions
             builder.Services.AddScoped<RazorPageExceptionFilter>();
 
             // Register conventions
+            builder.Services.TryAddSingleton<ComplexTypeRegistry>();
             builder.Services.AddSingleton<RazorPageRouteConvention>();
             builder.Services.AddSingleton<RazorPageParameterConvention>();
-
-            // Add application model provider to pre-cache complex type metadata for Razor Page handler parameters
-            builder.Services.TryAddEnumerable(
-                ServiceDescriptor.Singleton<IPageApplicationModelProvider, ComplexTypePageApplicationModelProvider>()
-            );
 
             // Add razor pages conventions
             builder.Services.AddSingleton<IConfigureOptions<Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions>>(serviceProvider =>
