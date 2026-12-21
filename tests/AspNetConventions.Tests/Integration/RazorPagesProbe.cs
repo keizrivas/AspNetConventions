@@ -124,3 +124,10 @@ public class ProbeExplicitModel : PageModel
     public IActionResult OnGet([FromQuery(Name = "sort_by")] string? sortBy, string? pageToken)
         => Content($"{UserId}|{GroupId}|{Source}|{PriceFilter?.Min}|{PriceFilter?.MaxPrice}|{sortBy}|{pageToken}");
 }
+
+public class ProbeThrowModel : PageModel
+{
+    public void OnGet() => throw new KeyNotFoundException("No probe for this key.");
+
+    public IActionResult OnGetData() => throw new KeyNotFoundException("No probe data for this key.");
+}

@@ -1,7 +1,9 @@
 using System;
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
+using AspNetConventions.Core.Abstractions.Models;
 using AspNetConventions.Extensions;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -9,53 +11,69 @@ using Microsoft.Extensions.Options;
 namespace AspNetConventions.ExceptionHandling.Filters
 {
     /// <summary>
-    /// Provides an ASP.NET Core razor pages filter that handles unhandled exceptions and generates standardized error
-    /// responses according to configured conventions.
+    /// Provides an ASP.NET Core Razor Pages filter that handles the unhandled exceptions of page handlers.
     /// </summary>
-    /// <param name="logger">The logger used to record exception details and diagnostic information.</param>
+    /// <remarks>
+    /// A request that accepts JSON, such as a <c>fetch</c> call to a page handler, gets the standardized JSON error
+    /// response. Any other request, such as a browser loading the page, keeps the ASP.NET Core error handling: the
+    /// developer exception page, or the error page set with <c>UseExceptionHandler</c>.
+    /// </remarks>
     /// <param name="options">The options that configure exception handling behavior and response formatting.</param>
+    /// <param name="logger">The logger used to record exception details and diagnostic information.</param>
     internal sealed class RazorPageExceptionFilter(
         IOptions<AspNetConventionOptions> options,
-        ILogger<RazorPageExceptionFilter> logger) : IAsyncPageFilter
+        ILogger<RazorPageExceptionFilter> logger) : ConventionOptions(options), IAsyncPageFilter
     {
         private readonly ILogger<RazorPageExceptionFilter> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        private readonly IOptions<AspNetConventionOptions> _options = options ?? throw new ArgumentNullException(nameof(options));
 
         public async Task OnPageHandlerExecutionAsync(
             PageHandlerExecutingContext context,
             PageHandlerExecutionDelegate next)
         {
-            if (!_options.Value.ExceptionHandling.IsEnabled)
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(next);
+
+            // The exception of the handler is returned in the context, not thrown
+            var executedContext = await next().ConfigureAwait(false);
+            var exception = executedContext.Exception;
+
+            if (exception == null || executedContext.ExceptionHandled)
             {
-                await next().ConfigureAwait(false);
                 return;
             }
 
-            try
-            {
-                await next().ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                // If accepting JSON, return JSON error response
-                if (context.HttpContext.AcceptsJson())
-                {
-                    //var helper = new ExceptionHandlingManager(_options.Value, context.HttpContext, _logger);
-                    //var (response, statusCode) = await helper.BuildExceptionResponseAsync(exception)
-                    //    .ConfigureAwait(false);
+            CreateOptionSnapshot();
+            var exceptionHandlingFactory = new ExceptionHandlingFactory(context.HttpContext, Options, _logger);
 
-                    //context.Result = new JsonResult(response)
-                    //{
-                    //    StatusCode = (int)statusCode
-                    //};
-                }
-                else
+            if (!context.HttpContext.AcceptsJson())
+            {
+                // Observe the exception and let the ASP.NET Core error handling render the error page
+                if (exceptionHandlingFactory.ShouldHandleException(exception))
                 {
-                    // Let Razor Pages error handling continue
-                    _logger.LogException("Unhandled exception in Razor Page handler", exception);
-                    throw;
+                    await Options.ExceptionHandling.Hooks.TryHandleAsync
+                        .InvokeAsync(exception)
+                        .ConfigureAwait(false);
                 }
+
+                return;
             }
+
+            var (response, statusCode) = await exceptionHandlingFactory
+                .BuildResponseFromExceptionAsync(exception, null)
+                .ConfigureAwait(false);
+
+            // Excluded or declined by a hook, let the exception propagate
+            if (response == null)
+            {
+                return;
+            }
+
+            executedContext.Result = new ObjectResult(response)
+            {
+                StatusCode = (int)statusCode
+            };
+
+            executedContext.ExceptionHandled = true;
         }
 
         public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context)

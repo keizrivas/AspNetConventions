@@ -220,7 +220,7 @@ Hooks provide fine-grained control over the exception handling pipeline. All hoo
 
 | Property | Delegate Signature | Description |
 |---|---|---|
-| `TryHandleAsync` | `(Exception) → Task` | Global exception observer. Runs for every exception across Minimal APIs, MVC Controllers, and Razor Pages — without affecting the normal handling pipeline |
+| `TryHandleAsync` | `(Exception) → Task` | Global exception observer. Runs for the exceptions AspNetConventions handles across Minimal APIs, MVC Controllers, and Razor Pages — without affecting the normal handling pipeline |
 | `ShouldHandleAsync` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`) → Task<bool>`{.code-right} | Return `false` to skip handling for a specific exception |
 | `BeforeMappingAsync` | `(`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`, `{.code-left .code-right}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`) → Task<`{.code-left .code-right}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | Called before mapping. Can replace the mapper |
 | `AfterMappingAsync` | `(`{.code-left}[`ExceptionDescriptor`{.code-left .code-right}](#exceptiondescriptor)`, `{.code-left .code-right}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`, `{.code-left .code-right}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`) → Task<`{.code-right .code-left}[`ExceptionDescriptor`{.code-left .code-right}](#exceptiondescriptor)`>`{.code-right} | Called after mapping. Can modify the descriptor |
@@ -292,7 +292,13 @@ options.ExceptionHandling.Hooks.AfterMappingAsync = async (descriptor, mapper, r
 
 ### TryHandleAsync {#tryhandleasync}
 
-A global exception observer that runs for every unhandled exception across Minimal APIs, MVC Controllers, and Razor Pages. It does **not** override the pipeline — mapper resolution, logging, and response building all continue normally.
+A global exception observer that runs for the unhandled exceptions of Minimal APIs, MVC Controllers, and Razor Pages. It does **not** override the pipeline — mapper resolution, logging, and response building all continue normally.
+
+It also runs when a browser loads a Razor Page and the exception goes to the [ASP.NET Core error page](../exception-handling.md#razor-pages). It does not run for:
+
+- Exceptions listed in `ExcludeException`
+- Cancellations caused by the client disconnecting
+- Exceptions thrown while rendering a view or page (the `.cshtml`). They go to the ASP.NET Core error handling, and only reach this hook if the app calls `app.UseExceptionHandler()` without a path, which AspNetConventions configures
 
 Use it as a central place for cross-cutting concerns like structured logging, alerting, or telemetry:
 

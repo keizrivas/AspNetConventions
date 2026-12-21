@@ -85,6 +85,19 @@ Response written to the client
 
 Because the pipeline is shared, a mapper or hook registered once covers all three hosting models transparently.
 
+### Razor Pages {#razor-pages}
+
+A Razor Page is usually loaded by a browser, which expects HTML. So the JSON error response is only returned when the request accepts JSON, for example a `fetch` call to a page handler with `Accept: application/json`:
+
+| Request | Exception thrown in a page handler |
+|---|---|
+| Accepts JSON | JSON error response, built by the pipeline above |
+| Any other request, such as a browser loading the page | Handled by ASP.NET Core: the developer exception page in Development, or the error page set with `app.UseExceptionHandler("/Error")` |
+
+When the browser gets the error page, the [`TryHandleAsync`](./exception-handling/configuration.md#tryhandleasync) hook still runs, so your logging and telemetry see the exception.
+
+Exceptions thrown while rendering the page, in the `.cshtml`, are not handled by AspNetConventions. They always go to the ASP.NET Core error handling, whatever the request accepts.
+
 ---
 
 ## Built-in Exception Mappers {#built-in-exception-mappers}
