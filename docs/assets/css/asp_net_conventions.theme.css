@@ -158,6 +158,12 @@ a[href="http://ASP.NET"] {
     color: var(--primary-color);
   }
 
+  &.link-white  {
+    svg {
+      color: var(--text-color) !important;
+    }
+  }
+
   &._blank{
     min-width: 250px;
     &::after {
@@ -359,4 +365,8 @@ code {
 
 .description-cell {
   min-width: 450px;
+}
+
+.less-mt {
+  margin-top: -1.5rem;
 }

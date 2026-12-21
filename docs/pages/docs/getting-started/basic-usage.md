@@ -83,25 +83,6 @@ In Minimal APIs, route segments are transformed, but parameters are kept stable 
 | `GET /WeatherForecast/{city}` | `GET /weather-forecast/{city}` |
 | `GET /GetUserById/{userId}` | `GET /get-user-by-id/{user-id}` |
 
-::: callout info title:"<u>Note:</u> Route Parameters in Minimal APIs"
-Route parameter names are transformed by default, and handler parameters keep binding by their original names. OpenAPI documents and generated URLs use the transformed names:
-
-```csharp "Program.cs"
-builder.Services.AddMinimalApiConventions();
-
-var app = builder.Build();
-var api = app.MapGroup("").WithAspNetConventions();
-
-// The route becomes: /user-account/{user-id}
-api.MapGet("/UserAccount/{userId}", (int userId) => {
-    // Binding still works: the value is also available under its original name
-    return Results.Ok(new { userId });
-});
-```
-
-If you bind with `[FromRoute(Name = "...")]`, use the **original** parameter name (`"userId"`), not the transformed one. To keep the original names in the route, set `options.Route.MinimalApi.TransformRouteParameters = false`.
-:::
-
 See [`MinimalApiRouteOptions`](../route-standardization/configuration.md#minimalapirouteoptions) for more information about Minimal APIs route customization.
 
 ---

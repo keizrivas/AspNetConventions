@@ -24,20 +24,31 @@ builder.Services
     });
 ```
 
-### Reaching native System.Text.Json settings {#native-stj-settings}
+### Newtonsoft.Json {#newtonsoft-json}
 
-When you need a `JsonSerializerOptions` setting that isn't surfaced on `options.Json` — a custom encoder, native `DefaultIgnoreCondition`, or any other low-level knob — call `ConfigureAdapter` with the default adapter and configure the options directly:
+If your application depends on Newtonsoft.Json (`Json.NET`), for example on `JObject` payloads, `Json.NET` `JsonConverter` implementations, `[JsonProperty]` attributes or a library that only understands `Json.NET`, use the separate [**AspNetConventions.Mvc.NewtonsoftJson**](../getting-started/quick-start.md#installation-newtonsoft-json) package. It reads the same `options.Json` settings as the default adapter, so casing, property order, ignore conditions, converters and hooks behave the same.
 
-```csharp
-options.Json.ConfigureAdapter<SystemTextJsonAdapter, JsonSerializerOptions>(serializerOptions =>
-{
-    serializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
-    serializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
-    serializerOptions.Converters.Add(new MoneyJsonConverter());
-});
+Chain `AddNewtonsoftJsonConventions()` after `AddAspNetConventions()`:
+
+```csharp "Program.cs"
+builder.Services
+    .AddControllers()
+    .AddAspNetConventions(options =>
+    {
+        options.Json.CaseStyle = CasingStyle.SnakeCase;
+    })
+    .AddNewtonsoftJsonConventions(settings =>
+    {
+        // Optional: native JsonSerializerSettings, applied after the conventions
+        settings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+    });
 ```
 
-The configure delegate runs **after** **AspNetConventions** has applied its own rules, so any settings you change here win.
+Native `Json.NET` settings can also be set with `ConfigureAdapter`. See [Reaching native Json settings](#native-json-settings) for both ways.
+
+::: callout info title:"MVC Only:"
+The adapter registers on `IMvcBuilder`, so it covers MVC controllers, Razor Pages and the global exception handler. Minimal APIs keep using System.Text.Json, because `Results.Json` and `WriteAsJsonAsync` only accept `System.Text.Json` options. They still follow the conventions you configured.
+:::
 
 ### Writing a custom adapter {#custom-adapter}
 
@@ -63,7 +74,75 @@ public class MyJsonAdapter(JsonSerializationOptions options, Action<MySettings>?
 }
 ```
 
-The [Newtonsoft.Json adapter](https://github.com/keizrivas/AspNetConventions.Mvc.NewtonsoftJson) is built this way.
+### Reaching native Json settings {#native-json-settings}
+
+When you need a serializer setting that isn't surfaced on `options.Json` (a custom encoder, a date format, reference loop handling or any other low-level setting), pass a configure delegate to the active adapter and set the native options directly.
+
+The configure delegate runs **after** **AspNetConventions** has applied its own rules, so any settings you change here win:
+
+::: tabs
+
+== tab "System.Text.Json"
+```csharp "Program.cs"
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using AspNetConventions;
+using AspNetConventions.Serialization.Adapters;
+
+builder.Services
+    .AddControllers()
+    .AddAspNetConventions(options =>
+    {
+        options.Json.ConfigureAdapter<SystemTextJsonAdapter, JsonSerializerOptions>(serializerOptions =>
+        {
+            serializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
+            serializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+            serializerOptions.Converters.Add(new MoneyJsonConverter());
+        });
+    });
+```
+
+== tab "Newtonsoft.Json (External package)"
+```csharp "Program.cs"
+using AspNetConventions;
+using AspNetConventions.Core.Enums;
+using AspNetConventions.Mvc.NewtonsoftJson;
+using AspNetConventions.Mvc.NewtonsoftJson.Serialization.Adapters;
+using Newtonsoft.Json;
+
+builder.Services
+    .AddControllers()
+    .AddAspNetConventions(options =>
+    {
+        options.Json.CaseStyle = CasingStyle.SnakeCase;
+
+        options.Json.ConfigureAdapter<NewtonsoftJsonAdapter, JsonSerializerSettings>(settings =>
+        {
+            settings.DateFormatString = "yyyy-MM-dd";
+            settings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+            settings.Converters.Add(new MoneyNewtonsoftConverter());
+        });
+    })
+    .AddNewtonsoftJsonConventions();
+
+// OR ----------
+
+builder.Services
+    .AddControllers()
+    .AddAspNetConventions()
+    .AddNewtonsoftJsonConventions(settings =>
+    {
+        settings.DateFormatString = "yyyy-MM-dd";
+        settings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+        settings.Converters.Add(new MoneyNewtonsoftConverter());
+    });
+```
+Both ways give the same result. The settings apply to MVC controllers, Razor Pages and the global exception handler.
+
+If you use both, the `ConfigureAdapter` delegate runs first and the `AddNewtonsoftJsonConventions` delegate runs after it, so the latter wins when both set the same option.
+:::
+
 
 ---
 

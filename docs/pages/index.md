@@ -237,7 +237,7 @@ All four are on by default, and each one switches off on its own through
 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Route Standardization
 </p>
 <p class="mt-2 max-w-lg text-sm/6 text-slate-600 dark:text-slate-400 max-lg:text-center">
-Turn complex, inconsistent URLs into clean, SEO-friendly paths automatically.
+Turn complex, inconsistent URLs into clean, friendly paths automatically.
 </p>
 </a>
 <div class="flex flex-col gap-4 px-2 pt-2 sm:px-6 pb-8 mt-4 h-full">

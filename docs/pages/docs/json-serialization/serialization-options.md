@@ -2,10 +2,6 @@
 
 **AspNetConventions** provides a single options surface through which you can access the JSON output settings you already know. All settings are applied to the active adapter at startup.
 
-::: callout info title:"Newtonsoft.Json support"
-The current built-in adapter targets `System.Text.Json` (included with .NET, no extra dependency). Support for **Newtonsoft.Json** is planned for a future release.
-:::
-
 ---
 
 ## Casing Style {#casing-style}
