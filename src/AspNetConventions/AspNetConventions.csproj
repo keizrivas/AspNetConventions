@@ -87,12 +87,4 @@
     <InternalsVisibleTo Include="AspNetConventions.Tests" />
   </ItemGroup>
 
-  <!-- adapter packages -->
-  <ItemGroup>
-    <InternalsVisibleTo Include="AspNetConventions.Mvc.NewtonsoftJson" />
-    <InternalsVisibleTo Include="AspNetConventions.Mvc.NewtonsoftJson.Tests" />
-    <InternalsVisibleTo Include="AspNetConventions.NewtonsoftJson" />
-    <InternalsVisibleTo Include="AspNetConventions.NewtonsoftJson.Tests" />
-  </ItemGroup>
-
 </Project>

@@ -19,7 +19,7 @@ namespace AspNetConventions.Serialization.Resolvers
     /// Type-level ignore rules: when a type is serialized, the specified
     /// condition is applied to all of its properties.
     /// </param>
-    internal sealed record JsonTypeRulesSnapshot(
+    public sealed record JsonTypeRulesSnapshot(
         IReadOnlyDictionary<Type, IReadOnlyDictionary<string, JsonPropertyTypeRule>> PropertyRules,
         IReadOnlyDictionary<string, IgnoreCondition> GlobalPropertyIgnoreRules,
         IReadOnlyDictionary<Type, IgnoreCondition> TypeIgnoreRules

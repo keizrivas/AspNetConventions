@@ -7,6 +7,7 @@ using AspNetConventions.Core.Enums.Json;
 using AspNetConventions.Core.Hooks;
 using AspNetConventions.Serialization.Adapters;
 using AspNetConventions.Serialization.Configuration;
+using AspNetConventions.Serialization.Resolvers;
 
 namespace AspNetConventions.Configuration.Options
 {
@@ -117,6 +118,32 @@ namespace AspNetConventions.Configuration.Options
         /// Returns the assemblies registered via <see cref="ScanAssemblies"/>.
         /// </summary>
         internal IReadOnlyList<Assembly> AssembliesToScan => _scanAssemblies;
+
+        /// <summary>
+        /// Builds the JSON rules that a serializer adapter applies to the types it serializes.
+        /// </summary>
+        /// <returns>
+        /// The rules of the AspNetConventions response types, then the rules of <see cref="ConfigureTypes"/>, then the
+        /// rules found by <see cref="ScanAssemblies"/>. A later rule for the same property overrides an earlier one.
+        /// </returns>
+        /// <remarks>
+        /// Use it in a custom <see cref="IJsonSerializerAdapter"/> to produce the same property names, order and ignore
+        /// conditions as the built-in System.Text.Json adapter. Each call builds a new snapshot.
+        /// </remarks>
+        public JsonTypeRulesSnapshot BuildTypeRules()
+        {
+            var builder = new JsonTypesConfigurationBuilder();
+
+            DefaultJsonTypeRules.Apply(builder);
+            ConfigureTypes?.Invoke(builder);
+
+            foreach (var assembly in _scanAssemblies)
+            {
+                builder.ScanAssembly(assembly);
+            }
+
+            return builder.CreateSnapshot();
+        }
 
         /// <summary>
         /// Configures a custom JSON serializer adapter with optional configuration options.

@@ -10,9 +10,6 @@ using AspNetConventions.Core.Abstractions.Models;
 using AspNetConventions.Core.Converters;
 using AspNetConventions.Core.Enums;
 using AspNetConventions.Core.Enums.Json;
-using AspNetConventions.Http.Models;
-using AspNetConventions.Responses.Models;
-using AspNetConventions.Serialization.Configuration;
 using AspNetConventions.Serialization.Converters;
 using AspNetConventions.Serialization.Policies;
 using AspNetConventions.Serialization.Resolvers;
@@ -66,47 +63,6 @@ namespace AspNetConventions.Serialization.Adapters
                 return _jsonSerializerOptions;
             }
 
-            // Framework defaults + user-defined rules in one unified builder.
-            var typeBuilder = new JsonTypesConfigurationBuilder();
-
-            // Internal framework defaults
-            typeBuilder
-                .Type<ApiResponse>(t =>
-                {
-                    t.Property(x => x.Status).Order(1);
-                    t.Property(x => x.StatusCode).Order(2);
-                    t.Property(x => x.Message).Order(4);
-                    t.Property(x => x.Metadata)
-                        .Order(6)
-                        .Ignore(IgnoreCondition.WhenWritingNull);
-                })
-                .Type<DefaultApiResponse>(t =>
-                {
-                    t.Property(x => x.Data).Order(5);
-                    t.Property(x => x.Pagination)
-                        .Order(7)
-                        .Ignore(IgnoreCondition.WhenWritingNull);
-                })
-                .Type<DefaultApiErrorResponse>(t =>
-                {
-                    t.Property(x => x.Type).Order(3);
-                    t.Property(x => x.Errors).Order(5);
-                })
-                .Type<PaginationMetadata>(t =>
-                {
-                    t.Property(x => x.Links).Ignore(IgnoreCondition.WhenWritingNull);
-                    t.Property(x => x.HasNextPage).Ignore(IgnoreCondition.WhenWritingNull);
-                    t.Property(x => x.HasPreviousPage).Ignore(IgnoreCondition.WhenWritingNull);
-                });
-
-            // User-defined rules (applied after defaults so they can override)
-            _options.ConfigureTypes?.Invoke(typeBuilder);
-
-            foreach (var assembly in _options.AssembliesToScan)
-            {
-                typeBuilder.ScanAssembly(assembly);
-            }
-
             var namingPolicy = GetNamingPolicy();
             var options = new JsonSerializerOptions
             {
@@ -118,7 +74,7 @@ namespace AspNetConventions.Serialization.Adapters
                 WriteIndented = _options.WriteIndented,
                 NumberHandling = MapNumberHandling(),
                 MaxDepth = Math.Max(_options.MaxDepth, 0),
-                TypeInfoResolver = new JsonTypeInfoResolver(typeBuilder.CreateSnapshot(), _options.Hooks)
+                TypeInfoResolver = new JsonTypeInfoResolver(_options.BuildTypeRules(), _options.Hooks)
             };
 
             // Add metadata converter to ensure Metadata keys always follow PropertyNamingPolicy,
