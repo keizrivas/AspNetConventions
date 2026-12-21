@@ -39,9 +39,12 @@ namespace AspNetConventions.ExceptionHandling.Mappers
 
             // Infrastructure & runtime
             [typeof(NotImplementedException)] = (HttpStatusCode.NotImplemented, "NOT_IMPLEMENTED"),
-            [typeof(TimeoutException)] = (HttpStatusCode.RequestTimeout, "TIMEOUT"),
-            [typeof(TaskCanceledException)] = (HttpStatusCode.RequestTimeout, "REQUEST_CANCELLED"),
-            [typeof(OperationCanceledException)] = (HttpStatusCode.RequestTimeout, "OPERATION_CANCELLED"),
+            // A server-side operation timed out or was cancelled. 408 (Request Timeout) is reserved for a client
+            // that is too slow to send its request, and browsers resend requests that receive it.
+            // Cancellations caused by the client disconnecting are not handled (see ExceptionHandlingFactory).
+            [typeof(TimeoutException)] = (HttpStatusCode.GatewayTimeout, "TIMEOUT"),
+            [typeof(TaskCanceledException)] = (HttpStatusCode.ServiceUnavailable, "REQUEST_CANCELLED"),
+            [typeof(OperationCanceledException)] = (HttpStatusCode.ServiceUnavailable, "OPERATION_CANCELLED"),
         };
 
         public bool CanMapException(Exception exception, RequestDescriptor requestDescriptor)

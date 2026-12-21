@@ -1,9 +1,6 @@
-using System;
-using System.Collections.Generic;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Models;
 using AspNetConventions.Routing.ModelBinding;
-using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
@@ -12,108 +9,73 @@ using Microsoft.Extensions.Options;
 namespace AspNetConventions.Routing.Conventions
 {
     /// <summary>
-    /// Applies naming conventions to Razor Page handler parameters.
+    /// Applies naming conventions to the bound properties and handler parameters of Razor Pages.
     /// </summary>
     /// <param name="options">The convention options to apply.</param>
-    internal sealed class RazorPageParameterConvention(IOptions<AspNetConventionOptions> options) : ConventionOptions(options), IPageApplicationModelConvention
+    /// <param name="routeConvention">The convention that named the route parameters of each page.</param>
+    /// <param name="complexTypes">The registry that receives the complex types bound by each page.</param>
+    internal sealed class RazorPageParameterConvention(
+        IOptions<AspNetConventionOptions> options,
+        RazorPageRouteConvention routeConvention,
+        ComplexTypeRegistry complexTypes) : ConventionOptions(options), IPageApplicationModelConvention
     {
         public void Apply(PageApplicationModel model)
         {
             // Setup options
             CreateOptionSnapshot();
 
-            if (!Options.Route.IsEnabled || !Options.Route.RazorPages.IsEnabled)
+            var razorPages = Options.Route.RazorPages;
+            if (!Options.Route.IsEnabled || !razorPages.IsEnabled || razorPages.IsExcluded(model.ViewEnginePath))
             {
                 return;
             }
 
-            // Skip excluded pages
-            if (Options.Route.RazorPages.ExcludePages.Count > 0)
-            {
-                var pageName = System.IO.Path.GetFileNameWithoutExtension(model.ViewEnginePath);
-                if (ContainsOrdinalIgnoreCase(Options.Route.RazorPages.ExcludePages, pageName))
-                {
-                    return;
-                }
-            }
-
-            // Skip pages inside excluded folders
-            if (Options.Route.RazorPages.ExcludeFolders.Count > 0)
-            {
-                var segments = model.ViewEnginePath.Split('/');
-                for (var i = 0; i < segments.Length - 1; i++)
-                {
-                    if (ContainsOrdinalIgnoreCase(Options.Route.RazorPages.ExcludeFolders, segments[i]))
-                    {
-                        return;
-                    }
-                }
-            }
-
-            // Handle page model properties ([BindProperty] class-level properties)
-            if (Options.Route.RazorPages.TransformPropertyNames)
+            // Page model properties ([BindProperty], [BindProperties] and [From*])
+            if (razorPages.TransformPropertyNames)
             {
                 foreach (var property in model.HandlerProperties)
                 {
-                    var bindingContext = BindingDescriptor.GetBindingContext(property);
-                    TransformBinderModelName(property, bindingContext);
+                    ApplyToMember(model, property, transformName: true);
                 }
             }
 
-            // Handle page handler method parameters
-            if (Options.Route.RazorPages.TransformParameterNames)
+            // Page handler method parameters
+            foreach (var handler in model.HandlerMethods)
             {
-                foreach (var handler in model.HandlerMethods)
+                foreach (var parameter in handler.Parameters)
                 {
-                    foreach (var parameter in handler.Parameters)
-                    {
-                        var bindingContext = BindingDescriptor.GetBindingContext(parameter);
-                        TransformBinderModelName(parameter, bindingContext);
-                    }
+                    ApplyToMember(model, parameter, razorPages.TransformParameterNames);
                 }
             }
         }
 
-        /// <summary>
-        /// Transforms the binder model name for a given parameter based on the convention options.
-        /// </summary>
-        /// <param name="parameter">The parameter for which to transform the binder model name.</param>
-        /// <param name="bindingContext">The binding context for the parameter.</param>
-        private void TransformBinderModelName(ParameterModelBase parameter, BindingContext bindingContext)
+        private void ApplyToMember(PageApplicationModel page, ParameterModelBase member, bool transformName)
         {
-            if (!bindingContext.IsBindable)
+            var bindingContext = BindingDescriptor.GetBindingContext(member);
+            if (!bindingContext.IsBindable
+                || bindingContext.BindingSource == BindingSource.Body
+                || bindingContext.BindingSource == BindingSource.Services)
             {
                 return;
             }
 
-            // Skip if should not set binder model name
-            if (bindingContext.MetadataKind == ModelMetadataKind.Parameter &&
-                !BindingDescriptor.ShouldSetBinderModelName(bindingContext, out var name))
+            complexTypes.Register(bindingContext.ModelType, isRazorPage: true);
+
+            if (!transformName
+                || BindingDescriptor.HasFixedName(bindingContext, Options.Route.RazorPages.PreserveExplicitBindingNames)
+                || routeConvention.IsUnchangedParameter(page.RelativePath, bindingContext.ModelName))
             {
                 return;
             }
-            else
+
+            // Handler parameters such as [FromQuery] Filter filter bind without a prefix
+            if (bindingContext.MetadataKind == ModelMetadataKind.Parameter
+                && !BindingDescriptor.ShouldSetBinderModelName(bindingContext, out _))
             {
-                name = bindingContext.ModelName;
+                return;
             }
 
-            var caseConverter = Options.Route.GetCaseConverter();
-            var transformed = caseConverter.Convert(name);
-
-            parameter.BindingInfo ??= new BindingInfo();
-            parameter.BindingInfo.BinderModelName = transformed;
-        }
-
-        private static bool ContainsOrdinalIgnoreCase(HashSet<string> set, string value)
-        {
-            foreach (var item in set)
-            {
-                if (string.Equals(item, value, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-            return false;
+            BindingDescriptor.SetTransformedName(member, bindingContext, Options.Route.GetCaseConverter());
         }
     }
 }

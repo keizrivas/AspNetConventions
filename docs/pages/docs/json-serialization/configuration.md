@@ -11,9 +11,11 @@ Complete reference for all JSON Serialization configuration options.
 
 Controls JSON serialization behaviour application-wide, covering both API response output and model serialization. The default underlying serializer is `System.Text.Json`.
 
+MVC and Minimal APIs have separate JSON options. Within Minimal APIs, one set of JSON options applies to every endpoint, so `Json` is configured in `AddMinimalApiConventions()` and can't be changed in `WithAspNetConventions()` groups. See [MVC vs Minimal APIs](../json-serialization.md#mvc-vs-minimal-apis).
+
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `IsEnabled` | `bool` | `true` | Enables or disables **AspNetConventions** JSON configuration. When `false`, the application's default serializer settings are used unchanged |
+| `IsEnabled` | `bool` | `true` | Enables or disables **AspNetConventions** JSON configuration. When `false`, the application's default serializer settings are used unchanged. |
 | `CaseStyle` | [`CasingStyle`](#casingstyle) | `CamelCase` | JSON property naming style applied globally |
 | `CaseConverter` | `ICaseConverter?` | `null` | Custom case converter for property names. Takes precedence over `CaseStyle` when set |
 | `ConfigureTypes` | `Action<`{.code-left}[`IJsonTypesConfigurationBuilder`{.code-left .code-right}](#ijsontypesconfigurationbuilder)`>?`{.code-right} | `null` | Delegate for registering per-type and global JSON serialization rules |
@@ -24,7 +26,7 @@ Controls JSON serialization behaviour application-wide, covering both API respon
 | `UseStringEnumConverter` | `bool` | `true` | When `true`, enum values are serialized as strings using the active naming policy. When `false`, enums are serialized as integers |
 | `NumberHandling` | [`NumberHandling`](#numberhandling) | `Strict` | Controls how numbers are read and written |
 | `IgnoreCondition` | [`IgnoreCondition`](#ignorecondition) | `Never` | Global default ignore condition applied to all properties |
-| `Converters` | `IReadOnlyList<object>` | `[]` | Custom `JsonConverter` instances added to the serializer |
+| `Converters` | `IList<object>` | `[]` | Custom converter instances added to the serializer (for example, `JsonConverter` instances for System.Text.Json) |
 | `Hooks` | [`JsonSerializationHooks`](#jsonserializationhooks) | `new()` | Hooks for intercepting the serialization pipeline |
 
 ### ScanAssemblies {#scanassemblies}
@@ -192,7 +194,7 @@ public abstract class JsonOpenGenericTypeConfiguration<T> : JsonTypeConfiguratio
 ```
 
 **Usage:**
-```csharp
+```csharp "MyApiResponseConfiguration.cs"
 // Rules are applied to MyApiResponse<string>, MyApiResponse<User>, MyApiResponse<anything>, etc.
 public class MyApiResponseConfiguration : JsonOpenGenericTypeConfiguration<MyApiResponse<object>>
 {
@@ -224,6 +226,8 @@ public class MyApiResponseConfiguration : JsonOpenGenericTypeConfiguration<MyApi
 
 **Namespace:** `AspNetConventions.Core.Enums.Json`
 **Accessed via:** [`options`{.code-left}](../configuration-reference.md#aspnetconventionoptions)`.`{.code-left .code-right}[`Json`{.code-left .code-right}](#jsonserializationoptions)`.NumberHandling`{.code-right}
+
+`NumberHandling` is a flags enum: combine values with `|`, for example `NumberHandling.AllowReadingFromString | NumberHandling.AllowNamedFloatingPointLiterals`.
 
 | Value | Description |
 |---|---|
@@ -262,7 +266,7 @@ This is the **global** default ignore condition that applies to all properties u
 | `ShouldSerializeProperty` | `(object instance, object? value, string clrName, Type) → bool` | Every serialization | Return `false` to suppress a property from the output. Called synchronously by the adapter on every serialization — keep it fast |
 | `OnTypeResolved` | `(Type, IReadOnlyList<string> jsonNames) → void` | Once per type at startup | Receives the final list of JSON property names. Use for logging or diagnostics |
 
-::: callout info Startup vs. per-serialization
+::: callout info title:"Startup vs. per-serialization"
 `ShouldSerializeType`, `ResolvePropertyName`, and `OnTypeResolved` run once per type at initialization, then cached by the adapter.
 
 `ShouldSerializeProperty` runs on **every serialization**. It is the only hook that can make per-call decisions (e.g. based on the current value or instance state). Property **names** cannot be changed per request because they are resolved at startup and cached by the adapter. For per-request name changes, use a custom [`ICaseConverter`](../configuration-reference.md) backed by a scoped service.

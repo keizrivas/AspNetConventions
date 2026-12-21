@@ -20,7 +20,7 @@ Install-Package AspNetConventions
 ```
 :::
 
-**Requirements:** .NET 8, .NET 9, or .NET 10 ([.NET SDK](https://dotnet.microsoft.com/en-us/download){target="_blank"})
+**Requirements:** .NET 8, .NET 9, .NET 10, or .NET 11 ([.NET SDK](https://dotnet.microsoft.com/en-us/download){target="_blank"})
 
 
 ---
@@ -31,15 +31,15 @@ Install-Package AspNetConventions
 
 Call [`.AddAspNetConventions()`](../getting-started.md#addaspnetconventions) on the `IMvcBuilder` returned by `.AddControllers()` or `.AddControllersWithViews()`:
 
-```csharp
-// Program.cs
+
+```csharp "Program.cs"
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddControllers()
-    .AddAspNetConventions();   // ← Here
+    .AddAspNetConventions();
 
 var app = builder.Build();
 
@@ -50,17 +50,20 @@ app.Run();
 
 ### Minimal APIs {#minimal-apis}
 
-Call [`.UseAspNetConventions()`](../getting-started.md#useaspnetconventions) on the `WebApplication` to get a `RouteGroupBuilder`, then map your endpoints on the returned group.
+Call [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) before `Build()`, then call [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions) on a route group and map your endpoints on it.
 
-```csharp
-// Program.cs
+```csharp "Program.cs"
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddMinimalApiConventions();
+
 var app = builder.Build();
 
-var api = app.UseAspNetConventions();   // ← Here
+var api = app
+    .MapGroup("")
+    .WithAspNetConventions();
 
 api.MapGet("/WeatherForecast/{City}", (string City) =>
     Results.Ok(new { City, ZipCode = 000 }));
@@ -74,15 +77,14 @@ app.Run();
 
 Call [`.AddAspNetConventions()`](../getting-started.md#addaspnetconventions) on the `IMvcBuilder` returned by `.AddRazorPages()` or `.AddControllersWithViews()`:
 
-```csharp
-// Program.cs
+```csharp "Program.cs"
 using AspNetConventions;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
     .AddRazorPages()
-    .AddAspNetConventions();   // ← Here
+    .AddAspNetConventions();
 
 var app = builder.Build();
 
@@ -95,8 +97,7 @@ app.Run();
 To support standardized routing and property binding within your views, add the `AspNetConventions` directive to your `_ViewImports.cshtml` file. 
 This ensures that helper attributes like `asp-for` correctly map your C# properties to the transformed HTML name attributes:
 
-```less
-// _ViewImports.cshtml
+```less "_ViewImports.cshtml"
 @addTagHelper *, AspNetConventions
 ```
 

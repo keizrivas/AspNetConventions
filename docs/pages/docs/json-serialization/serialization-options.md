@@ -2,7 +2,7 @@
 
 **AspNetConventions** provides a single options surface through which you can access the JSON output settings you already know. All settings are applied to the active adapter at startup.
 
-::: callout info Newtonsoft.Json support
+::: callout info title:"Newtonsoft.Json support"
 The current built-in adapter targets `System.Text.Json` (included with .NET, no extra dependency). Support for **Newtonsoft.Json** is planned for a future release.
 :::
 
@@ -12,7 +12,7 @@ The current built-in adapter targets `System.Text.Json` (included with .NET, no 
 
 Set the JSON property naming convention for all serialized types using [`CasingStyle`](./configuration.md#casingstyle):
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>
@@ -38,7 +38,7 @@ When none of the built-in [`CasingStyle`](./configuration.md#casingstyle) option
 
 The built-in `SnakeCaseConverter` treats digit runs as part of the surrounding word, so `Iso2` serializes as `"iso2"` and `Base64` as `"base64"`. The example below adds **number-aware boundaries**: a transition from letters to digits (or digits to letters) is treated as a word break, just like an uppercase letter after a lowercase one.
 
-```csharp
+```csharp "NumberSensitiveSnakeCaseConverter.cs"
 using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Core.Converters;
 
@@ -81,7 +81,7 @@ See [`JsonSerializationOptions.CaseConverter`](./configuration.md#jsonserializat
 
 The most common JSON settings are surfaced directly on `options.Json`. They are applied to the underlying serializer at startup, so there is no per-request cost:
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>
@@ -128,6 +128,10 @@ options.Json.NumberHandling = NumberHandling.WriteAsString;
 
 // Allow NaN, Infinity, -Infinity for floating-point fields
 options.Json.NumberHandling = NumberHandling.AllowNamedFloatingPointLiterals;
+
+// Values are flags and can be combined
+options.Json.NumberHandling = NumberHandling.AllowReadingFromString
+    | NumberHandling.AllowNamedFloatingPointLiterals;
 ```
 
 See [`NumberHandling`](./configuration.md#numberhandling) for all values.
@@ -150,7 +154,7 @@ A `JsonConverter<T>` (`System.Text.Json`) controls how a single CLR type is read
 
 Example: Serializing a `Money` value object as `"USD 19.99"` instead of an object with `Currency` and `Amount` fields.
 
-```csharp
+```csharp "MoneyJsonConverter.cs"
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -181,7 +185,7 @@ options.Json.Converters.Add(new MoneyJsonConverter());
 { "price": "USD 19.99" }
 ```
 
-::: callout info Built-in converters
+::: callout info title:"Built-in converters"
 Two converters are registered automatically and do not need to be added manually:
 - A converter for [`Metadata`](../response-formatting/metadata.md) that integrates with the active naming policy.
 - `JsonStringEnumConverter` (when [`UseStringEnumConverter`](#enum-serialization) is `true`).

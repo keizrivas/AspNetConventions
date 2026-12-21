@@ -3,6 +3,7 @@ using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -25,6 +26,12 @@ namespace AspNetConventions.ExceptionHandling.Filters
         {
             CreateOptionSnapshot();
             if (!Options.ExceptionHandling.IsEnabled)
+            {
+                return;
+            }
+
+            // Global MVC filters also run for Razor Pages, which are handled by RazorPageExceptionFilter
+            if (context.ActionDescriptor is PageActionDescriptor)
             {
                 return;
             }

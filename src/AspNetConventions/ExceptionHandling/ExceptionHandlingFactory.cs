@@ -2,6 +2,7 @@ using System;
 using System.Net;
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
+using AspNetConventions.ExceptionHandling.Mappers;
 using AspNetConventions.ExceptionHandling.Models;
 using AspNetConventions.Extensions;
 using AspNetConventions.Http.Services;
@@ -44,7 +45,7 @@ namespace AspNetConventions.ExceptionHandling
         /// Builds an exception descriptor from request context and exception.
         /// </summary>
         /// <param name="exception">The exception to process.</param>
-        /// <returns>An <see cref="ExceptionDescriptor"/> if the exception should be handled; otherwise, null.</returns>
+        /// <returns>An <see cref="ExceptionDescriptor"/> if the exception should be handled; otherwise, null (declined by a hook or mapped to an excluded status code).</returns>
         /// <exception cref="InvalidOperationException">Thrown when critical services are missing or configuration is invalid.</exception>
         internal async Task<ExceptionDescriptor?> BuildExceptionDescriptorAsync(Exception exception)
         {
@@ -83,6 +84,16 @@ namespace AspNetConventions.ExceptionHandling
             // Set original exception
             exceptionDescriptor.Exception = exception;
 
+            // Built-in mappers only set the status code and type. Expose the exception message
+            // under the same rule that governs exception details, so it is not disclosed by default
+            // outside development.
+            if (exceptionDescriptor.Message == null
+                && mapper is DefaultExceptionMapper
+                && (options.Response.ErrorResponse.IncludeExceptionDetails ?? requestDescriptor.IsDevelopment))
+            {
+                exceptionDescriptor.Message = exception.Message;
+            }
+
             // Use default data if not set
             exceptionDescriptor.Type ??= options.Response.ErrorResponse.DefaultErrorType;
             exceptionDescriptor.Message ??= options.Response.ErrorResponse.DefaultErrorMessage;
@@ -96,6 +107,13 @@ namespace AspNetConventions.ExceptionHandling
                     mapper,
                     requestDescriptor
                 ).ConfigureAwait(false);
+            }
+
+            // Mapped to an excluded status code, let the exception propagate
+            if (exceptionDescriptor.StatusCode is HttpStatusCode mappedStatusCode
+                && _options.ExceptionHandling.ExcludeStatusCodes.Contains(mappedStatusCode))
+            {
+                return null;
             }
 
             // Log exception if needed
@@ -117,11 +135,55 @@ namespace AspNetConventions.ExceptionHandling
         /// </summary>
         /// <param name="exception">The exception to evaluate.</param>
         /// <returns>true if the exception should be handled; otherwise, false.</returns>
+        /// <remarks>
+        /// <para>
+        /// An exception is not handled when its type, or one of its base types, is listed in
+        /// <see cref="ExceptionHandlingOptions.ExcludeException"/>, or when it is an
+        /// <see cref="OperationCanceledException"/> caused by the client disconnecting: there is nobody left to
+        /// read the response, and ASP.NET Core treats the request as aborted.
+        /// </para>
+        /// <para>
+        /// <see cref="ExceptionHandlingOptions.ExcludeStatusCodes"/> is checked after mapping, against the status
+        /// code the mapper returns, in <see cref="BuildExceptionDescriptorAsync"/>.
+        /// </para>
+        /// </remarks>
         internal bool ShouldHandleException(Exception exception)
         {
-            return _options.ExceptionHandling.IsEnabled &&
-                !_options.ExceptionHandling.ExcludeException.TryGetValue(exception.GetType(), out _) &&
-                !_options.ExceptionHandling.ExcludeStatusCodes.TryGetValue(requestDescriptor.StatusCode, out _);
+            if (!_options.ExceptionHandling.IsEnabled)
+            {
+                return false;
+            }
+
+            if (exception is OperationCanceledException
+                && requestDescriptor.HttpContext.RequestAborted.IsCancellationRequested)
+            {
+                return false;
+            }
+
+            return !IsExcludedException(exception.GetType());
+        }
+
+        /// <summary>
+        /// Determines whether the exception type, or one of its base types, is listed in
+        /// <see cref="ExceptionHandlingOptions.ExcludeException"/>.
+        /// </summary>
+        private bool IsExcludedException(Type exceptionType)
+        {
+            var excluded = _options.ExceptionHandling.ExcludeException;
+            if (excluded.Count == 0)
+            {
+                return false;
+            }
+
+            for (var type = exceptionType; type != null; type = type.BaseType)
+            {
+                if (excluded.Contains(type))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -158,6 +220,12 @@ namespace AspNetConventions.ExceptionHandling
             {
                 content = await BuildExceptionDescriptorAsync(exception)
                     .ConfigureAwait(false);
+            }
+
+            // Declined by a hook or mapped to an excluded status code
+            if (content == null)
+            {
+                return (null, requestDescriptor.StatusCode);
             }
 
             // Build the exception response

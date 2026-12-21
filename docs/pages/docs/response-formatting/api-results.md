@@ -37,7 +37,7 @@ return NotFound(new { error = "User not found." });
 // With ApiResults
 return ApiResults.NotFound("User not found.");
 ```
-::: callout info ApiResults vs ApiResult
+::: callout info title:"ApiResults vs ApiResult"
 - [**`ApiResult`**](./configuration.md#apiresult) is the **object** that holds your response data—it's the container with properties like `StatusCode`, `Message`, `Data`, and `Metadata`. 
 - **`ApiResults`** (notice the plural) is the **helper class** that creates these objects for you. Think of it this way: `ApiResults` is the factory, `ApiResult` is the product.
 :::
@@ -50,7 +50,13 @@ return ApiResults.NotFound("User not found.");
 
 The [`ApiResult<T>`](./configuration.md#apiresultlttgt) class integrates directly with MVC controllers through **implicit conversions** to `ActionResult<T>` and `ActionResult`. This allows you to return strongly-typed, standardized responses without any additional boilerplate:
 
-```csharp
+::: callout info title:"<u>Choosing the return type</u>"
+- Use **`ActionResult`** when an action can return results of different types, for example `ApiResults.NotFound("...")` (an `ApiResult<object?>`) and `ApiResults.Ok(product)` (an `ApiResult<Product>`). C# cannot convert `ApiResult<object?>` to `ActionResult<Product>`.
+- Use **`ActionResult<T>`** when every branch returns an `ApiResult<T>` of the same `T`.
+- **`IActionResult`** is not supported as a return type, because C# does not allow implicit conversions to interfaces. This also applies to Razor Pages handlers: declare them as `ActionResult` (or `Task<ActionResult>`) instead of `IActionResult`.
+:::
+
+```csharp "ProductsController.cs"
 using AspNetConventions.Http;
 
 [ApiController]
@@ -61,7 +67,7 @@ public class ProductsController : ControllerBase
 
     // GET: /api/products/{id}
     [HttpGet("{id}")]
-    public ActionResult<Product> GetProduct(int id)
+    public ActionResult GetProduct(int id)
     {
         var product = _productService.GetById(id);
         if (product is null)
@@ -74,7 +80,7 @@ public class ProductsController : ControllerBase
 
     // POST: /api/products
     [HttpPost]
-    public ActionResult<Product> CreateProduct([FromBody] CreateProductRequest request)
+    public ActionResult CreateProduct([FromBody] CreateProductRequest request)
     {
         // Automatic ModelState validation handling
         if (!ModelState.IsValid)
@@ -103,13 +109,18 @@ public class ProductsController : ControllerBase
 
 ### Minimal APIs {#minimal-apis}
 
-The `ApiResults` helper class is fully compatible with Minimal APIs, offering a consistent and expressive way to return standardized responses:
+The `ApiResults` helper class is fully compatible with Minimal APIs, offering a consistent and expressive way to return standardized responses. Map your endpoints on a group that [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions) is applied to: an `ApiResult` returned from those endpoints is wrapped in the response envelope with its value and status code.
 
-```csharp
+When a handler returns results of different types, declare its return type as `ApiResult` so C# can infer the delegate type:
+
+```csharp "Program.cs"
 using AspNetConventions.Http;
+using AspNetConventions.Http.Models;
+
+var api = app.MapGroup("api").WithAspNetConventions();
 
 // GET endpoint with not found handling
-app.MapGet("/api/products/{id}", (int id, IProductService productService) =>
+api.MapGet("/products/{id}", ApiResult (int id, IProductService productService) =>
 {
     var product = productService.GetById(id);
     if (product is null)
@@ -121,14 +132,14 @@ app.MapGet("/api/products/{id}", (int id, IProductService productService) =>
 });
 
 // POST endpoint with custom success message
-app.MapPost("/api/products", (CreateProductRequest request, IProductService productService) =>
+api.MapPost("/products", (CreateProductRequest request, IProductService productService) =>
 {
     var product = productService.Create(request);
     return ApiResults.Created(product, "Product created successfully.");
 });
 
 // PUT endpoint with conflict handling
-app.MapPut("/api/products/{id}", (int id, UpdateProductRequest request, IProductService productService) =>
+api.MapPut("/products/{id}", ApiResult (int id, UpdateProductRequest request, IProductService productService) =>
 {
     if (!productService.Exists(id))
     {
@@ -144,18 +155,23 @@ app.MapPut("/api/products/{id}", (int id, UpdateProductRequest request, IProduct
     return ApiResults.Ok(updated, "Product updated successfully.");
 });
 ```
+
+::: callout info title:"<u>Note:</u>"
+`ApiResult` is not an `IResult`. It is wrapped by the endpoint filter that `WithAspNetConventions()` adds to its group, so endpoints mapped directly on `app` serialize the `ApiResult` object itself. Outside the group, call `.ToHttpResult()`.
+:::
+
 #### Strongly-Typed Responses {#strongly-typed-responses}
 
 When working with Minimal APIs, you can leverage .NET's `Results<T1, T2, T..>` union type for full type safety. Use the `.ToHttpResult()` method or the implicit conversion to `HttpApiResult<T>`:
 
-```csharp
-api.MapGet("/product/{id}", Results<HttpApiResult<UserDto>, NotFound> (int id, IUserService userService) =>
+```csharp "Program.cs"
+api.MapGet("/users/{id}", Results<HttpApiResult<UserDto>, NotFound> (int id, IUserService userService) =>
 {
     var user = userService.GetById(id);
 
-    return user == null
+    return user != null
         ? ApiResults.Ok(user).ToHttpResult()
-        : TypedResults.NotFound($"User {id} not found.");
+        : TypedResults.NotFound();
 });
 ```
 ---

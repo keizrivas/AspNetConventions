@@ -7,6 +7,7 @@ using AspNetConventions.Core.Enums.Json;
 using AspNetConventions.Core.Hooks;
 using AspNetConventions.Serialization.Adapters;
 using AspNetConventions.Serialization.Configuration;
+using AspNetConventions.Serialization.Resolvers;
 
 namespace AspNetConventions.Configuration.Options
 {
@@ -16,6 +17,10 @@ namespace AspNetConventions.Configuration.Options
     public sealed class JsonSerializationOptions : ICloneable
     {
         private IJsonSerializerAdapter? _serializerAdapter;
+
+        // The adapter set explicitly through ConfigureAdapter
+        private IJsonSerializerAdapter? _configuredAdapter;
+        
         private List<Assembly> _scanAssemblies = [];
 
         // Escape hatch for serializer-specific needs
@@ -69,6 +74,10 @@ namespace AspNetConventions.Configuration.Options
         /// <summary>
         /// Gets or sets how numbers are handled during serialization.
         /// </summary>
+        /// <remarks>
+        /// This is a flags enum, so values can be combined, for example
+        /// <c>NumberHandling.AllowReadingFromString | NumberHandling.AllowNamedFloatingPointLiterals</c>.
+        /// </remarks>
         public NumberHandling NumberHandling { get; set; } = NumberHandling.Strict;
 
         /// <summary>
@@ -78,9 +87,15 @@ namespace AspNetConventions.Configuration.Options
         public bool UseStringEnumConverter { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets custom JSON converters.
+        /// Gets the custom JSON converters added to the serializer.
         /// </summary>
-        public IReadOnlyList<object> Converters { get; private set; } = [];
+        /// <remarks>
+        /// Add converters of the type the configured adapter understands, for example
+        /// <c>System.Text.Json.Serialization.JsonConverter</c> instances for the default
+        /// <see cref="SystemTextJsonAdapter"/>. Converters of other types are ignored by that adapter.
+        /// Converters must be added before the serializer options are first created.
+        /// </remarks>
+        public IList<object> Converters { get; private set; } = new List<object>();
 
         /// <summary>
         /// Gets or sets the collection of hooks used to customize json serialization behavior.
@@ -105,6 +120,32 @@ namespace AspNetConventions.Configuration.Options
         internal IReadOnlyList<Assembly> AssembliesToScan => _scanAssemblies;
 
         /// <summary>
+        /// Builds the JSON rules that a serializer adapter applies to the types it serializes.
+        /// </summary>
+        /// <returns>
+        /// The rules of the AspNetConventions response types, then the rules of <see cref="ConfigureTypes"/>, then the
+        /// rules found by <see cref="ScanAssemblies"/>. A later rule for the same property overrides an earlier one.
+        /// </returns>
+        /// <remarks>
+        /// Use it in a custom <see cref="IJsonSerializerAdapter"/> to produce the same property names, order and ignore
+        /// conditions as the built-in System.Text.Json adapter. Each call builds a new snapshot.
+        /// </remarks>
+        public JsonTypeRulesSnapshot BuildTypeRules()
+        {
+            var builder = new JsonTypesConfigurationBuilder();
+
+            DefaultJsonTypeRules.Apply(builder);
+            ConfigureTypes?.Invoke(builder);
+
+            foreach (var assembly in _scanAssemblies)
+            {
+                builder.ScanAssembly(assembly);
+            }
+
+            return builder.CreateSnapshot();
+        }
+
+        /// <summary>
         /// Configures a custom JSON serializer adapter with optional configuration options.
         /// </summary>
         /// <typeparam name="TAdapter">The type of serializer adapter to use.</typeparam>
@@ -117,6 +158,7 @@ namespace AspNetConventions.Configuration.Options
                 typeof(TAdapter),
                 this,
                 configure)!;
+            _configuredAdapter = _serializerAdapter;
         }
 
         /// <summary>
@@ -145,6 +187,78 @@ namespace AspNetConventions.Configuration.Options
         public object GetSerializerOptions()
         {
             return GetSerializerAdapter().GetOptions();
+        }
+
+        /// <summary>
+        /// Determines whether this instance produces the same serializer configuration as <paramref name="other"/>.
+        /// </summary>
+        /// <param name="other">The options to compare with.</param>
+        /// <returns><see langword="true"/> when both instances configure the serializer the same way.</returns>
+        /// <remarks>
+        /// Delegates (<see cref="ConfigureTypes"/>, <see cref="Hooks"/>, <see cref="ConfigureAdapter{TAdapter, TOptions}"/>)
+        /// cannot be compared by behavior, so they must be the same delegate or adapter instance. Converters and case
+        /// converters are compared by type.
+        /// </remarks>
+        internal bool HasSameSettingsAs(JsonSerializationOptions other)
+        {
+            ArgumentNullException.ThrowIfNull(other);
+
+            if (ReferenceEquals(this, other))
+            {
+                return true;
+            }
+
+            if (IsEnabled != other.IsEnabled
+                || CaseStyle != other.CaseStyle
+                || CaseConverter?.GetType() != other.CaseConverter?.GetType()
+                || IgnoreCondition != other.IgnoreCondition
+                || CaseInsensitive != other.CaseInsensitive
+                || WriteIndented != other.WriteIndented
+                || MaxDepth != other.MaxDepth
+                || AllowTrailingCommas != other.AllowTrailingCommas
+                || NumberHandling != other.NumberHandling
+                || UseStringEnumConverter != other.UseStringEnumConverter
+                || !Equals(ConfigureTypes, other.ConfigureTypes)
+                || !ReferenceEquals(_configuredAdapter, other._configuredAdapter))
+            {
+                return false;
+            }
+
+            if (!Equals(Hooks.ShouldSerializeType, other.Hooks.ShouldSerializeType)
+                || !Equals(Hooks.ResolvePropertyName, other.Hooks.ResolvePropertyName)
+                || !Equals(Hooks.ShouldSerializeProperty, other.Hooks.ShouldSerializeProperty)
+                || !Equals(Hooks.OnTypeResolved, other.Hooks.OnTypeResolved))
+            {
+                return false;
+            }
+
+            if (Converters.Count != other.Converters.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < Converters.Count; i++)
+            {
+                if (Converters[i]?.GetType() != other.Converters[i]?.GetType())
+                {
+                    return false;
+                }
+            }
+
+            if (_scanAssemblies.Count != other._scanAssemblies.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _scanAssemblies.Count; i++)
+            {
+                if (!other._scanAssemblies.Contains(_scanAssemblies[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>

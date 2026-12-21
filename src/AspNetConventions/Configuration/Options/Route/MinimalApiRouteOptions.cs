@@ -22,7 +22,7 @@ namespace AspNetConventions.Configuration.Options.Route
         /// Gets or sets whether to transform route parameters in Minimal API endpoints.
         /// </summary>
         /// <value>Default is true. When enabled, route parameters will be converted to the configured case style.</value>
-        public bool TransformRouteParameters { get; set; }
+        public bool TransformRouteParameters { get; set; } = true;
 
         /// <summary>
         /// Gets or sets whether to preserve explicitly named route parameters.

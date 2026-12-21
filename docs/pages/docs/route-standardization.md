@@ -8,7 +8,7 @@
 
 REST APIs follow conventions where URLs use lowercase words separated by hyphens (kebab-case), but C# uses PascalCase for class and method names. This creates a mismatch:
 
-```csharp
+```csharp "UserProfileController.cs"
 [ApiController]
 [Route("/api/[controller]")]
 public class UserProfileController : ControllerBase
@@ -47,7 +47,7 @@ GET /api/user-profile/get-by-id/{user-id}
 
 == tab "MVC Controllers"
 
-```csharp
+```csharp "UserProfileController.cs"
 [ApiController]
 [Route("api/[controller]")]
 public class UserProfileController : ControllerBase
@@ -68,8 +68,8 @@ POST /api/user-profile/create-account
 
 == tab "Minimal APIs"
 
-```csharp
-var api = app.UseAspNetConventions();
+```csharp "Program.cs"
+var api = app.MapGroup("").WithAspNetConventions();
 
 api.MapGet("Inventory/GetOrder/{orderId}", (int orderId) =>
     Results.Ok(new { order = orderId }));
@@ -86,15 +86,13 @@ POST /inventory/create-order/{storeId}
 
 == tab "Razor Pages"
 
-```csharp
-// Pages/UserProfile/EditAddress.cshtml.cs
+```csharp "Pages/UserProfile/EditAddress.cshtml.cs"
 public class EditAddressModel : PageModel
 {
     public void OnGet(int UserId, int AddressId) { }
 }
 ```
-```csharp
-// Pages/UserProfile/EditAddress.cshtml
+```csharp "Pages/UserProfile/EditAddress.cshtml"
 @page "{UserId:int}/{AddressId:int}"
 @model EditAddressModel
 
@@ -159,7 +157,7 @@ api/user-profile/get-user-by-id/{user-id}
 For **MVC controllers**, you can configure a global prefix that is prepended to every controller route template — useful for centralizing a common base path like `api` or an API version segment such as `api/v{version:apiVersion}`.
 
 **Configuration:**
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -168,7 +166,7 @@ builder.Services.AddControllers()
 ```
 
 **Controller:**
-```csharp
+```csharp "UsersController.cs"
 [ApiController]
 [Route("[controller]")]
 public class UsersController : ControllerBase
@@ -185,7 +183,7 @@ GET /api/v{version:apiVersion}/users/{id}
 
 The prefix participates in the configured case conversion and is normalized at startup.
 
-::: callout warning <u>Absolute Routes Bypass the Prefix</u>
+::: callout warning title:"<u>Absolute Routes Bypass the Prefix</u>"
 Controller route templates that start with `/` or `~/` are treated as **absolute paths** and **skip** the global prefix entirely, matching ASP.NET's built-in absolute-route convention.
 
 ```csharp
@@ -200,11 +198,11 @@ options.Route.Controllers.RoutePrefix = "api";
 Use this as an opt-out for endpoints that need to live outside the global prefix (health checks, diagnostics, well-known endpoints). For per-controller opt-out by name, use [`ExcludeControllers`](./route-standardization/configuration.md#controllerrouteoptions) instead.
 :::
 
-::: callout info <u>MVC Controllers Only</u>
-`RoutePrefix` applies to **MVC controllers only**. For Minimal APIs, pass a prefix directly to [`.UseAspNetConventions()`](./getting-started.md#useaspnetconventions) method, it returns a prefixed `RouteGroupBuilder` for all subsequent endpoint registrations.
+::: callout info title:"<u>MVC Controllers Only</u>"
+`RoutePrefix` applies to **MVC controllers only**. For Minimal APIs, use the prefix of the route group that [`.WithAspNetConventions()`](./getting-started.md#withaspnetconventions) is applied to.
 
-```csharp
-var api = app.UseAspNetConventions("api/");
+```csharp "Program.cs"
+var api = app.MapGroup("api").WithAspNetConventions();
 
 api.MapGet("/users/{id}", (int id) => Results.Ok());
 // → GET /api/users/{id}
@@ -268,7 +266,7 @@ Hooks provide fine-grained control over the transformation pipeline. They allow 
 - **Specific parameters** — Keep `{id}` unchanged while transforming others
 - **Logging/Debugging** — Track all transformations at startup
 
-::: callout info <u>Scope of `ShouldTransformToken`</u>
+::: callout info title:"<u>Scope of `ShouldTransformToken`</u>"
 `ShouldTransformToken` is invoked by the `IOutboundParameterTransformer` pipeline **only for `[controller]`, `[action]`, and `[area]` token-replacement values** at URL generation / matching time. Static route segments (e.g. `api`, `v1`) are transformed at startup and do **not** pass through this hook.
 :::
 
@@ -321,7 +319,7 @@ options.Route.Hooks.AfterRouteTransform = (newRoute, originalRoute, model) =>
 
 If the built-in case styles don't fit your needs, implement `ICaseConverter`:
 
-```csharp
+```csharp "UpperSnakeCaseConverter.cs"
 using AspNetConventions.Extensions;
 using AspNetConventions.Core.Abstractions.Contracts;
 

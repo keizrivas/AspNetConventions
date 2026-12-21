@@ -14,7 +14,7 @@ Out of the box, **AspNetConventions** uses `SystemTextJsonAdapter`, which is bui
 
 You don't need to do anything to opt in. If `ConfigureAdapter` is never called, the framework wires up `SystemTextJsonAdapter` automatically:
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>
@@ -38,6 +38,32 @@ options.Json.ConfigureAdapter<SystemTextJsonAdapter, JsonSerializerOptions>(seri
 ```
 
 The configure delegate runs **after** **AspNetConventions** has applied its own rules, so any settings you change here win.
+
+### Writing a custom adapter {#custom-adapter}
+
+To use another serializer, implement `IJsonSerializerAdapter`. `ConfigureAdapter` creates the adapter with two constructor arguments: the `JsonSerializationOptions` and the optional configure delegate.
+
+Call `BuildTypeRules()` on the options to get the property rules to apply. It returns the rules of the **AspNetConventions** response types, then the rules of `ConfigureTypes`, then the rules found by `ScanAssemblies`, so your adapter produces the same property names, order and ignore conditions as the default one:
+
+```csharp
+public class MyJsonAdapter(JsonSerializationOptions options, Action<MySettings>? configure = null)
+    : IJsonSerializerAdapter
+{
+    public MySettings GetOptions()
+    {
+        JsonTypeRulesSnapshot rules = options.BuildTypeRules();
+
+        // rules.PropertyRules: per-type, per-property name, order and ignore condition
+        // rules.GlobalPropertyIgnoreRules: ignore rules by property name, for every type
+        // rules.TypeIgnoreRules: ignore rules for every property of a type
+        ...
+    }
+
+    // ...plus the serialize and deserialize members of IJsonSerializerAdapter
+}
+```
+
+The [Newtonsoft.Json adapter](https://github.com/keizrivas/AspNetConventions.Mvc.NewtonsoftJson) is built this way.
 
 ---
 

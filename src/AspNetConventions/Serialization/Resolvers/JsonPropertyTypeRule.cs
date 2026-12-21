@@ -8,7 +8,7 @@ namespace AspNetConventions.Serialization.Resolvers
     /// <param name="Ignore">The ignore condition for the property.</param>
     /// <param name="Name">The JSON name for the property.</param>
     /// <param name="Order">The serialization order for the property.</param>
-    internal sealed record JsonPropertyTypeRule(
+    public sealed record JsonPropertyTypeRule(
         IgnoreCondition? Ignore = null,
         string? Name = null,
         int? Order = null

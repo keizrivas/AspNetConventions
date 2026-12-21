@@ -9,8 +9,7 @@
 ASP.NET Core's JSON configuration is scattered: casing policies live on `JsonSerializerOptions`, per-property behavior requires `[JsonIgnore]` or custom converters, and property ordering is controlled attribute-by-attribute. There's no single, coherent place to describe how your types should serialize.
 
 **Without AspNetConventions:**
-```csharp
-// Program.cs
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -34,7 +33,7 @@ public class User
 ```
 
 **With AspNetConventions:**
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -77,7 +76,7 @@ No attributes on your models. No scattered options. One place.
 == tab "Casing"
 
 **Without AspNetConventions:**
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -86,7 +85,7 @@ builder.Services.AddControllers()
 ```
 
 **With AspNetConventions:**
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -97,7 +96,7 @@ builder.Services.AddControllers()
 == tab "Per-Type Rules"
 
 **Without AspNetConventions:**
-```csharp
+```csharp "OrderSummary.cs"
 using System.Text.Json;
 
 public class OrderSummary
@@ -118,7 +117,7 @@ public class OrderSummary
 ```
 
 **With AspNetConventions:**
-```csharp
+```csharp "Program.cs"
 cfg.Type<OrderSummary>(type =>
 {
     type.Property(x => x.OrderId).Name("id").Order(0);
@@ -133,7 +132,7 @@ Your model class stays clean.
 == tab "Class-Based Config"
 
 **Inline (Program.cs):**
-```csharp
+```csharp "Program.cs"
 options.Json.ConfigureTypes = cfg =>
 {
     cfg.Type<User>(...);
@@ -144,7 +143,7 @@ options.Json.ConfigureTypes = cfg =>
 ```
 
 **Class-based (scales cleanly):**
-```csharp
+```csharp "UserConfiguration.cs"
 public class UserConfiguration : JsonTypeConfiguration<User>
 {
     public override void Configure(IJsonTypeRuleBuilder<User> rule)
@@ -154,11 +153,85 @@ public class UserConfiguration : JsonTypeConfiguration<User>
     }
 }
 
-// Register individually or via assembly scanning
+// Register individually or via assembly scanning (Program.cs)
 options.Json.ScanAssemblies(typeof(UserConfiguration).Assembly);
 ```
 
 :::
+
+---
+
+## MVC vs Minimal APIs {#mvc-vs-minimal-apis}
+
+ASP.NET Core keeps **two separate sets of JSON options**: one for MVC (Controllers and Razor Pages) and one shared by **every** Minimal API endpoint. **AspNetConventions** fills each set from the call that configures it:
+
+
+::: grids
+::: grid
+::: card "MVC"
+**Call:**
+`.AddAspNetConventions(o => o.Json...)`
+
+**Configures:**
+MVC JSON options
+
+**Applies to:**
+Request bodies and responses of Controllers and Razor Pages
+:::
+:::
+::: grid
+::: card "Minimal APIs"
+**Call:**
+`AddMinimalApiConventions(o => o.Json...)`
+
+**Configures:**
+Minimal API JSON options
+
+**Applies to:**
+Request bodies, successful responses **and** error responses of **every** Minimal API endpoint in the application, inside or outside convention groups
+:::
+:::
+:::
+
+MVC and Minimal APIs can use different settings, for example snake_case Controllers and camelCase Minimal APIs:
+
+```csharp "Program.cs"
+builder.Services.AddControllers()
+    .AddAspNetConventions(o => o.Json.CaseStyle = CasingStyle.SnakeCase);
+
+builder.Services
+    .AddMinimalApiConventions(o => o.Json.CaseStyle = CasingStyle.CamelCase);
+
+var app = builder.Build();
+
+var api = app.MapGroup("api").WithAspNetConventions();
+```
+
+### Minimal API groups {#several-minimal-api-groups}
+
+Routes, response envelopes and exception handling are configured per [`WithAspNetConventions()`](./getting-started.md#withaspnetconventions) group, but **JSON is not**: every Minimal API endpoint, in any group or in none, shares the JSON options configured in `AddMinimalApiConventions()`. The group options (`IMinimalApiGroupOptions`) have no `Json` property, so a group can't change them:
+
+```csharp "Program.cs"
+builder.Services.AddMinimalApiConventions(o =>
+{
+    o.Json.CaseStyle = CasingStyle.SnakeCase;   // every Minimal API endpoint
+    o.Response.IncludeMetadata = true;          // default for every group
+});
+
+var app = builder.Build();
+
+var v1 = app.MapGroup("v1").WithAspNetConventions();
+var v2 = app.MapGroup("v2").WithAspNetConventions(o => o.Response.IncludeMetadata = false);
+```
+
+### OpenAPI, Swagger and Scalar {#openapi-casing}
+
+OpenAPI generators build **one schema per C# type** from a single set of JSON options:
+
+- **Swashbuckle** uses the MVC JSON options when MVC is registered, otherwise the Minimal API ones.
+- **Microsoft.AspNetCore.OpenApi** uses the Minimal API JSON options.
+
+When MVC and Minimal APIs use different casings, the document shows one casing for both, so Swagger UI or Scalar can show example bodies the other side doesn't accept. The serializer ignores unknown properties, so those requests bind default values. Use the same `CaseStyle` for MVC and Minimal APIs if your OpenAPI document must describe both exactly.
 
 ---
 

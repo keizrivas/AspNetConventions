@@ -1,13 +1,11 @@
 # Configuration Reference
 
-Configuration for **AspNetConventions** is centralized through the options callback. Depending on your project type, you can access these settings via the [`.AddAspNetConventions()`](./getting-started.md#addaspnetconventions) method on `IMvcBuilder` or the [`.UseAspNetConventions()`](./getting-started.md#useaspnetconventions) method for `WebApplication` setups.
-
----
+Configuration for **AspNetConventions** is centralized through the options callback. Depending on your project type, you can access these settings via the [`.AddAspNetConventions()`](./getting-started.md#addaspnetconventions) method on `IMvcBuilder`, or, for Minimal APIs, the [`AddMinimalApiConventions()`](./getting-started.md#addminimalapiconventions) and [`.WithAspNetConventions()`](./getting-started.md#withaspnetconventions) methods.
 
 ## Entry Points {#entry-points}
 
 For **MVC Controllers** and **Razor Pages**:
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllersWithViews()
     .AddAspNetConventions(options =>
@@ -16,11 +14,18 @@ builder.Services
     });
 ```
 For **Minimal APIs**:
-```csharp
-var api = app.UseAspNetConventions(options =>
-    {
-        // Convention options for Minimal API here...
-    });
+```csharp "Program.cs"
+builder.Services.AddMinimalApiConventions(options =>
+{
+    // Convention options for Minimal APIs here...
+});
+
+var app = builder.Build();
+
+var api = app.MapGroup("api").WithAspNetConventions(options =>
+{
+    // Overrides for this group here...
+});
 ```
 ## MVC vs Minimal APIs {#mvc-vs-minimal-apis}
 
@@ -31,9 +36,11 @@ Each method receives its **own instance of** [`AspNetConventionOptions`](#aspnet
 
 This allows you to configure each endpoint type independently.
 
+Several `WithAspNetConventions()` groups can each have their own routes, response envelope and exception handling, starting from the `AddMinimalApiConventions()` settings. JSON is the exception: every Minimal API endpoint shares one set of JSON options, so `options.Json` is configured only in `AddMinimalApiConventions()`. See [MVC vs Minimal APIs](./json-serialization.md#mvc-vs-minimal-apis).
+
 ---
 **Example:**
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllersWithViews()
     .AddAspNetConventions(options =>
@@ -42,13 +49,15 @@ builder.Services
         options.Json.CaseStyle = CasingStyle.SnakeCase;
     });
 
-var app = builder.Build();
-
-var api = app.UseAspNetConventions(options =>
+builder.Services.AddMinimalApiConventions(options =>
 {
     // Applies only to Minimal APIs
     options.Json.CaseStyle = CasingStyle.CamelCase;
 });
+
+var app = builder.Build();
+
+var api = app.MapGroup("api").WithAspNetConventions();
 ```
 ---
 
@@ -68,7 +77,7 @@ The `AspNetConventionOptions` object is the root configuration container. Every 
 **Configuration Example:**
 You can configure multiple features simultaneously to ensure your API remains consistent across all layers.
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>

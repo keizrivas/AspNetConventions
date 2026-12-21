@@ -8,7 +8,7 @@ When using MVC Controllers, the library integrates [`.AddAspNetConventions()`](.
 
 ### Your Code {#your-code}
 
-```csharp
+```csharp "ProfileController.cs"
     [ApiController]
     [Route("api/[controller]")]
     public class ProfileController : ControllerBase
@@ -40,7 +40,7 @@ The following table demonstrates how the library automatically transforms standa
 
 If you prefer a different naming convention, such as `snake_case` or remove prefixes/suffixes on controller/action names, you can define it globally during service registration. 
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddControllers()
     .AddAspNetConventions(options =>
@@ -56,12 +56,16 @@ See [`RouteConventionOptions`](../route-standardization/configuration.md#routeco
 
 ## Minimal APIs {#minimal-apis}
 
-For Minimal APIs, the library provides a [`.UseAspNetConventions()`](../getting-started.md#useaspnetconventions) extension for `WebApplication` that returns a `RouteGroupBuilder`. Map your endpoints on the returned group to apply conventions to a specific branch of your API tree or the entire application.
+For Minimal APIs, register the library with [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) before `Build()`, then apply the conventions to a route group with [`.WithAspNetConventions()`](../getting-started.md#withaspnetconventions). Map your endpoints on that group: use `app.MapGroup("")` for the whole application, or a prefix such as `app.MapGroup("api")` for one branch of your API tree.
 
 ### Your Code {#your-code}
 
-```csharp
-var api = app.UseAspNetConventions();
+```csharp "Program.cs"
+builder.Services.AddMinimalApiConventions();
+
+var app = builder.Build();
+
+var api = app.MapGroup("").WithAspNetConventions();
 
 api.MapGet("/WeatherForecast/{city}", (string city) =>
     Results.Ok(new { city }));
@@ -77,32 +81,25 @@ In Minimal APIs, route segments are transformed, but parameters are kept stable 
 | Original | Standardized |
 | --- | --- |
 | `GET /WeatherForecast/{city}` | `GET /weather-forecast/{city}` |
-| `GET /GetUserById/{userId}` | `GET /get-user-by-id/{userId}` |
+| `GET /GetUserById/{userId}` | `GET /get-user-by-id/{user-id}` |
 
-::: callout warning <u>Important:</u> Parameter Binding in Minimal APIs 
-Minimal APIs handle parameter binding strictly by name. If the library automatically transforms a route parameter like `{userId}` to `{user-id}`, the underlying .NET binder will fail to locate the value unless explicitly told where to look.
+::: callout info title:"<u>Note:</u> Route Parameters in Minimal APIs"
+Route parameter names are transformed by default, and handler parameters keep binding by their original names. OpenAPI documents and generated URLs use the transformed names:
 
-**Enabling Parameter Transformation** 
-To enable automatic casing for Minimal API route parameters, toggle this feature in your configuration:
+```csharp "Program.cs"
+builder.Services.AddMinimalApiConventions();
 
-```csharp
-app.UseAspNetConventions(options => {
-    // Default is "false" to prevent binding breaks
-    options.Route.MinimalApi.TransformRouteParameters = true;
-});
-```
+var app = builder.Build();
+var api = app.MapGroup("").WithAspNetConventions();
 
-**The Solution: Explicit Binding** 
-When transformation is enabled, you must use the `[FromRoute(Name = "...")]` attribute to manually map the transformed segment name back to your C# parameter:
-
-```csharp
-// The URL becomes: /user-account/{user-id}
-api.MapGet("/UserAccount/{userId}", ([FromRoute(Name = "user-id")] int userId) => {
-    // Parameter binding works
+// The route becomes: /user-account/{user-id}
+api.MapGet("/UserAccount/{userId}", (int userId) => {
+    // Binding still works: the value is also available under its original name
     return Results.Ok(new { userId });
 });
 ```
 
+If you bind with `[FromRoute(Name = "...")]`, use the **original** parameter name (`"userId"`), not the transformed one. To keep the original names in the route, set `options.Route.MinimalApi.TransformRouteParameters = false`.
 :::
 
 See [`MinimalApiRouteOptions`](../route-standardization/configuration.md#minimalapirouteoptions) for more information about Minimal APIs route customization.
@@ -117,8 +114,7 @@ Razor Pages often suffer from inconsistent URL structures due to folder nesting.
 
 The transformation applies to the page path and any parameters defined in `OnGet` / `OnPost` method signatures or `@page` directives. Additionally, it can transform properties marked with `[BindProperty]`.
 
-```csharp
-// Pages/UserProfile/EditAddress.cshtml.cs
+```csharp "Pages/UserProfile/EditAddress.cshtml.cs"
 public class EditAddressModel : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -139,7 +135,7 @@ public class EditAddressModel : PageModel
 
 If you need to keep property names in their original C# casing (e.g., for compatibility with external integrations), you can disable property-level transformation.
 
-```csharp
+```csharp "Program.cs"
 builder.Services
     .AddRazorPages()
     .AddAspNetConventions(e =>
@@ -205,11 +201,11 @@ Errors are categorized by `type` (e.g., `VALIDATION_ERROR`) and include a detail
 
 You can control the verbosity of your responses globally, such as hiding metadata in production or changing default messages.
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
-        // Change Json serialization to "snake_case"
+        // Change JSON serialization to "snake_case"
         options.Json.CaseStyle = CasingStyle.SnakeCase;
 
         // Hide metadata for cleaner responses

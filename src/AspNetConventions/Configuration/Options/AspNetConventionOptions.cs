@@ -6,7 +6,7 @@ namespace AspNetConventions.Configuration.Options
     /// Provides configuration options for applying ASP.NET conventions, including route naming, response formatting,
     /// JSON serialization, exception handling and lifecycle hooks.
     /// </summary>
-    public sealed class AspNetConventionOptions : ICloneable
+    public sealed class AspNetConventionOptions : IMinimalApiGroupOptions, ICloneable
     {
         /// <summary>
         /// Gets or sets the route naming convention options.

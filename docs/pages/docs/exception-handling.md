@@ -9,7 +9,7 @@
 Without centralized handling, exceptions lead to inconsistent error responses, duplicated error handling code, and missed logging opportunities.
 
 **Without AspNetConventions:**
-```csharp
+```csharp "UserController.cs"
 // Repeated try/catch in every controller
 [HttpGet("{id}")]
 public ActionResult GetUser(int id)
@@ -30,7 +30,7 @@ public ActionResult GetUser(int id)
 ```
 
 **With AspNetConventions:**
-```csharp
+```csharp "UserController.cs"
 // Clean controller code — exceptions handled automatically
 [HttpGet("{id}")]
 public ActionResult GetUser(int id)
@@ -85,6 +85,19 @@ Response written to the client
 
 Because the pipeline is shared, a mapper or hook registered once covers all three hosting models transparently.
 
+### Razor Pages {#razor-pages}
+
+A Razor Page is usually loaded by a browser, which expects HTML. So the JSON error response is only returned when the request accepts JSON, for example a `fetch` call to a page handler with `Accept: application/json`:
+
+| Request | Exception thrown in a page handler |
+|---|---|
+| Accepts JSON | JSON error response, built by the pipeline above |
+| Any other request, such as a browser loading the page | Handled by ASP.NET Core: the developer exception page in Development, or the error page set with `app.UseExceptionHandler("/Error")` |
+
+When the browser gets the error page, the [`TryHandleAsync`](./exception-handling/configuration.md#tryhandleasync) hook still runs, so your logging and telemetry see the exception.
+
+Exceptions thrown while rendering the page, in the `.cshtml`, are not handled by AspNetConventions. They always go to the ASP.NET Core error handling, whatever the request accepts.
+
 ---
 
 ## Built-in Exception Mappers {#built-in-exception-mappers}
@@ -105,10 +118,14 @@ The following exceptions are handled automatically:
 | `InvalidOperationException` | **409** Conflict | `INVALID_OPERATION` |
 | `ObjectDisposedException` | **410** Gone | `OBJECT_DISPOSED` |
 | `NotImplementedException` | **501** Not Implemented | `NOT_IMPLEMENTED` |
-| `TimeoutException` | **408** Request Timeout | `TIMEOUT` |
-| `TaskCanceledException` | **408** Request Timeout | `REQUEST_CANCELLED` |
-| `OperationCanceledException` | **408** Request Timeout | `OPERATION_CANCELLED` |
+| `TimeoutException` | **504** Gateway Timeout | `TIMEOUT` |
+| `TaskCanceledException` | **503** Service Unavailable | `REQUEST_CANCELLED` |
+| `OperationCanceledException` | **503** Service Unavailable | `OPERATION_CANCELLED` |
 | Any other exception | **500** Internal Server Error | `UNEXPECTED_ERROR` |
+
+::: callout info title:"<u>Note:</u> Cancellations and Timeouts"
+If the client disconnects, the cancellation isn't handled: no one is left to read the response. Timeouts and cancellations don't use **408**, because 408 means the client was too slow to send its request.
+:::
 
 ### Default Behavior {#default-behavior}
 

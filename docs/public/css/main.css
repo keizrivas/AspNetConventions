@@ -30,6 +30,10 @@
 }
 
 @layer base {
+  [x-cloak] {
+    display: none !important;
+  }
+
   body,
   html {
     @apply h-full m-0 bg-white text-slate-950 dark:bg-dark-400 dark:text-white antialiased 
@@ -80,7 +84,7 @@
 }
 
 .navbar-dropdown-item {
-  @apply max-md:hover:bg-slate-100 max-md:hover:dark:bg-dark-200 transition-colors text-slate-700 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white block rounded-lg py-2 px-3 md:px-4 md:py-1;
+  @apply max-md:hover:bg-slate-100 max-md:hover:dark:bg-dark-200 transition-colors text-slate-700 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white block rounded-lg py-2 px-3 md:px-3 md:py-1 md:whitespace-nowrap;
 }
 
 .animate-gradient {
@@ -127,6 +131,42 @@
 .bg-noise {
   background-image: url(data:image/png;base64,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);
 } 
+
+.reveal {
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.js-reveal .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.js-reveal .reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .js-reveal .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+.faq-item > summary {
+  list-style: none;
+}
+
+.faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item[open] .faq-icon-plus,
+.faq-item:not([open]) .faq-icon-minus {
+  display: none;
+}
 
 .card {
   --start: 0;
@@ -362,4 +402,273 @@
       @apply border-slate-400;
     }
   }
+}
+
+/* Before / After scrubber
+   The code panel is locked to the height of the "before" state, so collapsing a
+   line never moves anything outside the panel while the range input is dragged. */
+.diff-lines {
+  --diff-line-h: 1.5em;
+  display: flex;
+  flex-direction: column;
+  /* Locked so a line box can never be taller than the slot reserved for it. */
+  line-height: 1.5;
+  white-space: normal;
+  height: calc(var(--diff-count, 34) * var(--diff-line-h));
+}
+
+.dl {
+  flex: 0 0 auto;
+  height: var(--diff-line-h);
+  padding-left: calc(var(--i, 0) * 1ch);
+  white-space: pre;
+  overflow: hidden;
+  transform-origin: left top;
+  transition: height 0.35s ease, opacity 0.25s ease, transform 0.35s ease,
+    padding-left 0.35s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.dl:empty::after {
+  content: "\00a0";
+}
+
+.dl.is-dedented {
+  padding-left: calc((var(--i, 0) - 4) * 1ch);
+}
+
+.dl.is-doomed {
+  background-color: color-mix(in oklab, var(--color-rose-500) 14%, transparent);
+  box-shadow: inset 2px 0 0 var(--color-rose-500);
+}
+
+.dl.is-gone {
+  height: 0;
+  opacity: 0;
+  transform: scaleY(0.35);
+}
+
+.dl-swap {
+  display: grid;
+}
+
+.dl-swap > .dv {
+  grid-area: 1 / 1;
+  transition: opacity 0.3s ease;
+}
+
+.dl-swap > .dv-after {
+  opacity: 0;
+}
+
+.dl.is-swapped > .dv-before {
+  opacity: 0;
+}
+
+.dl.is-swapped > .dv-after {
+  opacity: 1;
+}
+
+.diff-range {
+  accent-color: var(--color-brand-purple);
+  @apply h-1.5 w-full cursor-pointer appearance-none rounded-full 
+    bg-slate-300 dark:bg-dark-50 outline-none;
+}
+
+.diff-play {
+  @apply items-center gap-2 cursor-pointer rounded-full border border-black/10 
+    dark:border-white/10 bg-black/2 dark:bg-white/5 px-3 py-1.5 text-xs font-medium 
+    whitespace-nowrap text-slate-700 dark:text-slate-300 transition-colors
+    hover:text-slate-950 dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/10;
+}
+
+.diff-play:focus-visible {
+  @apply outline-none ring-2 ring-brand-purple ring-offset-2 ring-offset-white dark:ring-offset-dark-400;
+}
+
+.diff-play[data-state="playing"] {
+  @apply cursor-default text-brand-purple;
+}
+
+.diff-play .dp-icon {
+  display: none;
+}
+
+.diff-play[data-state="idle"] .dp-play,
+.diff-play[data-state="playing"] .dp-playing,
+.diff-play[data-state="done"] .dp-reset {
+  display: inline-flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diff-play .animate-spin {
+    animation: none;
+  }
+}
+
+.diff-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: linear-gradient(to right, var(--color-brand-pink), var(--color-brand-purple));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.diff-range::-moz-range-thumb {
+  height: 1.15rem;
+  width: 1.15rem;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: linear-gradient(to right, var(--color-brand-pink), var(--color-brand-purple));
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+
+.diff-range:focus-visible {
+  @apply ring-2 ring-brand-purple ring-offset-2 ring-offset-white dark:ring-offset-dark-400;
+}
+
+.diff-benefit {
+  opacity: 0.4;
+  transition: opacity 0.3s ease;
+}
+
+.diff-benefit.is-lit {
+  opacity: 1;
+}
+
+/* Below the breakpoint the panel is a plain static diff: no scrubber, removed
+   lines struck through, and the benefit list in full underneath. */
+@media (max-width: 1023px) {
+  .diff-lines {
+    height: auto;
+  }
+
+  .dl {
+    height: auto !important;
+    padding-left: calc(var(--i, 0) * 1ch) !important;
+    opacity: 1 !important;
+    transform: none !important;
+    background: none !important;
+    box-shadow: none !important;
+    transition: none;
+  }
+
+  .dl[data-remove] {
+    opacity: 0.5 !important;
+    text-decoration: line-through;
+  }
+
+  .dl-swap {
+    display: block;
+  }
+
+  /* The rewritten line reads as a diff pair: old struck through, new below. */
+  .dl-swap > .dv {
+    display: block;
+  }
+
+  .dl-swap > .dv-before {
+    opacity: 0.5 !important;
+    text-decoration: line-through;
+  }
+
+  .dl-swap > .dv-after {
+    opacity: 1 !important;
+  }
+
+  .diff-benefit {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl,
+  .dl-swap > .dv {
+    transition: none;
+  }
+}
+
+/* Docs search
+   The modal markup, the runtime (assets/js/docmd-search.js) and the index are
+   the ones @docmd/plugin-search already builds for the documentation. Only the
+   styling lives here, because this page does not load docmd's stylesheet. */
+.docmd-search-trigger {
+  @apply w-full flex items-center gap-2 cursor-pointer rounded-lg py-2 px-3 md:px-3 md:py-1.5
+    transition-colors text-slate-700 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white
+    max-md:hover:bg-slate-100 max-md:hover:dark:bg-dark-200
+    md:border md:border-black/10 md:dark:border-white/10 md:bg-black/2 md:dark:bg-white/5;
+}
+
+.docmd-search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 1rem 1rem;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.docmd-search-box {
+  @apply w-full max-w-2xl overflow-hidden rounded-2xl border border-black/10 
+    dark:border-white/10 bg-white dark:bg-dark-200 shadow-2xl;
+}
+
+.docmd-search-header {
+  @apply flex items-center gap-3 border-b border-black/10 dark:border-white/10 px-4 py-3;
+}
+
+#docmd-search-input {
+  @apply w-full bg-transparent text-base outline-none placeholder:text-slate-500;
+}
+
+.docmd-search-close {
+  @apply cursor-pointer rounded-lg p-1 text-slate-600 dark:text-slate-400 
+    hover:bg-black/5 dark:hover:bg-white/10;
+}
+
+.docmd-search-results {
+  @apply max-h-[55vh] overflow-y-auto p-2;
+}
+
+.search-result-item {
+  @apply block rounded-xl px-3 py-2.5 no-underline;
+}
+
+.search-result-item:hover,
+.search-result-item.selected {
+  @apply bg-brand-purple/10;
+}
+
+.search-result-title {
+  @apply text-sm font-medium text-slate-900 dark:text-white;
+}
+
+.search-result-preview {
+  @apply mt-0.5 text-xs/5 text-slate-600 dark:text-slate-400;
+}
+
+.docmd-search-results mark {
+  @apply bg-transparent text-brand-purple;
+}
+
+.search-initial,
+.search-no-results,
+.search-error {
+  @apply px-3 py-6 text-center text-sm text-slate-600 dark:text-slate-400;
+}
+
+.docmd-search-footer {
+  @apply flex items-center justify-between gap-4 border-t border-black/10 
+    dark:border-white/10 px-4 py-2 text-xs text-slate-600 dark:text-slate-400;
+}
+
+.docmd-kbd {
+  @apply rounded-md border border-black/10 dark:border-white/10 bg-slate-100 
+    dark:bg-dark-100 px-1.5 py-0.5 font-mono text-[10px];
 }

@@ -85,14 +85,14 @@ namespace AspNetConventions.Routing
             }
 
             var slashPrefix = template.StartsWith('/') ? "/" : string.Empty;
-            var segments = template.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var segments = SplitSegments(template);
 
-            if (segments.Length == 0)
+            if (segments.Count == 0)
             {
                 return template;
             }
 
-            for (int i = 0; i < segments.Length; i++)
+            for (int i = 0; i < segments.Count; i++)
             {
                 var segment = segments[i];
 
@@ -137,10 +137,9 @@ namespace AspNetConventions.Routing
             ArgumentException.ThrowIfNullOrWhiteSpace(template, "The \"template\" param can't be null or white space");
 
             var caseConverter = options.Route.GetCaseConverter();
-            return RouteParameterPatterns.ForEachParam(template, (name, constraint) =>
+            return RenameRouteParameters(template, paramName =>
             {
                 // Create the route key
-                var paramName = RouteParameterPatterns.CleanParameterName(name);
                 var parameterContext = new RouteParameterContext(modelContext, paramName);
 
                 // Determine if parameter should be transformed
@@ -155,12 +154,91 @@ namespace AspNetConventions.Routing
                     }
                 }
 
-                var transformed = shouldTransformParameter
-                    ? caseConverter.Convert(name)
-                    : name;
-
-                return "{" + transformed + constraint + "}";
+                return shouldTransformParameter
+                    ? caseConverter.Convert(paramName)
+                    : paramName;
             });
+        }
+
+        /// <summary>
+        /// Renames the route parameters of a template, keeping catch-all (*) and optional (?) markers and constraints.
+        /// </summary>
+        /// <param name="template">The route template.</param>
+        /// <param name="rename">Returns the new name of a parameter, given its name without markers.</param>
+        /// <returns>The route template with its parameters renamed.</returns>
+        internal static string RenameRouteParameters(string template, Func<string, string> rename)
+        {
+            return RouteParameterPatterns.ForEachParam(template, (name, constraint) =>
+            {
+                var paramName = RouteParameterPatterns.CleanParameterName(name);
+
+                return "{" + name.Replace(paramName, rename(paramName), StringComparison.Ordinal) + constraint + "}";
+            });
+        }
+
+        /// <summary>
+        /// Splits a template into its non-empty segments, ignoring slashes inside parameter constraints.
+        /// </summary>
+        private static List<string> SplitSegments(string template)
+        {
+            var segments = new List<string>();
+            var start = 0;
+            var index = 0;
+
+            while (index < template.Length)
+            {
+                if (template[index] == '{')
+                {
+                    var end = FindParameterEnd(template, index);
+                    index = end == -1 ? index + 1 : end + 1;
+                    continue;
+                }
+
+                if (template[index] == '/')
+                {
+                    if (index > start)
+                    {
+                        segments.Add(template[start..index]);
+                    }
+
+                    start = index + 1;
+                }
+
+                index++;
+            }
+
+            if (start < template.Length)
+            {
+                segments.Add(template[start..]);
+            }
+
+            return segments;
+        }
+
+        /// <summary>
+        /// Finds the brace that closes a route parameter, skipping the escaped braces ({{ and }}) of its constraints.
+        /// </summary>
+        /// <returns>The index of the closing brace, or -1 when there is none.</returns>
+        private static int FindParameterEnd(string template, int openBraceIndex)
+        {
+            for (var i = openBraceIndex + 1; i < template.Length; i++)
+            {
+                if (template[i] is not ('{' or '}'))
+                {
+                    continue;
+                }
+
+                if (i + 1 < template.Length && template[i + 1] == template[i])
+                {
+                    i++;
+                }
+                else if (template[i] == '}')
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>
@@ -199,7 +277,7 @@ namespace AspNetConventions.Routing
                 }
 
                 // Find closing
-                int closeBraceIndex = segment.IndexOf('}', openBraceIndex);
+                int closeBraceIndex = FindParameterEnd(segment, openBraceIndex);
 
                 if (closeBraceIndex == -1)
                 {

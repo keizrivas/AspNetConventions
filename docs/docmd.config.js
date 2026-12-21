@@ -31,7 +31,7 @@ export default {
     },
     footer: {
       style: "minimal",
-      content: "Open Source under MIT License | ©2026 AspNetConventions."
+      content: "Open Source under MIT License | © 2026 AspNetConventions."
     }
   },
   theme: {
@@ -66,9 +66,14 @@ export default {
       defaultChangefreq: "weekly",
       defaultPriority: 0.8
     },
+    ai: {
+      assistant: false
+    },
     search: {},
     mermaid: {},
-    llms: {}
+    llms: {
+      fullContext: true
+    }
   },
   customJs: [
     '/assets/js/theme.js',
@@ -78,7 +83,7 @@ export default {
   navigation: [
     {
       title: "Introduction",
-      path: "docs/",
+      path: "/docs/",
       icon: "home"
     },
     {
@@ -88,21 +93,21 @@ export default {
       children: [
         {
           title: "Overview",
-          path: "docs/getting-started/"
+          path: "/docs/getting-started/"
         },
         {
           title: "Quick Start",
-          path: "docs/getting-started/quick-start"
+          path: "/docs/getting-started/quick-start"
         },
         {
           title: "Basic Usage",
-          path: "docs/getting-started/basic-usage"
+          path: "/docs/getting-started/basic-usage"
         }
       ]
     },
     {
       title: "Configuration Reference",
-      path: "docs/configuration-reference",
+      path: "/docs/configuration-reference",
       icon: "settings"
     },
     {
@@ -112,15 +117,15 @@ export default {
       children: [
         {
           title: "Overview",
-          path: "docs/route-standardization"
+          path: "/docs/route-standardization"
         },
         {
           title: "Parameter Binding",
-          path: "docs/route-standardization/parameter-binding"
+          path: "/docs/route-standardization/parameter-binding"
         },
         {
           title: "Configuration",
-          path: "docs/route-standardization/configuration"
+          path: "/docs/route-standardization/configuration"
         },
       ]
     },
@@ -131,23 +136,23 @@ export default {
       children: [
         {
           title: "Overview",
-          path: "docs/response-formatting"
+          path: "/docs/response-formatting"
         },
         {
           title: "ApiResults",
-          path: "docs/response-formatting/api-results"
+          path: "/docs/response-formatting/api-results"
         },
         {
           title: "Custom Response Builders",
-          path: "docs/response-formatting/custom-response-builders"
+          path: "/docs/response-formatting/custom-response-builders"
         },
         {
           title: "Metadata",
-          path: "docs/response-formatting/metadata"
+          path: "/docs/response-formatting/metadata"
         },
         {
           title: "Configuration",
-          path: "docs/response-formatting/configuration"
+          path: "/docs/response-formatting/configuration"
         },
       ]
     },
@@ -158,15 +163,15 @@ export default {
       children: [
         {
           title: "Overview",
-          path: "docs/exception-handling"
+          path: "/docs/exception-handling"
         },
         {
           title: "Exception Mappers",
-          path: "docs/exception-handling/exception-mappers"
+          path: "/docs/exception-handling/exception-mappers"
         },
         {
           title: "Configuration",
-          path: "docs/exception-handling/configuration"
+          path: "/docs/exception-handling/configuration"
         },
       ]
     },
@@ -177,34 +182,34 @@ export default {
       children: [
         {
           title: "Overview",
-          path: "docs/json-serialization"
+          path: "/docs/json-serialization"
         },
         {
           title: "Type Configuration",
-          path: "docs/json-serialization/type-configuration"
+          path: "/docs/json-serialization/type-configuration"
         },
         {
           title: "Serialization Options",
-          path: "docs/json-serialization/serialization-options"
+          path: "/docs/json-serialization/serialization-options"
         },
         {
           title: "Adapter & Extensions",
-          path: "docs/json-serialization/adapter-and-extensions"
+          path: "/docs/json-serialization/adapter-and-extensions"
         },
         {
           title: "Configuration",
-          path: "docs/json-serialization/configuration"
+          path: "/docs/json-serialization/configuration"
         },
       ]
     },
     {
       title: "Troubleshooting",
-      path: "docs/troubleshooting",
+      path: "/docs/troubleshooting",
       icon: "circle-help"
     },
     {
       title: "Extension methods",
-      path: "docs/extension-methods",
+      path: "/docs/extension-methods",
       icon: "puzzle"
     },
     {

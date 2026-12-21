@@ -1,8 +1,11 @@
+using System;
 using System.Net;
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Models;
+using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.Extensions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Logging;
@@ -11,21 +14,44 @@ using Microsoft.Extensions.Options;
 
 namespace AspNetConventions.Responses.Filters
 {
-    internal sealed class ResponseConventionFilter(IOptions<AspNetConventionOptions> options, ILogger<ResponseConventionFilter> logger) : ConventionOptions(options), IAsyncResultFilter
+    /// <summary>
+    /// Wraps MVC and Razor Pages object results in the configured response envelope, and turns
+    /// failures raised while the result is serialized into standardized error responses.
+    /// </summary>
+    internal sealed class ResponseConventionFilter(
+        IOptions<AspNetConventionOptions> options,
+        ILogger<ResponseConventionFilter> logger,
+        IExceptionResponseWriter? exceptionResponseWriter = null) : ConventionOptions(options), IAsyncResultFilter
     {
         private readonly ILogger<ResponseConventionFilter> _logger = logger ?? NullLogger<ResponseConventionFilter>.Instance;
 
         public async Task OnResultExecutionAsync(ResultExecutingContext context, ResultExecutionDelegate next)
         {
+            ArgumentNullException.ThrowIfNull(context);
+            ArgumentNullException.ThrowIfNull(next);
+
             CreateOptionSnapshot();
 
-            if (!Options.Response.IsEnabled ||
-                context.Result is not ObjectResult objectResult)
+            if (Options.Response.IsEnabled && context.Result is ObjectResult objectResult)
             {
-                await next().ConfigureAwait(false);
+                await WrapResponseAsync(context, objectResult).ConfigureAwait(false);
+            }
+
+            // Serialized results can fail while being written, after the exception filters ran
+            if (context.Result is ObjectResult or JsonResult)
+            {
+                await ExecuteSerializedResultAsync(context, next).ConfigureAwait(false);
                 return;
             }
 
+            await next().ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Wraps the payload of the object result in the configured response envelope.
+        /// </summary>
+        private async Task WrapResponseAsync(ResultExecutingContext context, ObjectResult objectResult)
+        {
             var payload = objectResult.Value;
 
             // Create http request context and attach to HttpContext items
@@ -40,7 +66,6 @@ namespace AspNetConventions.Responses.Filters
             // Check if the response is already wrapped
             if (responseFactory.IsWrappedResponse(payload))
             {
-                await next().ConfigureAwait(false);
                 return;
             }
 
@@ -55,8 +80,64 @@ namespace AspNetConventions.Responses.Filters
 
             objectResult.Value = response;
             objectResult.StatusCode = (int)statusCode;
+        }
 
-            await next().ConfigureAwait(false);
+        /// <summary>
+        /// Executes a serialized result, and writes a standardized error response if serialization
+        /// fails before the response has started.
+        /// </summary>
+        private async Task ExecuteSerializedResultAsync(ResultExecutingContext context, ResultExecutionDelegate next)
+        {
+            ResultExecutedContext executedContext;
+
+            try
+            {
+                executedContext = await next().ConfigureAwait(false);
+            }
+            catch (Exception exception) when (CanWriteErrorResponse(context.HttpContext))
+            {
+                if (!await TryWriteErrorResponseAsync(context.HttpContext, exception).ConfigureAwait(false))
+                {
+                    throw;
+                }
+
+                return;
+            }
+
+            if (executedContext.Exception != null
+                && !executedContext.ExceptionHandled
+                && CanWriteErrorResponse(context.HttpContext)
+                && await TryWriteErrorResponseAsync(context.HttpContext, executedContext.Exception).ConfigureAwait(false))
+            {
+                executedContext.ExceptionHandled = true;
+            }
+        }
+
+        private bool CanWriteErrorResponse(HttpContext httpContext)
+        {
+            return exceptionResponseWriter != null
+                && Options.ExceptionHandling.IsEnabled
+                && !httpContext.Response.HasStarted;
+        }
+
+        private async Task<bool> TryWriteErrorResponseAsync(HttpContext httpContext, Exception exception)
+        {
+            // Discard the partially formatted result
+            httpContext.Response.Clear();
+
+            try
+            {
+                return await exceptionResponseWriter!
+                    .TryWriteResponseAsync(httpContext, exception, httpContext.RequestAborted)
+                    .ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // The original exception is re-thrown by the caller
+            catch (Exception writeException)
+#pragma warning restore CA1031
+            {
+                _logger.LogException("Failed to write the error response for a result serialization failure", writeException);
+                return false;
+            }
         }
     }
 }

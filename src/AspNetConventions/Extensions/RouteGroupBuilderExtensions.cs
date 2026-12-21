@@ -1,11 +1,11 @@
 using System;
-using System.Text.Json;
+using System.Collections.Generic;
 using AspNetConventions.Configuration.Options;
-using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Handlers;
 using AspNetConventions.Routing.Transformation;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,9 +15,9 @@ using Microsoft.Extensions.Options;
 namespace AspNetConventions.Extensions
 {
     /// <summary>
-    /// Extension methods for IEndpointRouteBuilder.
+    /// Extension methods that apply AspNetConventions to the endpoints of a <see cref="RouteGroupBuilder"/>.
     /// </summary>
-    internal static partial class RouteGroupBuilderExtensions
+    internal static class RouteGroupBuilderExtensions
     {
         /// <summary>
         /// Applies route conventions to endpoints in the route group.
@@ -50,89 +50,99 @@ namespace AspNetConventions.Extensions
                     return;
                 }
 
+                // Controllers and Razor Pages mapped inside the group (e.g. group.MapControllers()) follow
+                // the MVC conventions, not the Minimal API ones.
+                if (IsMvcEndpoint(routeEndpointBuilder.Metadata))
+                {
+                    return;
+                }
+
                 transformer.TransformRoutePattern(routeEndpointBuilder);
             });
         }
 
         /// <summary>
-        /// Configures exception handling middleware for the web application.
+        /// Writes the exceptions thrown by the group's endpoints as error responses built from the group's options.
         /// </summary>
-        /// <param name="app">The web application to configure exception handling for.</param>
-        /// <param name="options">The AspNetConventions configuration options.</param>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="app"/> or <paramref name="options"/> is null.</exception>
+        /// <param name="group">The route group whose endpoints use <paramref name="options"/>.</param>
+        /// <param name="options">The AspNetConventions configuration options of the group.</param>
+        /// <param name="services">The application services.</param>
+        /// <exception cref="ArgumentNullException">
+        /// Thrown when <paramref name="group"/>, <paramref name="options"/> or <paramref name="services"/> is null.
+        /// </exception>
         /// <remarks>
-        /// This method configures the ASP.NET Core exception handling middleware to use AspNetConventions'
-        /// standardized exception handling. It creates a <see cref="GlobalExceptionHandler"/> to process
-        /// exceptions and return formatted error responses according to the configured options.
+        /// Each endpoint's request delegate is wrapped, so exceptions from parameter binding, endpoint filters, the
+        /// handler and its result are handled without middleware, and each group uses its own options. Error bodies
+        /// are serialized with the application-wide Minimal API JSON options, like the endpoints' successful responses.
+        /// Exceptions the options exclude are re-thrown, so the rest of the pipeline (for example the developer
+        /// exception page) still sees them.
         /// </remarks>
-        internal static void UseExceptionHandlingMiddleware(
-            this WebApplication app,
-            AspNetConventionOptions options)
+        internal static void UseExceptionHandling(
+            this RouteGroupBuilder group,
+            AspNetConventionOptions options,
+            IServiceProvider services)
         {
-            ArgumentNullException.ThrowIfNull(app);
+            ArgumentNullException.ThrowIfNull(group);
             ArgumentNullException.ThrowIfNull(options);
+            ArgumentNullException.ThrowIfNull(services);
 
-            // Get services
-            var logger = app.Services.GetService<ILogger<GlobalExceptionHandler>>()
-                ?? NullLogger<GlobalExceptionHandler>.Instance;
-            var serializer = app.Services.GetOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>()
-                .Value.SerializerOptions;
-
-            // Create the exception handler
-            var writer = app.Services.GetService<IExceptionResponseWriter>()
-                ?? new ExceptionResponseWriter(Options.Create(options), logger);
-
-            var handler = new GlobalExceptionHandler(writer);
-
-            app.UseExceptionHandler(exceptionHandlerApp =>
+            if (!options.ExceptionHandling.IsEnabled)
             {
-                exceptionHandlerApp.Run(async context =>
+                return;
+            }
+
+            var logger = services.GetService<ILogger<GlobalExceptionHandler>>()
+                ?? NullLogger<GlobalExceptionHandler>.Instance;
+
+            var writer = new ExceptionResponseWriter(Options.Create(options), logger)
+            {
+                SerializerOptions = services
+                    .GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value.SerializerOptions,
+            };
+
+            ((IEndpointConventionBuilder)group).Finally(builder =>
+            {
+                if (builder.RequestDelegate is not { } inner || IsMvcEndpoint(builder.Metadata))
                 {
-                    // Get the exception from the feature
-                    var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
+                    return;
+                }
 
-                    if (exceptionFeature == null)
+                builder.RequestDelegate = async context =>
+                {
+                    try
                     {
-                        // No exception found, set default status code
-                        context.Response.StatusCode = (int)options.Response.ErrorResponse.DefaultStatusCode;
-                        return;
+                        await inner(context).ConfigureAwait(false);
                     }
+                    catch (Exception exception) when (!context.Response.HasStarted)
+                    {
+                        var handled = await writer
+                            .TryWriteResponseAsync(context, exception, context.RequestAborted)
+                            .ConfigureAwait(false);
 
-                    await handler.TryHandleAsync(
-                        context,
-                        exceptionFeature.Error,
-                        context.RequestAborted).ConfigureAwait(false);
-                });
+                        // Excluded exceptions continue to the rest of the pipeline
+                        if (!handled)
+                        {
+                            throw;
+                        }
+                    }
+                };
             });
         }
 
         /// <summary>
-        /// Applies HTTP JSON options to the web application's existing JSON configuration.
+        /// Determines whether the endpoint belongs to a controller action or Razor Page.
         /// </summary>
-        /// <param name="app">The web application to configure JSON options for.</param>
-        /// <param name="options">The JSON serialization options to apply.</param>
-        /// <returns>The same <see cref="WebApplication"/> instance for method chaining.</returns>
-        /// <remarks>
-        /// This method applies AspNetConventions JSON serialization options to the existing HTTP JSON options
-        /// service. If the JSON options service is not available or options are disabled, the application is
-        /// returned unchanged.
-        /// </remarks>
-        internal static WebApplication UseHttpJsonOptions(this WebApplication app, JsonSerializationOptions options)
+        private static bool IsMvcEndpoint(IList<object> metadata)
         {
-            // Try to get the configured json options service
-            var httpJsonOptions = app.Services.GetService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()?.Value;
-            if (!options.IsEnabled || httpJsonOptions == null)
+            for (var i = 0; i < metadata.Count; i++)
             {
-                return app;
+                if (metadata[i] is ActionDescriptor)
+                {
+                    return true;
+                }
             }
 
-            // Apply json serializer options to existing service
-            if (options.GetSerializerOptions() is JsonSerializerOptions serializerOptions)
-            {
-                httpJsonOptions.SerializerOptions.ApplyFrom(serializerOptions);
-            }
-
-            return app;
+            return false;
         }
     }
 }

@@ -7,11 +7,13 @@ using AspNetConventions.ExceptionHandling.Filters;
 using AspNetConventions.ExceptionHandling.Handlers;
 using AspNetConventions.Responses.Filters;
 using AspNetConventions.Routing.Conventions;
+using AspNetConventions.Routing.ModelBinding;
 using AspNetConventions.Routing.Providers;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -37,6 +39,7 @@ namespace AspNetConventions.Extensions
             builder.Services.AddScoped<ControllerExceptionFilter>();
 
             // Register convention
+            builder.Services.TryAddSingleton<ComplexTypeRegistry>();
             builder.Services.AddSingleton<RouteControllerConvention>();
             builder.Services.AddSingleton<IValueProviderFactory, QueryValueProviderFactory>();
             builder.Services.AddSingleton<IBindingMetadataProvider, ComplexTypeBindingMetadataProvider>();
@@ -78,6 +81,19 @@ namespace AspNetConventions.Extensions
                 });
             });
 
+            return builder;
+        }
+
+        /// <summary>
+        /// Decorates the registered <see cref="LinkGenerator"/> so that route values passed with their original
+        /// names are matched to the transformed route parameter names during URL generation, including the
+        /// MVC and Razor Pages parameter names.
+        /// </summary>
+        /// <param name="builder">The <see cref="IMvcBuilder"/> to configure.</param>
+        /// <returns>The same <see cref="IMvcBuilder"/> instance so that additional calls can be chained.</returns>
+        internal static IMvcBuilder AddConventionLinkGenerator(this IMvcBuilder builder)
+        {
+            builder.Services.AddConventionLinkGenerator(includeMvcParameterNames: true);
             return builder;
         }
 
@@ -135,13 +151,9 @@ namespace AspNetConventions.Extensions
             builder.Services.AddScoped<RazorPageExceptionFilter>();
 
             // Register conventions
+            builder.Services.TryAddSingleton<ComplexTypeRegistry>();
             builder.Services.AddSingleton<RazorPageRouteConvention>();
             builder.Services.AddSingleton<RazorPageParameterConvention>();
-
-            // Add application model provider to pre-cache complex type metadata for Razor Page handler parameters
-            builder.Services.TryAddEnumerable(
-                ServiceDescriptor.Singleton<IPageApplicationModelProvider, ComplexTypePageApplicationModelProvider>()
-            );
 
             // Add razor pages conventions
             builder.Services.AddSingleton<IConfigureOptions<Microsoft.AspNetCore.Mvc.RazorPages.RazorPagesOptions>>(serviceProvider =>

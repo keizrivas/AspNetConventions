@@ -10,8 +10,13 @@ namespace AspNetConventions.Http.Models
     /// <typeparam name="TValue">
     /// The type of the value contained in the <see cref="ApiResult{TValue}"/>.
     /// </typeparam>
-    public sealed class HttpApiResult<TValue>(ApiResult<TValue> result) : IResult, IValueHttpResult
+    public sealed class HttpApiResult<TValue>(ApiResult<TValue> result) : IResult, IValueHttpResult, IStatusCodeHttpResult
     {
+        /// <summary>
+        /// Gets the HTTP status code of the wrapped <see cref="ApiResult{TValue}"/>.
+        /// </summary>
+        public int? StatusCode => (int)result.StatusCode;
+
         /// <summary>
         /// Gets the result value produced by the operation.
         /// </summary>

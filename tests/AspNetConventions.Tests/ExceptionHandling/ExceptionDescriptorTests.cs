@@ -36,6 +36,25 @@ public class ExceptionDescriptorTests
         Assert.Equal("email", descriptor.Value.Field);
     }
 
+    [Fact]
+    public void GenericVariant_SharesValueWithBaseDescriptor()
+    {
+        var errors = new ValidationErrors { Field = "email", Message = "Required" };
+        var descriptor = new ExceptionDescriptor<ValidationErrors> { Value = errors };
+
+        // The library reads descriptors through the base type
+        ExceptionDescriptor baseDescriptor = descriptor;
+        Assert.Same(errors, baseDescriptor.Value);
+
+        var replacement = new ValidationErrors { Field = "name", Message = "Too long" };
+        baseDescriptor.Value = replacement;
+        Assert.Same(replacement, descriptor.Value);
+
+        // A base value of another type reads as default through the typed property
+        baseDescriptor.Value = "not a ValidationErrors";
+        Assert.Null(descriptor.Value);
+    }
+
     private record ValidationErrors
     {
         public string Field { get; init; } = "";

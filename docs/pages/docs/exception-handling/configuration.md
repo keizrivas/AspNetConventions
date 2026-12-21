@@ -14,9 +14,9 @@ Controls how unhandled exceptions are caught, mapped, and formatted across the a
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables global exception handling. When `false`, exceptions propagate normally |
-| `Mappers` | `HashSet<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered custom exception mappers. Evaluated before the built-in default mapper |
-| `ExcludeStatusCodes` | `HashSet<HttpStatusCode>` | `[]` | HTTP status codes that should not be intercepted or reformatted |
-| `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally |
+| `Mappers` | `IList<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered custom exception mappers. Evaluated in insertion order, before the built-in mappers |
+| `ExcludeStatusCodes` | `HashSet<HttpStatusCode>` | `[]` | When a mapper returns one of these status codes, the exception is re-thrown instead of formatted |
+| `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally. Derived types are excluded too |
 | `Hooks` | [`ExceptionHandlingHooks`](#exceptionhandlinghooks) | `new()` | Hooks for intercepting the exception handling pipeline |
 
 ### ScanAssemblies {#scanassemblies}
@@ -42,7 +42,7 @@ See [Registering via Assembly Scanning](./exception-mappers.md#registering-via-a
 
 ### Disabling Exception Handling {#disabling-exception-handling}
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -61,35 +61,34 @@ options.ExceptionHandling.ExcludeStatusCodes.Add(HttpStatusCode.Unauthorized);
 options.ExceptionHandling.ExcludeStatusCodes.Add(HttpStatusCode.Forbidden);
 ```
 
-When a mapper returns an excluded status code, the exception is re-thrown to be handled by other middleware.
+When a mapper returns an excluded status code, the exception is re-thrown to be handled by other middleware. The check uses the status code returned by the mapper (after the `AfterMappingAsync` hook), not the current response status code.
 
 ### Excluding Exception Types {#excluding-exception-types}
 
-Allow specific exception types to bypass the handler entirely and propagate up the pipeline:
+Allow specific exception types to bypass the handler entirely and propagate up the pipeline. Types derived from an excluded type are excluded too, so this also covers `TaskCanceledException`:
 
 ```csharp
 options.ExceptionHandling.ExcludeException.Add(typeof(OperationCanceledException));
-options.ExceptionHandling.ExcludeException.Add(typeof(TaskCanceledException));
 ```
 
 ---
 
 ## IExceptionMapper {#iexceptionmapper}
 
-**Namespace:** `AspNetConventions.Core.Abstractions`
+**Namespace:** `AspNetConventions.ExceptionHandling.Abstractions`
 
 The contract that all exception mappers must implement. Custom mappers registered in [`ExceptionHandlingOptions`{.code-left}](#exceptionhandlingoptions)`.Mappers`{.code-right} must implement this interface.
 
 | Member | Signature | Description |
 |---|---|---|
-| `CanMap` | `(Exception) → bool` | Returns `true` if this mapper handles the given exception type |
-| `Map` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`)  →  `{.code-left .code-right}[`ExceptionDescriptor`{.code-right}](#exceptiondescriptor) | Produces the [`ExceptionDescriptor`](#exceptiondescriptor) that controls the error response |
+| `CanMapException` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`)  →  bool`{.code-right} | Returns `true` if this mapper handles the given exception |
+| `MapException` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`)  →  `{.code-left .code-right}[`ExceptionDescriptor`{.code-right}](#exceptiondescriptor) | Produces the [`ExceptionDescriptor`](#exceptiondescriptor) that controls the error response |
 
 ### Implementing IExceptionMapper {#implementing-iexceptionmapper}
 
 The recommended approach is to extend the abstract `ExceptionMapper<TException>` base class, which provides a strongly-typed implementation of `IExceptionMapper`:
 
-```csharp
+```csharp "OrderNotFoundExceptionMapper.cs"
 public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundException>
 {
     public override ExceptionDescriptor MapException(
@@ -108,13 +107,13 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
 
 For cases where you need to handle multiple exception types in a single mapper, implement `IExceptionMapper` directly:
 
-```csharp
+```csharp "PaymentExceptionMapper.cs"
 public class PaymentExceptionMapper : IExceptionMapper
 {
-    public bool CanMap(Exception exception) =>
+    public bool CanMapException(Exception exception, RequestDescriptor request) =>
         exception is PaymentFailedException or PaymentDeclinedException;
 
-    public ExceptionDescriptor Map(Exception exception, RequestDescriptor request)
+    public ExceptionDescriptor MapException(Exception exception, RequestDescriptor request)
     {
         var statusCode = exception is PaymentDeclinedException
             ? HttpStatusCode.UnprocessableEntity
@@ -130,13 +129,17 @@ public class PaymentExceptionMapper : IExceptionMapper
 }
 ```
 
+::: callout warning title:"<u>Do not widen</u> `ExceptionMapper<TException>.CanMapException`"
+`ExceptionMapper<TException>` only maps exceptions of type `TException`: it throws `InvalidOperationException` when asked to map any other type. Overriding `CanMapException` to accept additional exception types therefore fails at runtime. To handle several unrelated exception types in one mapper, implement `IExceptionMapper` directly as shown above. Overriding `CanMapException` to accept *fewer* exceptions (for example, based on the request) is safe.
+:::
+
 ---
 
 ### Registering Custom Mappers {#registering-custom-mappers}
 
 Add instances of your `ExceptionMapper<T>` implementations to the `Mappers` set:
 
-```csharp
+```csharp "Program.cs"
 builder.Services.AddControllers()
     .AddAspNetConventions(options =>
     {
@@ -153,6 +156,8 @@ When an exception is thrown, mappers are resolved in this order:
 1. **Custom mappers** in `Mappers`, evaluated in insertion order — first match wins
 2. **Built-in mappers** for `ArgumentNullException`, `ArgumentException`, `ValidationException`, etc.
 3. **DefaultExceptionMapper** as the final fallback (returns 500)
+
+Built-in mappers set the status code and type only. The exception message is used as the response message when exception details are enabled ([`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), which defaults to the Development environment). Otherwise the response uses `DefaultErrorMessage`, so exception messages are not disclosed in production by default. Custom mappers control the message themselves.
 
 ### Replacing Built-in Mappers {#replacing-built-in-mappers}
 
@@ -215,7 +220,7 @@ Hooks provide fine-grained control over the exception handling pipeline. All hoo
 
 | Property | Delegate Signature | Description |
 |---|---|---|
-| `TryHandleAsync` | `(Exception) → Task` | Global exception observer. Runs for every exception across Minimal APIs, MVC Controllers, and Razor Pages — without affecting the normal handling pipeline |
+| `TryHandleAsync` | `(Exception) → Task` | Global exception observer. Runs for the exceptions AspNetConventions handles across Minimal APIs, MVC Controllers, and Razor Pages — without affecting the normal handling pipeline |
 | `ShouldHandleAsync` | `(Exception, `{.code-left}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`) → Task<bool>`{.code-right} | Return `false` to skip handling for a specific exception |
 | `BeforeMappingAsync` | `(`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`, `{.code-left .code-right}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`) → Task<`{.code-left .code-right}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | Called before mapping. Can replace the mapper |
 | `AfterMappingAsync` | `(`{.code-left}[`ExceptionDescriptor`{.code-left .code-right}](#exceptiondescriptor)`, `{.code-left .code-right}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`, `{.code-left .code-right}[`RequestDescriptor`{.code-left .code-right}](../response-formatting/configuration.md#requestdescriptor)`) → Task<`{.code-right .code-left}[`ExceptionDescriptor`{.code-left .code-right}](#exceptiondescriptor)`>`{.code-right} | Called after mapping. Can modify the descriptor |
@@ -287,7 +292,13 @@ options.ExceptionHandling.Hooks.AfterMappingAsync = async (descriptor, mapper, r
 
 ### TryHandleAsync {#tryhandleasync}
 
-A global exception observer that runs for every unhandled exception across Minimal APIs, MVC Controllers, and Razor Pages. It does **not** override the pipeline — mapper resolution, logging, and response building all continue normally.
+A global exception observer that runs for the unhandled exceptions of Minimal APIs, MVC Controllers, and Razor Pages. It does **not** override the pipeline — mapper resolution, logging, and response building all continue normally.
+
+It also runs when a browser loads a Razor Page and the exception goes to the [ASP.NET Core error page](../exception-handling.md#razor-pages). It does not run for:
+
+- Exceptions listed in `ExcludeException`
+- Cancellations caused by the client disconnecting
+- Exceptions thrown while rendering a view or page (the `.cshtml`). They go to the ASP.NET Core error handling, and only reach this hook if the app calls `app.UseExceptionHandler()` without a path, which AspNetConventions configures
 
 Use it as a central place for cross-cutting concerns like structured logging, alerting, or telemetry:
 
@@ -302,7 +313,7 @@ options.ExceptionHandling.Hooks.TryHandleAsync = async (exception) =>
 };
 ```
 
-::: callout info Observer Only
+::: callout info title:"Observer Only"
 `TryHandleAsync` is a side-effect hook. It does not replace the mapper, modify the response, or short-circuit the pipeline. The normal exception handling flow always continues after it runs.
 :::
 

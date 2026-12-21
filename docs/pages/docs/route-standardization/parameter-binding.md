@@ -8,7 +8,7 @@ How **AspNetConventions** handles parameter transformation and model binding acr
 
 Parameter names are transformed in the URL, but **model binding always uses the original name**. **AspNetConventions** registers internal binding aliases, making the resolution transparent.
 
-```csharp
+```csharp "OrdersController.cs"
 // Route: GET /api/orders/get-by-user/{user-id}
 [HttpGet("GetByUser/{userId}")]
 public ActionResult GetByUser(int userId)   // binds from {user-id}
@@ -29,8 +29,8 @@ public ActionResult GetByUser(int userId)   // binds from {user-id}
 
 **Example with multiple binding sources:**
 
-```csharp
-// Route: POST /api/account/create/{tenant-id}?referral-code=
+```csharp "AccountsController.cs"
+// Route: POST /api/accounts/create/{tenant-id}?referral-code=
 [HttpPost("{tenantId}")]
 public ActionResult Create(
     [FromRoute] Guid tenantId,      // binds from {tenant-id}
@@ -80,6 +80,9 @@ public class PriceRange
     public decimal MaxPrice { get; set; }         // → max-price
 }
 ```
+
+### Generating URLs {#generating-urls}
+With the same call, links to the endpoint can use the original parameter name. `LinkGenerator.GetPathByName("GetUserAccount", new { userId = 42 })` and `Results.CreatedAtRoute("GetUserAccount", new { userId = 42 })` both produce `/user-account/42`. The renames are taken from the target endpoint itself, so each route group's own casing style is used.
 
 ### Binding Source Examples {#binding-source-examples}
 
@@ -187,7 +190,7 @@ public class ProductIdentifier
 
 == tab "[FromHeader]"
 
-::: callout warning ASP.NET Core Limitation
+::: callout warning title:"ASP.NET Core Limitation"
 ASP.NET Core does **not** support complex type binding with `[FromHeader]` by default. When you use `[FromHeader]` with a complex type, ASP.NET expects a single header value in a comma-separated format, not individual headers per property.
 :::
 
@@ -216,9 +219,9 @@ x-request-id: abc-123
 
 ## Custom Binding Names {#custom-binding-names}
 
-Some binding attributes allow you to explicitly define the parameter name via `IModelNameProvider`. When an explicit name is provided, **AspNetConventions** transforms it according to your configured casing style.
+Some binding attributes allow you to explicitly define the parameter name via `IModelNameProvider`. When an explicit name is provided, **AspNetConventions** transforms it according to your configured casing style. The exception is `[FromHeader(Name = "...")]`, which is always kept as written because header names are defined by the client.
 
-```csharp
+```csharp "ProfileController.cs"
 // Route: /api/profile/theme-generator/{accent-color}
 [HttpGet("[action]/{AccentColor}")]
 public ActionResult ThemeGenerator([FromRoute(Name = "AccentColor")] string color)
@@ -229,23 +232,93 @@ public ActionResult ThemeGenerator([FromRoute(Name = "AccentColor")] string colo
 
 ### Preserving Explicit Names {#preserving-explicit-names}
 
-To skip transformation for explicitly named parameters, enable [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions):
+#### MVC {#preserve-explicit-binding-names-mvc}
 
-```csharp
-// MVC Controllers
-options.Route.Controllers.PreserveExplicitBindingNames = true;
+By default, a name you set explicitly in a binding attribute is transformed like any other: `[FromRoute(Name = "user_id")]` binds from `{user-id}`. That is a problem when the name is part of a contract you can't change, such as a published API, a webhook payload, or an existing client that already sends `user_id`.
 
-// Razor Pages
-options.Route.RazorPages.PreserveExplicitBindingNames = true;
+Enable [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions) to keep those names exactly as written. It applies to any attribute that sets a `Name`, such as `[FromRoute]`, `[FromQuery]`, `[FromForm]` and `[ModelBinder]`:
+
+```csharp "Program.cs"
+
+builder.Services
+    .AddControllersWithViews()
+    .AddAspNetConventions(options =>
+    {
+        // MVC Controllers
+        options.Route.Controllers.PreserveExplicitBindingNames = true;
+
+        // Razor Pages
+        options.Route.RazorPages.PreserveExplicitBindingNames = true;
+    });
 ```
 
-```csharp
-// Route: /get-user/{user_id}  (parameter not transformed)
+```csharp "UsersController.cs"
+// Route: /get-user/{user_id}?sort_by=&page-size=
 [HttpGet("GetUser/{user_id}")]
-public ActionResult GetUser([FromRoute(Name = "user_id")] int userId)
+public ActionResult GetUser(
+    [FromRoute(Name = "user_id")] int userId,        // explicit: binds from {user_id}
+    [FromQuery(Name = "sort_by")] string? sortBy,    // explicit: binds from ?sort_by=
+    [FromQuery] int pageSize)                        // no explicit name: binds from ?page-size=
 {
-    return Ok(userId);
+    return Ok(new { userId, sortBy, pageSize });
 }
+```
+
+Only the explicit names are preserved. The rest of the route (`GetUser` → `get-user`) and parameters without an explicit name (`pageSize` → `page-size`) still follow your configured casing style:
+
+| Declaration | Default | With `PreserveExplicitBindingNames` |
+|---|---|---|
+| `[FromRoute(Name = "user_id")] int userId` | `{user-id}` | `{user_id}` |
+| `[FromQuery(Name = "sort_by")] string? sortBy` | `?sort-by=` | `?sort_by=` |
+| `[FromQuery] int pageSize` | `?page-size=` | `?page-size=` |
+
+For route parameters, the explicit name must match the placeholder in the route template (`{user_id}` above), as ASP.NET Core requires.
+
+#### Razor Pages {#preserve-explicit-binding-names-razor-pages}
+
+`options.Route.RazorPages.PreserveExplicitBindingNames` does the same for page model properties, handler parameters, and the matching parameters in the `@page` route:
+
+```csharp "Pages/Edit.cshtml.cs"
+public class EditModel : PageModel
+{
+    [BindProperty(SupportsGet = true, Name = "user_id")]
+    public int UserId { get; set; }        // explicit: binds from {user_id}
+
+    [BindProperty(Name = "source_device")]
+    public string? Source { get; set; }    // explicit: binds from form field "source_device"
+
+    [BindProperty]
+    public string? UserName { get; set; }  // no explicit name: binds from form field "user-name"
+}
+```
+
+```html "Pages/Edit.cshtml"
+@page "{user_id}"
+<!-- Route becomes: /edit/{user_id} -->
+@model EditModel
+
+<form method="post">
+    <input asp-for="Source" />    <!-- Generates name="source_device" -->
+    <input asp-for="UserName" />  <!-- Generates name="user-name" -->
+</form>
+```
+
+Route parameters are preserved only for pages compiled at build time, which is the default. With Razor runtime compilation and no build-time compilation, they are still transformed and won't match the preserved name.
+
+::: callout info title:"A complex type has one set of names"
+The property names of a complex type, and of the types nested in it, are the same everywhere in the application. Use the same settings for every page and controller that binds the type: if one is excluded and another isn't, the names are transformed for both.
+:::
+
+#### Minimal APIs {#preserve-explicit-binding-names-minimal-apis}
+Enable [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions) to keep the original name of any route parameter bound with an explicit `[FromRoute(Name = "...")]` (including properties of `[AsParameters]` types):
+
+```csharp
+var api = app.MapGroup("").WithAspNetConventions(options => {
+    options.Route.MinimalApi.PreserveExplicitBindingNames = true;
+});
+
+// GET user-account/{user_id} (parameter not transformed)
+api.MapGet("/UserAccount/{user_id}", ([FromRoute(Name = "user_id")] int userId) => Results.Ok(new { ... }));
 ```
 
 ### Complex Objects with Custom Names {#complex-objects-with-custom-names}
@@ -257,7 +330,7 @@ There are two levels of customization:
 
 **Both levels are transformed:**
 
-```csharp
+```csharp "ProductsController.cs"
 public class ProductFilter
 {
     public string CategoryName { get; set; }
@@ -285,7 +358,7 @@ public ActionResult Search([FromQuery(Name = "FilterBy")] ProductFilter filter)
 
 Override individual property names using `[ModelBinder(Name = "...")]`:
 
-```csharp
+```csharp "ProductsController.cs"
 public class SearchFilters
 {
     [ModelBinder(Name = "Category")]
@@ -322,13 +395,55 @@ When [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions)
 
 ---
 
+## Minimal APIs Parameter Binding {#minimal-apis-parameter-binding}
+
+Minimal API route parameters are transformed by default ([`TransformRouteParameters`](./configuration.md#minimalapirouteoptions)), and handler parameters keep their original names. ASP.NET Core generates a Minimal API handler's binding code from the original route template, so **AspNetConventions** also exposes every renamed route value under its original name when the endpoint runs:
+
+```csharp "Program.cs"
+builder.Services.AddMinimalApiConventions();
+
+var app = builder.Build();
+var api = app.MapGroup("").WithAspNetConventions();
+
+// Route: GET /orders/{order-id}
+api.MapGet("/Orders/{orderId}", (int orderId) => Results.Ok(orderId)) // binds from {order-id}
+   .WithName("GetOrder");
+```
+
+The value can also be read by its transformed name, for example `HttpContext.Request.RouteValues["order-id"]`.
+
+| Scenario | Name to use | Example |
+|---|---|---|
+| Handler parameter | Original | `(int orderId)` |
+| `[FromRoute(Name = "...")]` and `[AsParameters]` properties | Original | `[FromRoute(Name = "orderId")]` |
+| Reading route values | Either | `RouteValues["order-id"]` or `RouteValues["orderId"]` |
+| Generating URLs | Either | `Results.CreatedAtRoute("GetOrder", new { orderId = 42 })` → `/orders/42` |
+| OpenAPI document | Transformed | path parameter `order-id` |
+
+::: callout info title:"Middleware sees only the transformed name"
+The original-name values are added when the endpoint starts running, so endpoint handlers and endpoint filters see both names. Middleware that runs after routing but before the endpoint (authorization policies, rate limiting, custom middleware) sees only the transformed name, for example `RouteValues["order-id"]`.
+:::
+
+### OpenAPI, Swagger UI and Scalar {#openapi-swagger-ui-and-scalar-minimal-apis}
+The generated OpenAPI document describes `user-id` as a path parameter, so Swagger UI and Scalar send `/user-account/42`. ASP.NET Core alone would describe the handler parameter `userId` as a query string parameter, and those tools would send `/user-account/{user-id}?userId=42`. The services that correct this are registered by [`AddMinimalApiConventions()`](./getting-started.md#addminimalapiconventions) , which [`WithAspNetConventions()`](./getting-started.md#withaspnetconventions) requires.
+
+
+### Explicit binding names {#explicit-binding-names-minimal-apis}
+`[FromRoute(Name = "...")]` must use the **original** parameter name from the route template. ASP.NET Core validates the name against the original template at startup, so the transformed name (`"user-id"`) throws `InvalidOperationException: 'user-id' is not a route parameter.`
+
+```csharp
+api.MapGet("/UserAccount/{userId}", ([FromRoute(Name = "userId")] int id) => Results.Ok(new { id }));
+```
+
+
+---
+
 ## Razor Pages Property Binding {#razor-pages-property-binding}
 
 In Razor Pages, [`TransformPropertyNames`](./configuration.md#razorpagesrouteoptions) (enabled by default) transforms `[BindProperty]` names automatically, creating a seamless experience between standardized routes and your page models.
 
 ### Basic Property Binding {#basic-property-binding}
-```csharp
-// /Pages/Edit.cshtml.cs
+```csharp "Pages/Edit.cshtml.cs"
 public class EditModel : PageModel
 {
     [BindProperty(SupportsGet = true)]
@@ -342,8 +457,7 @@ public class EditModel : PageModel
 }
 ```
 
-```html
-<!-- /Pages/Edit.cshtml -->
+```html "Pages/Edit.cshtml"
 @page "{UserId}"
 <!-- Route becomes: /edit/{user-id}?source-device= -->
 @model EditModel
