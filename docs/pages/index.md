@@ -1,6 +1,5 @@
 ---
 title: "Home"
-description: "Convention-driven standardization for ASP.NET Core"
 noStyle: true
 components:
   meta: true
@@ -60,6 +59,30 @@ customHead: |
     ]
   }
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "AspNetConventions",
+    "alternateName": "Asp Net Conventions",
+    "description": "Convention-driven standardization for ASP.NET Core. Automatically standardizes routes, parameters, responses, JSON serialization, and exception handling with zero boilerplate.",
+    "url": "https://keizrivas.github.io/AspNetConventions/",
+    "codeRepository": "https://github.com/keizrivas/AspNetConventions",
+    "programmingLanguage": "C#",
+    "runtimePlatform": ".NET",
+    "license": "https://opensource.org/licenses/MIT",
+    "keywords": "ASP.NET Core, conventions, routing, web API, minimal API, JSON serialization, exception handling",
+    "author": {
+      "@type": "Person",
+      "name": "keizrivas",
+      "url": "https://github.com/keizrivas"
+    },
+    "sameAs": [
+      "https://www.nuget.org/packages/AspNetConventions",
+      "https://github.com/keizrivas/AspNetConventions"
+    ]
+  }
+  </script>
 ---
 
 <body x-data="{ 
@@ -79,7 +102,7 @@ this.isScrolled = window.scrollY > 20;
 
 <!-- Navbar -->
 <nav :class="isScrolled ? 'glass-nav py-3' : 'bg-transparent py-6'" class="fixed top-0 left-0 right-0 z-50 w-full border border-transparent transition-all duration-300">
-<div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
+<div class="max-w-7xl mx-auto px-4 md:px-6 flex items-center justify-between">
 <div class="flex flex-1 items-center">
 <a href="./" class="max-w-60 flex items-center gap-2">
 <img src="assets/images/logo_light.svg" alt="AspNetConventions" class="dark:hidden block">
@@ -99,7 +122,7 @@ Documentation
 </a>
 </li>
 <li class="w-full">
-<a href="./docs/getting-started/" class="navbar-dropdown-item">
+<a href="./docs/getting-started/quick-start" class="navbar-dropdown-item">
 Getting Started
 </a>
 </li>
@@ -146,7 +169,7 @@ Getting Started
 </nav>
 
 <!-- Hero Section -->
-<section class="relative py-24 px-6 w-full overflow-hidden z-10">
+<section class="relative py-24 px-4 md:px-6 w-full overflow-hidden z-10">
 <div class="absolute top-0 left-1/2 -translate-y-1/2 -translate-x-1/2  w-full max-w-4xl h-40 bg-brand-purple/25 dark:bg-brand-purple/10 blur-[120px] rounded-full -z-10"></div>
 <div class="max-w-7xl mx-auto text-center">
 <a class="package-box mb-8"
@@ -158,6 +181,7 @@ href="https://www.nuget.org/packages/AspNetConventions" target="_blank" rel="noo
 <span class="font-mono" x-text="$store.packageMetadata.version"></span> Now available
 </a>
 <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight leading-tight mb-6">
+<span class="block text-xl md:text-2xl font-semibold tracking-normal text-slate-500 dark:text-slate-400 mb-4">AspNetConventions</span>
 Stop writing
 <br>
 <span class="bg-linear-to-r from-brand-pink via-purple-500 to-brand-purple text-transparent bg-clip-text animate-gradient">
@@ -169,7 +193,7 @@ Routing, responses, exceptions and JSON standardized across your
 ASP.NET Core API with one extension method.
 </p>
 <div class="flex flex-wrap justify-center items-center gap-4">
-<a href="./docs" class="group relative inline-flex items-center justify-center overflow-hidden rounded-full duration-500 font-medium text-white bg-slate-950 dark:text-slate-950 dark:bg-white h-12 px-6">
+<a href="./docs/getting-started/quick-start/" class="group relative inline-flex items-center justify-center overflow-hidden rounded-full duration-500 font-medium text-white bg-slate-950 dark:text-slate-950 dark:bg-white h-12 px-6">
 <div class="relative inline-flex translate-x-0 items-center transition group-hover:-translate-x-6">
 <div class="absolute translate-x-0 opacity-100 transition group-hover:-translate-x-6 group-hover:opacity-0">
 <i data-lucide="book_open_text" class="w-4.5 h-4.5"></i>
@@ -217,7 +241,7 @@ dotnet add package AspNetConventions
 
 <!-- features Section -->
 <section id="features" class="pt-20 pb-24 w-full bg-slate-100 dark:bg-dark-200">
-<div class="mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-none lg:px-12 xl:px-20">
+<div class="mx-auto max-w-2xl px-4 md:px-6 lg:max-w-none lg:px-12 xl:px-20">
 <h2 class="text-base/7 font-semibold text-brand-purple mb-4">
 Features
 </h2>
@@ -228,7 +252,7 @@ Four conventions. One call. Every endpoint.
 All four are on by default, and each one switches off on its own through
 <span class="font-mono text-xs">IsEnabled</span>, take the whole set or only the parts you want.
 </p>
-<div class="mt-10 grid gap-4 sm:mt-16 lg:grid-cols-3 lg:grid-rows-2">
+<div class="mt-10 grid grid-cols-1 gap-4 sm:mt-16 lg:grid-cols-3 lg:grid-rows-2">
 <div class="card relative lg:row-span-2 before:lg:rounded-l-4xl! after:lg:rounded-l-4xl!">
 <div class="glow"></div>
 <div class="relative flex h-full flex-col lg:rounded-l-4xl overflow-hidden">
@@ -268,7 +292,7 @@ UsersController.cs
 More transformations
 </p>
 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
-<div class="text-slate-600 dark:text-slate-400 break-all">UserProfileController</div>
+<div class="text-slate-600 dark:text-slate-400 break-all">[controller] | <span class="opacity-50">UserProfileController</span></div>
 <div class="flex items-center gap-1.5 mt-1">
 <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
 <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
@@ -276,7 +300,7 @@ More transformations
 </div>
 </div>
 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
-<div class="text-slate-600 dark:text-slate-400 break-all">GetAllItems()</div>
+<div class="text-slate-600 dark:text-slate-400 break-all">[action] | <span class="opacity-50">GetAllItems()</span></div>
 <div class="flex items-center gap-1.5 mt-1">
 <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
 <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
@@ -314,14 +338,14 @@ A safety net that intercepts, maps and formats every failure.
 </p>
 </a>
 <div class="flex-1 px-4 sm:px-10 py-5 relative">
-<div class="relative flex flex-col gap-2.5 z-10 pr-24 lg:pr-2 xl:pr-18">
-<div class="flex gap-2 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2">
+<div class="relative flex flex-col gap-2.5 z-10">
+<div class="flex gap-2 max-w-62.5 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2">
 <i data-lucide="info" class="text-pink-500 w-5 min-w-5 h-5"></i> ValidationException
 </div>
-<div class="flex gap-2 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2 ml-4 -mr-4">
+<div class="flex gap-2 max-w-62.5 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2 ml-4 -mr-4">
 <i data-lucide="bug" class="text-pink-500 w-5 min-w-5 h-5"></i> ArgumentNullException
 </div>
-<div class="flex gap-2 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2">
+<div class="flex gap-2 max-w-62.5 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2">
 <i data-lucide="shield-alert" class="text-pink-500 w-5 min-w-5 h-5"></i> SecurityException
 </div>
 </div>
@@ -417,7 +441,7 @@ x-text="index + 1">
 
 <!-- Section divider -->
 <div aria-hidden="true" class="relative w-full overflow-hidden">
-<div class="mx-auto max-w-7xl px-6">
+<div class="mx-auto max-w-7xl px-4 md:px-6">
 <div class="h-px w-full bg-linear-to-r from-transparent via-brand-purple/40 to-transparent"></div>
 </div>
 <img src="assets/images/logo_3d-alpha.png" alt=""
@@ -425,7 +449,7 @@ class="pointer-events-none absolute -top-14 right-6 sm:right-16 w-28 sm:w-36 rot
 </div>
 
 <!-- FAQ Section -->
-<section id="faq" class="py-20 px-6 w-full">
+<section id="faq" class="py-20 px-4 md:px-6 w-full">
 <div class="mx-auto max-w-3xl">
 <p class="text-2xl sm:text-4xl font-semibold tracking-tight text-balance reveal">
 Questions worth asking first.
@@ -491,8 +515,8 @@ No. The package references only the <span class="font-mono text-xs wrap-break-wo
 </section>
 
 <!-- Final CTA Section -->
-<section id="get-started" class="relative pb-20 pt-10 overflow-hidden mx-auto max-w-2xl px-0.5 min-[360px] md:px-6 lg:max-w-none lg:px-12 xl:px-20 z-10">
-<div class="card card-gradient rounded-4xl relative mx-auto max-w-5xlW text-white overflow-hidden reveal">
+<section id="get-started" class="relative pb-20 pt-10 overflow-hidden mx-auto max-w-2xl px-4 md:px-6 lg:max-w-none lg:px-12 xl:px-20 z-10">
+<div class="card card-gradient rounded-4xl relative mx-auto max-w-5xl text-white overflow-hidden reveal">
 <div class="glow"></div>
 <div class="bg-noise absolute inset-px rounded-4xl opacity-75 bg-black/25 dark:bg-black/50"></div>
 <div class="relative flex flex-col items-center text-center px-6 py-14 sm:px-12">
@@ -533,7 +557,7 @@ GitHub
 
 <!-- Footer -->
 <footer>
-<div class="mx-auto w-full max-w-7xl p-4 py-6 lg:py-8">
+<div class="mx-auto w-full max-w-7xl p-4 md:px-6 py-6 lg:py-8">
 <div class="md:flex md:justify-between md:items-center">
 <div class="mb-6 md:mb-0">
 <a href="./" class="flex items-center">

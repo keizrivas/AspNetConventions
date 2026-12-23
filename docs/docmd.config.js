@@ -46,7 +46,6 @@ export default {
   autoTitleFromH1: true,
   copyCode: true,
   pageNavigation: true,
-  customJs: [],
   editLink: {
     enabled: false,
     baseUrl: "https://github.com/keizrivas/AspNetConventions/edit/main/docs",

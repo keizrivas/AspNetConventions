@@ -53,7 +53,7 @@
 }
 
 .sidebar {
-  padding: .5em;
+  padding: .25em;
 }
 
 .sidebar nav li a.active {
@@ -98,18 +98,6 @@
 
 .sidebar-nav .nav-external-icon {
   margin-left: auto;
-}
-
-@media (max-width: 768px) {
-  .sidebar-header {
-    height: 4em;
-  }
-  .sidebar-menu-button {
-    margin-top: 0px;
-  }
-  .sidebar::before {
-    display: none;
-  }
 }
 
 .logo-link {
@@ -369,4 +357,25 @@ code {
 
 .less-mt {
   margin-top: -1.5rem;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    height: 5rem;
+  }
+  .sidebar-header {
+    height: 4em;
+  }
+  .sidebar-menu-button {
+    margin-top: 0px;
+  }
+  .sidebar::before {
+    display: none;
+  }
+  .logo-link {
+    padding: 1.25rem;
+  }
+  .mobile-view {
+    padding: 1rem;
+  }
 }
