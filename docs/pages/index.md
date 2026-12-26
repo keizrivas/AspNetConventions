@@ -18,18 +18,18 @@ customHead: |
     "mainEntity": [
       {
         "@type": "Question",
-        "name": "Will it break my existing routes?",
+        "name": "Do I have to rewrite my existing routes?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Route standardization only rewrites what the framework already generates: route tokens such as [controller] and [action], and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments, the library registers binding aliases, so int userId still binds from {user-id}. If a controller has to keep its current URLs, add it to Route.Controllers.ExcludeControllers, or set Route.IsEnabled = false and use the other conventions on their own."
+          "text": "No. Your controllers, route attributes and action parameters stay as they are. AspNetConventions transforms the routes at startup and keeps model binding working, so int userId still binds from {user-id}. Links generated with Url.Action or the asp-* tag helpers follow the new routes automatically. URLs you hardcoded may need updating, because the public URL can change: /api/UserProfile becomes /api/user-profile."
         }
       },
       {
         "@type": "Question",
-        "name": "Can I turn a convention off, or exclude one controller?",
+        "name": "Can I use it in an existing API?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Both. Route standardization, response formatting, JSON serialization and exception handling are on by default and each switches off on its own: Route.IsEnabled, Response.IsEnabled, Json.IsEnabled, ExceptionHandling.IsEnabled. Narrower exclusions exist at every level: ExcludeControllers and ExcludeAreas for MVC, MinimalApi.ExcludeTags / ExcludeRoutePatterns for Minimal APIs, ExcludeException and ExcludeStatusCodes for error handling, and the Response.Hooks.ShouldWrapResponseAsync hook, which decides per request so you can skip any single endpoint."
+          "text": "Yes, one convention at a time. Route standardization, response formatting, JSON serialization and exception handling each switch off on their own (Route.IsEnabled, Response.IsEnabled, Json.IsEnabled, ExceptionHandling.IsEnabled). Endpoints your clients already call can keep their contract: exclude them with ExcludeControllers or ExcludeAreas, map them on a Minimal API group without WithAspNetConventions(), and skip the envelope and error format per request with the ShouldWrapResponseAsync and ShouldHandleAsync hooks. Before enabling routes and JSON, check that renamed query string keys and the stricter JSON defaults won't affect existing clients."
         }
       },
       {
@@ -292,27 +292,27 @@ UsersController.cs
 More transformations
 </p>
 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
-<div class="text-slate-600 dark:text-slate-400 break-all">[controller] | <span class="opacity-50">UserProfileController</span></div>
+<div class="text-slate-700 dark:text-slate-500 break-all">[controller] | <span class="opacity-80 dark:opacity-60">UserProfileController</span></div>
 <div class="flex items-center gap-1.5 mt-1">
 <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
 <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
-<span class="text-slate-600 dark:text-slate-400 break-all">/user-profile</span>
+<span class="text-slate-700 dark:text-slate-500 break-all">/user-profile</span>
 </div>
 </div>
 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
-<div class="text-slate-600 dark:text-slate-400 break-all">[action] | <span class="opacity-50">GetAllItems()</span></div>
+<div class="text-slate-700 dark:text-slate-500 break-all">[action] | <span class="opacity-80 dark:opacity-60">GetAllItems()</span></div>
 <div class="flex items-center gap-1.5 mt-1">
 <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
 <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
-<span class="text-slate-600 dark:text-slate-400 break-all">/get-all-items</span>
+<span class="text-slate-700 dark:text-slate-500 break-all">/get-all-items</span>
 </div>
 </div>
 <div class="bg-glass shadow-lg rounded-xl px-3 py-2 font-mono text-xs">
-<div class="text-slate-600 dark:text-slate-400 break-all">[HttpGet("{userId:int}")]</div>
+<div class="text-slate-700 dark:text-slate-500 break-all">[HttpGet("{userId:int}")]</div>
 <div class="flex items-center gap-1.5 mt-1">
 <i data-lucide="corner-down-right" class="w-3.5 h-3.5 min-w-3.5 text-brand-purple"></i>
 <span class="font-sans font-medium text-purple-600 dark:text-purple-300">GET</span>
-<span class="text-slate-600 dark:text-slate-400 break-all">/{user-id:int}</span>
+<span class="text-slate-700 dark:text-slate-500 break-all">/{user-id:int}</span>
 </div>
 </div>
 </div>
@@ -329,7 +329,8 @@ More transformations
 <div class="card max-lg:row-start-1 before:max-lg:rounded-t-4xl! after:max-lg:rounded-t-4xl!">
 <div class="glow"></div>
 <div class="relative flex h-full flex-col rounded-2xl max-lg:rounded-t-4xl min-h-72 overflow-hidden">
-<a href="./docs/exception-handling/" class="group px-4 pt-8 sm:px-10 sm:pt-10">
+<img src="./assets/images/error.svg" alt="" class="absolute h-42 bottom-8 right-8 opacity-75" />
+<a href="./docs/exception-handling/" class="group px-4 pt-8 sm:px-10 sm:pt-10 z-10">
 <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> Exception Handling
 </p>
@@ -349,14 +350,14 @@ A safety net that intercepts, maps and formats every failure.
 <i data-lucide="shield-alert" class="text-pink-500 w-5 min-w-5 h-5"></i> SecurityException
 </div>
 </div>
-<img src="./assets/images/error.svg" alt="" class="absolute h-42 bottom-8 right-8 opacity-75" />
 </div>
 </div>
 </div>
 <div class="card relative max-lg:row-start-3 lg:col-start-2 lg:row-start-2">
 <div class="glow"></div>
 <div class="relative flex flex-col h-full min-h-72 rounded-2xl overflow-hidden">
-<a href="./docs/json-serialization/" class="group px-4 pt-8 sm:px-10 sm:pt-10">
+<img src="./assets/images/json.svg" alt="" class="absolute h-52 bottom-8 right-8 opacity-75" />
+<a href="./docs/json-serialization/" class="group px-4 pt-8 sm:px-10 sm:pt-10 z-10">
 <p class="group-hover:underline flex items-center mt-2 text-lg font-medium tracking-tight max-lg:text-center">
 <i data-lucide="link" class="w-4.5 h-4.5 mr-2"></i> JSON Serialization
 </p>
@@ -382,7 +383,6 @@ class="inline-flex items-center gap-1 mt-3 font-mono text-sm text-brand-purple h
 </a>
 </div>
 </div>
-<img src="./assets/images/json.svg" alt="" class="absolute h-52 bottom-8 right-8 opacity-75" />
 </div>
 </div>
 </div>
@@ -458,23 +458,28 @@ Questions worth asking first.
 <details class="faq-item card relative reveal" open>
 <div class="glow"></div>
 <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
-Will it break my existing routes?
+Do I have to rewrite my existing routes?
 <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
 <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
 </summary>
 <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-No. Route standardization only rewrites what the framework already generates: route tokens such as <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[controller]</span> and <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">[action]</span>, and route parameter names, which become kebab-case by default. Literal segments you typed yourself are left as written, and renamed segments keep binding to the original arguments, the library registers binding aliases, so <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">int userId</span> still binds from <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">{user-id}</span>.
+No. Your controllers, route attributes and action parameters stay as they are. <b>AspNetConventions</b> transforms the routes at startup and keeps model binding working, so <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">int userId</span> still binds from 
+<span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">{user-id}</span>.
+
+Links generated with <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Url.Action</span> or the <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">asp-*</span> tag helpers follow the new routes automatically. URLs you hardcoded may need updating, because the public URL can change: <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">/api/UserProfile</span> becomes <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">/api/user-profile</span>.
 </p>
 </details>
 <details class="faq-item card relative reveal">
 <div class="glow"></div>
 <summary class="relative flex items-center justify-between gap-4 cursor-pointer rounded-2xl px-5 py-4 text-left text-base font-medium tracking-tight">
-Can I turn a convention off, or exclude one controller?
+Can I use it in an existing API?
 <span class="faq-icon-plus text-brand-purple"><i data-lucide="plus" class="w-4.5 h-4.5"></i></span>
 <span class="faq-icon-minus text-brand-purple"><i data-lucide="minus" class="w-4.5 h-4.5"></i></span>
 </summary>
 <p class="relative px-5 pb-5 -mt-1 text-sm/6 text-slate-600 dark:text-slate-400">
-Yes. Route standardization, response formatting, JSON serialization and exception handling are <b>on</b> by default and each switches off on its own: <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Route.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Response.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Json.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ExceptionHandling.IsEnabled</span>.
+Yes, one convention at a time. Each feature switches off on its own: <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Route.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Response.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">Json.IsEnabled</span>, <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ExceptionHandling.IsEnabled</span>.
+
+Endpoints your clients already call can keep their contract: exclude them with <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ExcludeControllers</span> or <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ExcludeAreas</span>, map them on a Minimal API group without <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">WithAspNetConventions()</span>, and skip the envelope and error format per request with the <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ShouldWrapResponseAsync</span> and <span class="font-mono text-xs wrap-break-word text-slate-800 dark:text-slate-200 bg-black/10 dark:bg-black/25 rounded py-0.5 px-1">ShouldHandleAsync</span> hooks. Before enabling routes and JSON, check that renamed query string keys and the stricter JSON defaults won't affect existing clients. See the <a href="./docs/existing-apis" class="text-brand-purple hover:underline">Existing &amp; Legacy APIs</a> guide.
 </p>
 </details>
 <details class="faq-item card relative reveal">

@@ -93,3 +93,7 @@ builder.Services.AddControllers().AddAspNetConventions();
 ```
 
 See [AspNetConventionsOptions](./configuration-reference.md#aspnetconventionoptions) for more info about default settings.
+
+::: callout info title:"<u>Adding it to an existing API?</u>"
+The defaults can change what existing clients see: URLs, query string keys, response bodies, error bodies and JSON handling. See [Existing & Legacy APIs](./existing-apis.md) to adopt the conventions one feature at a time without breaking current clients.
+:::

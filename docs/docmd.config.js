@@ -202,6 +202,11 @@ export default {
       ]
     },
     {
+      title: "Existing & Legacy APIs",
+      path: "/docs/existing-apis",
+      icon: "history"
+    },
+    {
       title: "Troubleshooting",
       path: "/docs/troubleshooting",
       icon: "circle-help"

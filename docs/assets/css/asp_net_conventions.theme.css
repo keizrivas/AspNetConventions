@@ -4,7 +4,10 @@
 :root {
   --primary-color: #ad46ff !important;
   --link-color: #ad46ff !important;
+  --link-color-hover: #b76cff !important;
   --accent-color: #ad46ff !important;
+  --menubar-link-hover-bg: rgba(158, 93, 236, 0.1) !important;
+  --sidebar-link-active-bg: rgba(158, 93, 236, 0.1) !important;
   --text-color: #030712;
   --sidebar-text: #030712;
   --code-bg : #f3f4f6;
@@ -23,6 +26,7 @@
 :root[data-theme=dark] {
   --primary-color: #9e5dec !important;
   --link-color: #9e5dec !important;
+  --link-color-hover: #b76cff !important;
   --accent-color: #9e5dec !important;
   color-scheme: dark;
 }
@@ -359,6 +363,10 @@ code {
   margin-top: -1.5rem;
 }
 
+.page-navigation {
+  flex-direction: row;
+}
+
 @media (max-width: 768px) {
   .sidebar {
     height: 5rem;
@@ -379,3 +387,4 @@ code {
     padding: 1rem;
   }
 }
+
