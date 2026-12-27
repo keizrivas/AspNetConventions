@@ -8,6 +8,7 @@ using AspNetConventions.Extensions;
 using AspNetConventions.Http.Services;
 using AspNetConventions.Responses;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -84,14 +85,22 @@ namespace AspNetConventions.ExceptionHandling
             // Set original exception
             exceptionDescriptor.Exception = exception;
 
-            // Built-in mappers only set the status code and type. Expose the exception message
-            // under the same rule that governs exception details, so it is not disclosed by default
-            // outside development.
+            // Built-in mappers, and mapped types without a message, only set the status code and type.
+            // Expose the exception message under the same rule that governs exception details, so it is
+            // not disclosed by default outside development.
             if (exceptionDescriptor.Message == null
-                && mapper is DefaultExceptionMapper
-                && (options.Response.ErrorResponse.IncludeExceptionDetails ?? requestDescriptor.IsDevelopment))
+                && mapper is (DefaultExceptionMapper or MappedExceptionMapper))
             {
-                exceptionDescriptor.Message = exception.Message;
+                if (options.Response.ErrorResponse.IncludeExceptionDetails ?? requestDescriptor.IsDevelopment)
+                {
+                    exceptionDescriptor.Message = exception.Message;
+                }
+                else if (mapper is MappedExceptionMapper && exceptionDescriptor.StatusCode is HttpStatusCode mapped)
+                {
+                    // Empty for non-standard status codes, which use the default message
+                    var reasonPhrase = ReasonPhrases.GetReasonPhrase((int)mapped);
+                    exceptionDescriptor.Message = reasonPhrase.Length > 0 ? reasonPhrase : null;
+                }
             }
 
             // Use default data if not set

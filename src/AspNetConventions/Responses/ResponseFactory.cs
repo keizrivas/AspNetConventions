@@ -233,9 +233,8 @@ namespace AspNetConventions.Responses
 
             var metadata = (Metadata)_requestDescriptor;
 
-            // Include exception details when applicable
+            // Include exception details when applicable. ShouldLog only controls logging.
             if (exceptionDescriptor?.Exception != null
-                && exceptionDescriptor.ShouldLog
                 && (Options.Response.ErrorResponse.IncludeExceptionDetails ?? _requestDescriptor.IsDevelopment))
             {
                 if (Options.Response.ErrorResponse.IncludeExceptionDetails == true && !_requestDescriptor.IsDevelopment)

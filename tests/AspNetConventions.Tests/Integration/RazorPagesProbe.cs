@@ -130,4 +130,6 @@ public class ProbeThrowModel : PageModel
     public void OnGet() => throw new KeyNotFoundException("No probe for this key.");
 
     public IActionResult OnGetData() => throw new KeyNotFoundException("No probe data for this key.");
+
+    public IActionResult OnGetNamed(string name) => throw ProbeExceptions.Create(name);
 }

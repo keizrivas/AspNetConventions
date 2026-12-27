@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.IO;
 using System.Net;
-using System.Security;
 using System.Threading.Tasks;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Models;
@@ -12,32 +10,18 @@ using AspNetConventions.Http.Services;
 namespace AspNetConventions.ExceptionHandling.Mappers
 {
     /// <summary>
-    /// Standard exception mapper for common .NET exceptions.
+    /// Standard exception mapper for the .NET exceptions whose meaning does not depend on the application.
     /// </summary>
+    /// <remarks>
+    /// Exceptions such as <see cref="KeyNotFoundException"/> or <see cref="ArgumentException"/> are not mapped to a
+    /// client error, because they usually reveal a server bug. They fall back to the default error response unless
+    /// the application maps them.
+    /// </remarks>
     internal sealed class DefaultExceptionMapper : IExceptionMapper
     {
         private static readonly Dictionary<Type, (HttpStatusCode StatusCode, string ErrorType)> _exceptionMappings = new()
         {
-            // Argument & validation
-            [typeof(ArgumentNullException)] = (HttpStatusCode.BadRequest, "ARGUMENT_NULL"),
-            [typeof(ArgumentOutOfRangeException)] = (HttpStatusCode.BadRequest, "ARGUMENT_OUT_OF_RANGE"),
-            [typeof(ArgumentException)] = (HttpStatusCode.BadRequest, "INVALID_ARGUMENT"),
             [typeof(ValidationException)] = (HttpStatusCode.BadRequest, "VALIDATION_ERROR"),
-
-            // Authorization & authentication
-            [typeof(UnauthorizedAccessException)] = (HttpStatusCode.Unauthorized, "UNAUTHORIZED"),
-            [typeof(SecurityException)] = (HttpStatusCode.Forbidden, "FORBIDDEN"),
-
-            // Resource lookup
-            [typeof(KeyNotFoundException)] = (HttpStatusCode.NotFound, "NOT_FOUND"),
-            [typeof(FileNotFoundException)] = (HttpStatusCode.NotFound, "FILE_NOT_FOUND"),
-            [typeof(DirectoryNotFoundException)] = (HttpStatusCode.NotFound, "DIRECTORY_NOT_FOUND"),
-
-            // State & lifecycle
-            [typeof(InvalidOperationException)] = (HttpStatusCode.Conflict, "INVALID_OPERATION"),
-            [typeof(ObjectDisposedException)] = (HttpStatusCode.Gone, "OBJECT_DISPOSED"),
-
-            // Infrastructure & runtime
             [typeof(NotImplementedException)] = (HttpStatusCode.NotImplemented, "NOT_IMPLEMENTED"),
             // A server-side operation timed out or was cancelled. 408 (Request Timeout) is reserved for a client
             // that is too slow to send its request, and browsers resend requests that receive it.

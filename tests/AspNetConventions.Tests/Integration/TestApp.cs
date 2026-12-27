@@ -14,11 +14,12 @@ internal static class TestApp
 {
     public static async Task<WebApplication> StartAsync(
         Action<WebApplicationBuilder>? configureServices,
-        Action<WebApplication> configureApp)
+        Action<WebApplication> configureApp,
+        string environment = "Production")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            EnvironmentName = "Production",
+            EnvironmentName = environment,
         });
 
         builder.WebHost.UseTestServer();

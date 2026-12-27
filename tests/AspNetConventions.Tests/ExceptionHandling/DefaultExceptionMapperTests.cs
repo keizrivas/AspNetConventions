@@ -12,16 +12,7 @@ public class DefaultExceptionMapperTests
 
     public static TheoryData<Exception, HttpStatusCode, string> ExceptionMappings => new()
     {
-        { new ArgumentNullException("param"),       HttpStatusCode.BadRequest,     "ARGUMENT_NULL" },
-        { new ArgumentOutOfRangeException("param"), HttpStatusCode.BadRequest,     "ARGUMENT_OUT_OF_RANGE" },
-        { new ArgumentException("msg"),             HttpStatusCode.BadRequest,     "INVALID_ARGUMENT" },
-        { new UnauthorizedAccessException(),        HttpStatusCode.Unauthorized,   "UNAUTHORIZED" },
-        { new SecurityException(),                  HttpStatusCode.Forbidden,      "FORBIDDEN" },
-        { new KeyNotFoundException(),               HttpStatusCode.NotFound,       "NOT_FOUND" },
-        { new FileNotFoundException(),              HttpStatusCode.NotFound,       "FILE_NOT_FOUND" },
-        { new DirectoryNotFoundException(),         HttpStatusCode.NotFound,       "DIRECTORY_NOT_FOUND" },
-        { new InvalidOperationException(),          HttpStatusCode.Conflict,       "INVALID_OPERATION" },
-        { new ObjectDisposedException("obj"),       HttpStatusCode.Gone,           "OBJECT_DISPOSED" },
+        { new ValidationException("msg"),           HttpStatusCode.BadRequest,     "VALIDATION_ERROR" },
         { new NotImplementedException(),            HttpStatusCode.NotImplemented, "NOT_IMPLEMENTED" },
         { new TimeoutException(),                   HttpStatusCode.GatewayTimeout, "TIMEOUT" },
         { new TaskCanceledException(),              HttpStatusCode.ServiceUnavailable, "REQUEST_CANCELLED" },
@@ -53,11 +44,24 @@ public class DefaultExceptionMapperTests
         Assert.NotNull(descriptor.Value);
     }
 
-    [Fact]
-    public void DoesNotMap_UnknownException_ReturnsNullStatusAndType()
+    public static TheoryData<Exception> UnmappedExceptions => new()
     {
-        var exception = new Exception("unhandled");
+        new Exception("unhandled"),
+        new ArgumentException("msg"),
+        new ArgumentNullException("param"),
+        new ArgumentOutOfRangeException("param"),
+        new UnauthorizedAccessException(),
+        new SecurityException(),
+        new KeyNotFoundException(),
+        new FileNotFoundException(),
+        new DirectoryNotFoundException(),
+        new InvalidOperationException(),
+        new ObjectDisposedException("obj"),
+    };
 
+    [Theory, MemberData(nameof(UnmappedExceptions))]
+    public void DoesNotMap_OtherExceptions_ReturnsNullStatusAndType(Exception exception)
+    {
         Assert.False(_mapper.CanMapException(exception, null!));
 
         var descriptor = _mapper.MapException(exception, null!);

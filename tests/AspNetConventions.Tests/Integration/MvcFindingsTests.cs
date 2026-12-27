@@ -129,7 +129,7 @@ public class MvcFindingsTests
     [Theory]
     [InlineData(true, "Value cannot be null. (Parameter 'userIdentifier')")]
     [InlineData(false, "An unexpected error occurred.")]
-    public async Task BuiltInMapper_ExposesMessage_OnlyWithExceptionDetails(bool includeDetails, string expectedMessage)
+    public async Task UnmappedException_ExposesMessage_OnlyWithExceptionDetails(bool includeDetails, string expectedMessage)
     {
         var (app, client) = await StartAsync(options =>
             options.Response.ErrorResponse.IncludeExceptionDetails = includeDetails);
@@ -138,7 +138,8 @@ public class MvcFindingsTests
         var response = await client.GetAsync(new Uri("/findings-probe/argument-null", UriKind.Relative));
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.Equal("UNEXPECTED_ERROR", document.RootElement.GetProperty("type").GetString());
         Assert.Equal(expectedMessage, document.RootElement.GetProperty("message").GetString());
     }
 
