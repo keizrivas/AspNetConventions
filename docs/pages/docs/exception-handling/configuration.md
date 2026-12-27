@@ -14,10 +14,63 @@ Controls how unhandled exceptions are caught, mapped, and formatted across the a
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables global exception handling. When `false`, exceptions propagate normally |
-| `Mappers` | `IList<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered custom exception mappers. Evaluated in insertion order, before the built-in mappers |
+| `Mappers` | `IList<`{.code-left}[`IExceptionMapper`{.code-left .code-right}](#iexceptionmapper)`>`{.code-right} | `[]` | Registered mapper classes. Evaluated in insertion order, before [`Map`](#map) and the built-in mappers |
 | `ExcludeStatusCodes` | `HashSet<HttpStatusCode>` | `[]` | When a mapper returns one of these status codes, the exception is re-thrown instead of formatted |
 | `ExcludeException` | `HashSet<Type>` | `[]` | Exception types that should bypass handling and propagate normally. Derived types are excluded too |
 | `Hooks` | [`ExceptionHandlingHooks`](#exceptionhandlinghooks) | `new()` | Hooks for intercepting the exception handling pipeline |
+
+### Map {#map}
+
+```csharp
+public ExceptionHandlingOptions Map<TException>(
+    HttpStatusCode statusCode, string? type = null)
+
+public ExceptionHandlingOptions Map<TException>(
+    HttpStatusCode statusCode, Func<TException, string?> message, string? type = null)
+```
+
+Maps an exception type to a response. Returns the same options instance, so calls can be chained.
+
+**Usage:**
+```csharp "Program.cs"
+builder.Services.AddControllers()
+    .AddAspNetConventions(options =>
+    {
+        options.ExceptionHandling
+            .Map<UserNotFoundException>(HttpStatusCode.NotFound, "USER_NOT_FOUND")
+            .Map<InvalidTransactionException>(HttpStatusCode.BadRequest, "INVALID_TRANSACTION")
+            .Map<InsufficientFundsException>(
+                HttpStatusCode.Conflict,
+                exception => "The transaction could not be completed due to insufficient funds.",
+                "INSUFFICIENT_FUNDS");
+    });
+```
+
+See [Mapping with `Map<TException>()`](./exception-mappers.md#mapping-with-map) for examples.
+
+**Matching:**
+
+- Exceptions derived from `TException` match too. The most specific mapped type wins, regardless of the registration order.
+- Mapping the same type twice replaces the first mapping.
+- `Map<Exception>()` matches everything, including the exceptions that have a [built-in mapper](../exception-handling.md#built-in-exception-mappers).
+- [Minimal API groups](../getting-started.md#withaspnetconventions) inherit the mappings and can add their own without changing the other groups.
+
+**Message:**
+
+| Configuration | Exception details included | Exception details not included |
+|---|---|---|
+| With `message` | The result of `message` | The result of `message` |
+| Without `message`, or it returns `null` | `exception.Message` | The standard reason phrase, such as `"Not Found"` |
+
+Exception details are controlled by [`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), and by default are only included in Development. A status code without a standard reason phrase uses `DefaultErrorMessage`.
+
+The result of `message` is sent in every environment, so [do not expose sensitive information](./exception-mappers.md#custom-message) in it.
+
+**Type:** when `type` is omitted, the response uses [`DefaultErrorType`](../response-formatting/configuration.md#errorresponseoptions) (`"UNEXPECTED_ERROR"`), whatever the status code. It is not derived from the exception class, so internal class names are not exposed. Set `type` when clients need to tell errors apart.
+
+::: callout info title:"Mapping `ValidationException`"
+`Map<ValidationException>()` replaces the built-in mapper, so the response no longer lists the validation errors of each member. Use a mapper class to change the status code and keep them.
+:::
 
 ### ScanAssemblies {#scanassemblies}
 
@@ -61,7 +114,7 @@ options.ExceptionHandling.ExcludeStatusCodes.Add(HttpStatusCode.Unauthorized);
 options.ExceptionHandling.ExcludeStatusCodes.Add(HttpStatusCode.Forbidden);
 ```
 
-When a mapper returns an excluded status code, the exception is re-thrown to be handled by other middleware. The check uses the status code returned by the mapper (after the `AfterMappingAsync` hook), not the current response status code.
+When a mapper or [`Map`](#map) returns an excluded status code, the exception is re-thrown to be handled by other middleware. The check uses the status code returned by the mapper (after the `AfterMappingAsync` hook), not the current response status code.
 
 ### Excluding Exception Types {#excluding-exception-types}
 
@@ -153,22 +206,23 @@ builder.Services.AddControllers()
 
 When an exception is thrown, mappers are resolved in this order:
 
-1. **Custom mappers** in `Mappers`, evaluated in insertion order — first match wins
-2. **Built-in mappers** for `ArgumentNullException`, `ArgumentException`, `ValidationException`, etc.
-3. **DefaultExceptionMapper** as the final fallback (returns 500)
+1. **Mapper classes** in `Mappers`, evaluated in insertion order — first match wins
+2. **[`Map<TException>()`](#map)** — the most specific mapped type wins
+3. **Built-in mappers** for `ValidationException`, `NotImplementedException`, `TimeoutException`, `TaskCanceledException` and `OperationCanceledException`
+4. **Final fallback** for any other exception (returns 500)
 
-Built-in mappers set the status code and type only. The exception message is used as the response message when exception details are enabled ([`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), which defaults to the Development environment). Otherwise the response uses `DefaultErrorMessage`, so exception messages are not disclosed in production by default. Custom mappers control the message themselves.
+Built-in mappers set the status code and type only. The exception message is used as the response message when exception details are enabled ([`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), which defaults to the Development environment). Otherwise the response uses `DefaultErrorMessage`, so exception messages are not disclosed in production by default. Mapper classes control the message themselves, and `Map` follows [its own message rules](#map).
 
 ### Replacing Built-in Mappers {#replacing-built-in-mappers}
 
-To override a built-in mapper, register your own mapper for that exception type:
+To override a built-in mapper, map that exception type:
 
 ```csharp
-// This replaces the built-in ArgumentNullException mapper
-options.ExceptionHandling.Mappers.Add(new CustomArgumentNullExceptionMapper());
+// This replaces the built-in TimeoutException mapper
+options.ExceptionHandling.Map<TimeoutException>(HttpStatusCode.BadGateway, "UPSTREAM_TIMEOUT");
 ```
 
-Custom mappers always take precedence over built-in ones.
+`Map` and mapper classes always take precedence over the built-in mappers.
 
 ---
 
@@ -182,7 +236,7 @@ The `ExceptionDescriptor` is produced by mappers and controls the error response
 | `Type` | `string?` | — | Machine-readable error code (e.g., `"ORDER_NOT_FOUND"`) |
 | `Message` | `string?` | — | Human-readable error message |
 | `Value` | `object?` | `null` | Structured error data (appears in `errors` field) |
-| `ShouldLog` | `bool` | `true` | Whether to log this exception |
+| `ShouldLog` | `bool` | `true` | Whether to log this exception. It does not affect the exception details in the response, which depend only on [`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior) |
 | `LogLevel` | `LogLevel` | `Error` | Log level when `ShouldLog` is `true` |
 | `Exception` | `Exception?` | — | Original exception (set automatically) |
 

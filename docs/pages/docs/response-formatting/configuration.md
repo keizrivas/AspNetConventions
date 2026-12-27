@@ -120,6 +120,8 @@ The `IncludeExceptionDetails` property controls whether stack traces and inner e
 | `true` | Always include exception details |
 | `false` | Never include exception details |
 
+This setting alone decides whether the details are included. [`ExceptionDescriptor.ShouldLog`](../exception-handling/configuration.md#exceptiondescriptor) only controls logging.
+
 ::: callout warning title:"Security Note"
 Never enable `IncludeExceptionDetails = true` in production environments. Stack traces can expose sensitive information about your application's internals.
 :::

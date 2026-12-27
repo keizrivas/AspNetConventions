@@ -1,10 +1,137 @@
 # Exception Mappers
 
-Exception mappers transform exceptions into structured error responses. Create custom mappers for your domain exceptions to return meaningful HTTP responses with appropriate status codes and error data.
+Mapping an exception gives it its own error response: a status code, an error type and a message. An exception you do not map returns **500**, except for a few [built-in mappers](../exception-handling.md#built-in-exception-mappers).
+
+There are two ways to map an exception. Start with `Map<TException>()`, and create a mapper class when you need more:
+
+| Option | Best for |
+|---|---|
+| [`Map<TException>()`](#mapping-with-map) | • Simple mappings: a status code, a type and a message<br>• Exceptions already in your codebase, without changing them<br>• Exceptions from .NET or third-party libraries<br>• One rule for a whole family of exceptions, through their base class |
+| [Mapper class](#creating-a-custom-mapper) | • Structured data in `errors`<br>• A status code or type that depends on the exception's own properties<br>• A response that depends on the request, such as its path or method<br>• A custom log level, or no logging, for expected exceptions<br>• Matching only some cases, by overriding `CanMapException`<br>• Logic that needs [injected services](#mappers-with-dependencies) |
+
+You can use both in the same application. When both match an exception, the mapper class wins.
 
 ---
 
-## Creating a Custom Mapper {#creating-a-custom-mapper}
+## Mapping with `Map<TException>()` {#mapping-with-map}
+
+Call `Map` once per exception type. The calls can be chained:
+
+```csharp "Program.cs"
+builder.Services.AddControllers()
+    .AddAspNetConventions(options =>
+    {
+        options.ExceptionHandling
+            .Map<ProductNotFoundException>(HttpStatusCode.NotFound, "PRODUCT_NOT_FOUND")
+            .Map<CartExpiredException>(HttpStatusCode.Gone, "CART_EXPIRED")
+            .Map<OutOfStockException>(
+                HttpStatusCode.Conflict,
+                exception => "This product is out of stock.",
+                "OUT_OF_STOCK");
+    });
+```
+
+When a `ProductNotFoundException` is thrown, the response in production is:
+
+```json
+{
+  "status": "failure",
+  "statusCode": 404,
+  "type": "PRODUCT_NOT_FOUND",
+  "message": "Not Found",
+  "errors": null,
+  "metadata": { ... }
+}
+```
+
+See [`Map`](./configuration.md#map) for the signatures and the exact rules.
+
+### Custom Message {#custom-message}
+
+Without a message, the response uses the exception message in Development and the standard reason phrase of the status code, such as `"Not Found"`, in production. Pass a function to send your own message in every environment:
+
+```csharp
+options.ExceptionHandling.Map<OutOfStockException>(
+    HttpStatusCode.Conflict,
+    exception => $"Only {exception.UnitsLeft} units are left.",
+    "OUT_OF_STOCK");
+```
+
+If the function returns `null`, the message is chosen as if you had not passed one.
+
+::: callout warning title:"The message is sent in production"
+`exception => exception.Message` exposes the exception message to every client. Only use it for your own exceptions, when you write their messages for clients to read.
+:::
+
+### Error Type {#error-type}
+
+The error type is optional. Without it, the response uses `DefaultErrorType`, which is `"UNEXPECTED_ERROR"`, whatever the status code:
+
+```csharp
+// 410 with the type "UNEXPECTED_ERROR"
+options.ExceptionHandling.Map<CartExpiredException>(HttpStatusCode.Gone);
+
+// 410 with the type "CART_EXPIRED"
+options.ExceptionHandling.Map<CartExpiredException>(HttpStatusCode.Gone, "CART_EXPIRED");
+```
+
+Set it when clients need to tell errors apart. It is never derived from the exception class, so your internal class names are not exposed. To change the default, see [`ErrorResponseOptions`](../response-formatting/configuration.md#errorresponseoptions).
+
+### Exception Hierarchies {#exception-hierarchies}
+
+A mapping also applies to derived exceptions, and the most specific mapped type wins. Map a base class once, then override only the exceptions that need a different response:
+
+```csharp
+public class CouponException(string message) : Exception(message);
+public class InvalidCouponException(string message) : CouponException(message);
+public class CouponAlreadyUsedException(string message) : CouponException(message);
+
+options.ExceptionHandling
+    .Map<CouponException>(HttpStatusCode.BadRequest, "COUPON_ERROR")
+    .Map<CouponAlreadyUsedException>(HttpStatusCode.Conflict, "COUPON_ALREADY_USED");
+```
+
+| Exception thrown | Response |
+|---|---|
+| `InvalidCouponException` | **400** `COUPON_ERROR` |
+| `CouponAlreadyUsedException` | **409** `COUPON_ALREADY_USED` |
+
+The registration order does not matter. If you map the same type twice, the last mapping is used.
+
+### Minimal API Groups {#minimal-api-groups}
+
+A group inherits the mappings from `AddMinimalApiConventions()`. It can add or replace mappings without changing the other groups:
+
+```csharp "Program.cs"
+builder.Services.AddMinimalApiConventions(options =>
+    options.ExceptionHandling.Map<ProductNotFoundException>(HttpStatusCode.NotFound, "PRODUCT_NOT_FOUND"));
+
+var app = builder.Build();
+
+// Uses both mappings
+app.MapGroup("cart").WithAspNetConventions(options =>
+    options.ExceptionHandling.Map<CartExpiredException>(HttpStatusCode.Gone, "CART_EXPIRED"));
+
+// Only uses the ProductNotFoundException mapping
+app.MapGroup("catalog").WithAspNetConventions();
+```
+
+---
+
+## Creating a Mapper Class {#creating-a-custom-mapper}
+
+A mapper class controls the whole [`ExceptionDescriptor`](#building-exceptiondescriptor), including the structured data and the logging. Take an exception that carries data:
+
+```csharp "OrderNotFoundException.cs"
+public class OrderNotFoundException : Exception
+{
+    public int OrderId { get; }
+
+    public OrderNotFoundException(int orderId)
+        : base($"Order {orderId} was not found.")
+        => OrderId = orderId;
+}
+```
 
 Inherit from `ExceptionMapper<TException>` and implement the `MapException` method:
 
@@ -31,6 +158,18 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
             ShouldLog = true
         };
     }
+}
+```
+
+**Response:**
+```json
+{
+  "status": "failure",
+  "statusCode": 404,
+  "type": "ORDER_NOT_FOUND",
+  "message": "Order 123 was not found.",
+  "errors": { "orderId": 123 },
+  "metadata": { ... }
 }
 ```
 
@@ -108,6 +247,8 @@ See [`ExceptionDescriptor`](./configuration.md#exceptiondescriptor) for more inf
 ---
 
 ## Common Mapper Patterns {#common-mapper-patterns}
+
+These examples are classes because they return structured data or change the logging. If you only need a status code, a type and a message, use [`Map<TException>()`](#mapping-with-map).
 
 ### Not Found Exception {#not-found-exception}
 
@@ -359,6 +500,8 @@ builder.Services.AddControllers()
 | Rate limiting | `false` | — |
 | Not found (expected) | `true` | `Warning` or `Information` |
 | External service failures | `true` | `Error` |
+
+`ShouldLog = false` only disables logging. The exception details in the response metadata, including the stack trace, depend only on [`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior).
 
 **Log Level Guidelines:**
 

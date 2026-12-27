@@ -344,10 +344,10 @@ A safety net that intercepts, maps and formats every failure.
 <i data-lucide="info" class="text-pink-500 w-5 min-w-5 h-5"></i> ValidationException
 </div>
 <div class="flex gap-2 max-w-62.5 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2 ml-4 -mr-4">
-<i data-lucide="bug" class="text-pink-500 w-5 min-w-5 h-5"></i> ArgumentNullException
+<i data-lucide="bug" class="text-pink-500 w-5 min-w-5 h-5"></i> TimeoutException
 </div>
 <div class="flex gap-2 max-w-62.5 font-mono text-sm bg-glass shadow-lg rounded-xl px-4 py-2">
-<i data-lucide="shield-alert" class="text-pink-500 w-5 min-w-5 h-5"></i> SecurityException
+<i data-lucide="shield-alert" class="text-pink-500 w-5 min-w-5 h-5"></i> NotImplementedException
 </div>
 </div>
 </div>

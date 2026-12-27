@@ -103,7 +103,7 @@ options.Route.Controllers.ExcludeAreas.Add("Admin");
 
 ::: callout info title:"<u>Note:</u> Parameter Binding in Minimal APIs"
 Minimal APIs bind route parameters by name. When `TransformRouteParameters` (enabled by default) renames `{userId}` to `{user-id}`, the renamed value is also exposed under its original name, so handler parameters keep binding without any extra attributes.
-<br>See [Parameter Binding](./parameter-binding.md#minimal-apis).
+<br>See [Parameter Binding](./parameter-binding.md#minimal-apis-parameter-binding).
 :::
 
 

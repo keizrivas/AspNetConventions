@@ -425,7 +425,7 @@ The original-name values are added when the endpoint starts running, so endpoint
 :::
 
 ### OpenAPI, Swagger UI and Scalar {#openapi-swagger-ui-and-scalar-minimal-apis}
-The generated OpenAPI document describes `user-id` as a path parameter, so Swagger UI and Scalar send `/user-account/42`. ASP.NET Core alone would describe the handler parameter `userId` as a query string parameter, and those tools would send `/user-account/{user-id}?userId=42`. The services that correct this are registered by [`AddMinimalApiConventions()`](./getting-started.md#addminimalapiconventions) , which [`WithAspNetConventions()`](./getting-started.md#withaspnetconventions) requires.
+The generated OpenAPI document describes `user-id` as a path parameter, so Swagger UI and Scalar send `/user-account/42`. ASP.NET Core alone would describe the handler parameter `userId` as a query string parameter, and those tools would send `/user-account/{user-id}?userId=42`. The services that correct this are registered by [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) , which [`WithAspNetConventions()`](../getting-started.md#withaspnetconventions) requires.
 
 
 ### Explicit binding names {#explicit-binding-names-minimal-apis}

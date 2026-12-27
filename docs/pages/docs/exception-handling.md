@@ -47,8 +47,9 @@ public ActionResult GetUser(int id)
 
 - **Automatic exception catching** — Intercepts all unhandled exceptions from controllers and Minimal APIs
 - **Consistent error responses** — All errors follow the same JSON structure
-- **Custom exception mappers** — Map domain exceptions to specific HTTP responses
-- **Built-in mappers** — Common exceptions like `ArgumentNullException` handled automatically
+- **Explicit mapping** — Map an exception to a status code in one line with `Map<TException>()`
+- **Safe default** — An exception you did not map is a **500**, so a server bug never looks like a client error
+- **Custom exception mappers** — Classes for advanced cases, such as structured error data or log levels
 - **Configurable logging** — Control log level and whether to log per exception type
 - **Exception hooks** — Intercept exceptions for alerting, telemetry, or custom processing
 - **Exclusion support** — Exclude specific exceptions or status codes from handling
@@ -68,7 +69,7 @@ Action: Intercepted by AspNetConventions
       ↓
 Hook: ShouldHandleAsync
       ↓
-Action: Mapper resolution (options.ExceptionHandling.Mappers)
+Action: Mapper resolution (Mappers → Map<T>() → built-in → 500)
       ↓
 Hook: TryHandleAsync
       ↓
@@ -102,21 +103,11 @@ Exceptions thrown while rendering the page, in the `.cshtml`, are not handled by
 
 ## Built-in Exception Mappers {#built-in-exception-mappers}
 
-The following exceptions are handled automatically:
+Every exception is handled. Unless you [map it](#mapping-exceptions), it returns **500**, except for these types:
 
 | Exception Type | Status Code | Error Type |
 |----------------|-------------|------------|
-| `ArgumentNullException` | **400** Bad Request | `ARGUMENT_NULL` |
-| `ArgumentOutOfRangeException` | **400** Bad Request | `ARGUMENT_OUT_OF_RANGE` |
-| `ArgumentException` | **400** Bad Request | `INVALID_ARGUMENT` |
 | `ValidationException` | **400** Bad Request | `VALIDATION_ERROR` |
-| `UnauthorizedAccessException` | **401** Unauthorized | `UNAUTHORIZED` |
-| `SecurityException` | **403** Forbidden | `FORBIDDEN` |
-| `KeyNotFoundException` | **404** Not Found | `NOT_FOUND` |
-| `FileNotFoundException` | **404** Not Found | `FILE_NOT_FOUND` |
-| `DirectoryNotFoundException` | **404** Not Found | `DIRECTORY_NOT_FOUND` |
-| `InvalidOperationException` | **409** Conflict | `INVALID_OPERATION` |
-| `ObjectDisposedException` | **410** Gone | `OBJECT_DISPOSED` |
 | `NotImplementedException` | **501** Not Implemented | `NOT_IMPLEMENTED` |
 | `TimeoutException` | **504** Gateway Timeout | `TIMEOUT` |
 | `TaskCanceledException` | **503** Service Unavailable | `REQUEST_CANCELLED` |
@@ -124,7 +115,7 @@ The following exceptions are handled automatically:
 | Any other exception | **500** Internal Server Error | `UNEXPECTED_ERROR` |
 
 ::: callout info title:"<u>Note:</u> Cancellations and Timeouts"
-If the client disconnects, the cancellation isn't handled: no one is left to read the response. Timeouts and cancellations don't use **408**, because 408 means the client was too slow to send its request.
+If the client disconnects, the cancellation isn't handled: no one is left to read the response.
 :::
 
 ### Default Behavior {#default-behavior}
@@ -156,71 +147,35 @@ options.Response.ErrorResponse.DefaultErrorMessage = "An error occurred. If this
 ```
 ---
 
-## Custom Exception Mappers {#custom-exception-mappers}
+## Mapping Exceptions {#mapping-exceptions}
 
-Create mappers for your domain exceptions to return meaningful error responses:
+`Map<TException>()` is the recommended way to give an exception its own response:
 
 ```csharp
-// Define your domain exception
-public class OrderNotFoundException : Exception
-{
-    public int OrderId { get; }
-    public OrderNotFoundException(int orderId)
-        : base($"Order {orderId} was not found.")
-        => OrderId = orderId;
-}
-
-// Create a mapper
-public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundException>
-{
-    public override ExceptionDescriptor MapException(
-        OrderNotFoundException exception,
-        RequestDescriptor request)
-    {
-        return new ExceptionDescriptor
-        {
-            Type = "ORDER_NOT_FOUND",
-            StatusCode = HttpStatusCode.NotFound,
-            Message = exception.Message,
-            Value = new { exception.OrderId },
-            LogLevel = LogLevel.Warning,
-            ShouldLog = true
-        };
-    }
-}
-
-// Register the mapper
-builder.Services.AddControllers()
-    .AddAspNetConventions(options =>
-    {
-        // Register manually
-        options.ExceptionHandling.Mappers.Add(new OrderNotFoundExceptionMapper());
-
-        // Or via assembly scanning
-        options.ExceptionHandling.ScanAssemblies(typeof(OrderNotFoundExceptionMapper).Assembly)
-    });
+options.ExceptionHandling
+    .Map<OrderNotFoundException>(HttpStatusCode.NotFound, "ORDER_NOT_FOUND");
 ```
 
-**Response:**
-```json
-{
-  "status": "failure",
-  "statusCode": 404,
-  "type": "ORDER_NOT_FOUND",
-  "message": "Order 123 was not found.",
-  "errors": { "orderId": 123 },
-  "metadata": { ... }
-}
+Derived exceptions match too, and the most specific mapped type wins. See [Mapping with `Map<TException>()`](./exception-handling/exception-mappers.md#mapping-with-map) for messages, error types and exception hierarchies.
+
+### Custom Exception Mappers {#custom-exception-mappers}
+
+For advanced cases, such as structured data in `errors`, a log level per exception, or a response that depends on the request, create a mapper class and register it:
+
+```csharp
+options.ExceptionHandling.Mappers.Add(new OrderNotFoundExceptionMapper());
 ```
 
+See [Creating a Mapper Class](./exception-handling/exception-mappers.md#creating-a-custom-mapper) for a complete example.
 
 ### Mapper Resolution {#mapper-resolution}
 
 When an exception is thrown, **AspNetConventions** resolves the mapper in this order:
 
-1. **Custom mappers** — Checked in registration order, first match wins
-2. **Built-in mappers** — `ArgumentNullException`, `ArgumentException`, `ValidationException`, etc.
-3. **Default fallback** — Returns **500** Internal Server Error
+1. **Mapper classes** in `Mappers` — Checked in registration order, first match wins
+2. **`Map<TException>()`** — The most specific mapped type wins, in any registration order
+3. **Built-in mappers** — `ValidationException`, `TimeoutException`, etc.
+4. **Default fallback** — Returns **500** Internal Server Error
 
 ### Type Matching {#type-matching}
 
