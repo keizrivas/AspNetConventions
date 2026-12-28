@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AspNetConventions.Tests.Integration;
@@ -6,6 +8,8 @@ namespace AspNetConventions.Tests.Integration;
 public class ProbeDomainException(string message) : Exception(message);
 
 public sealed class ProbeDuplicateException(string message) : ProbeDomainException(message);
+
+public sealed class ProbeValidationException(ValidationResult result) : ValidationException(result, null, null);
 
 /// <summary>
 /// Creates the exceptions thrown by the exception mapping endpoints.
@@ -27,6 +31,9 @@ internal static class ProbeExceptions
         "file" => new FileNotFoundException(Secret),
         "directory" => new DirectoryNotFoundException(Secret),
         "invalid-operation" => new InvalidOperationException(Secret),
+        "too-large" => new BadHttpRequestException(Secret, 413),
+        "validation" => new ValidationException(Secret),
+        "derived-validation" => new ProbeValidationException(new ValidationResult(Secret, ["Email"])),
         "disposed" => new ObjectDisposedException(Secret),
         _ => new NotSupportedException($"Unknown probe exception '{name}'."),
     };
@@ -37,4 +44,20 @@ public sealed class ExceptionMappingProbeController : ControllerBase
 {
     [HttpGet]
     public IActionResult Get(string name) => throw ProbeExceptions.Create(name);
+
+    [HttpGet("started")]
+    public async Task GetStarted()
+    {
+        await Response.WriteAsync("partial");
+        await Response.Body.FlushAsync();
+        throw ProbeExceptions.Create("domain");
+    }
+
+    [HttpGet("cached")]
+    [ResponseCache(Duration = 60)]
+    public IActionResult GetCached(bool fail)
+    {
+        Response.Headers.Location = "/created/1";
+        return fail ? throw ProbeExceptions.Create("domain") : Ok();
+    }
 }

@@ -31,6 +31,15 @@ public class ExceptionMappingTests
             => new() { StatusCode = HttpStatusCode.Gone, Type = "CLASS_MAPPER" };
     }
 
+    private sealed class FailingMapper(bool failOnCheck) : IExceptionMapper
+    {
+        public bool CanMapException(Exception exception, RequestDescriptor requestDescriptor)
+            => failOnCheck ? throw new FormatException("mapper-failure") : true;
+
+        public ExceptionDescriptor MapException(Exception exception, RequestDescriptor requestDescriptor)
+            => throw new FormatException("mapper-failure");
+    }
+
     private static Task<ExceptionDescriptor?> DescribeAsync(
         Exception exception, Action<ExceptionHandlingOptions> configure, bool includeDetails = false)
     {
@@ -69,6 +78,97 @@ public class ExceptionMappingTests
             () => new ExceptionHandlingOptions().Map(HttpStatusCode.BadRequest, message));
     }
 
+    [Theory]
+    [InlineData(100, "between 200 and 599")]
+    [InlineData(199, "between 200 and 599")]
+    [InlineData(600, "between 200 and 599")]
+    [InlineData(1000, "between 200 and 599")]
+    [InlineData(204, "return NoContent()")]
+    [InlineData(205, "cannot carry an error body")]
+    [InlineData(304, "cannot carry an error body")]
+    public void InvalidStatusCode_IsRejected_ByMapAndDefaultStatusCode(int statusCode, string expectedReason)
+    {
+        var code = (HttpStatusCode)statusCode;
+        var options = new AspNetConventionOptions();
+
+        var exceptions = new[]
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => options.ExceptionHandling.Map<DomainException>(code)),
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => options.ExceptionHandling.Map<DomainException>(code, _ => "message")),
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => options.Response.ErrorResponse.DefaultStatusCode = code),
+        };
+
+        Assert.All(exceptions, exception =>
+        {
+            Assert.Contains(expectedReason, exception.Message, StringComparison.Ordinal);
+            Assert.Contains($"status code {statusCode}", exception.Message, StringComparison.Ordinal);
+        });
+        Assert.Contains("Map<DomainException>()", exceptions[0].Message, StringComparison.Ordinal);
+        Assert.Contains("DefaultStatusCode", exceptions[2].Message, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.InternalServerError, options.Response.ErrorResponse.DefaultStatusCode);
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(302)]
+    [InlineData(400)]
+    [InlineData(599)]
+    public void ValidStatusCode_IsAccepted_ByMapAndDefaultStatusCode(int statusCode)
+    {
+        var code = (HttpStatusCode)statusCode;
+        var options = new AspNetConventionOptions();
+
+        options.ExceptionHandling.Map<DomainException>(code);
+        options.Response.ErrorResponse.DefaultStatusCode = code;
+
+        Assert.Equal(code, options.Response.ErrorResponse.DefaultStatusCode);
+    }
+
+    [Theory]
+    [InlineData(200)]
+    [InlineData(302)]
+    public async Task MappedBelow400_WithoutMessage_DoesNotUseTheReasonPhrase(int statusCode)
+    {
+        var descriptor = await DescribeAsync(
+            new DomainException("secret"),
+            options => options.Map<DomainException>((HttpStatusCode)statusCode));
+
+        Assert.Equal(DefaultMessage, descriptor!.Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FailingClassMapper_ReturnsTheDefaultError(bool failOnCheck)
+    {
+        var exception = new DomainException("secret");
+
+        var descriptor = await DescribeAsync(
+            exception, options => options.Mappers.Add(new FailingMapper(failOnCheck)));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, descriptor!.StatusCode);
+        Assert.Equal("UNEXPECTED_ERROR", descriptor.Type);
+        Assert.Equal(DefaultMessage, descriptor.Message);
+        Assert.Same(exception, descriptor.Exception);
+    }
+
+    [Fact]
+    public async Task AfterMappingHook_NewDescriptor_GetsTheDefaults()
+    {
+        var exception = new DomainException("secret");
+
+        var descriptor = await DescribeAsync(exception, options => options.Hooks.AfterMappingAsync =
+            (_, _, _) => Task.FromResult(new ExceptionDescriptor { Message = "Try again later." }));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, descriptor!.StatusCode);
+        Assert.Equal("UNEXPECTED_ERROR", descriptor.Type);
+        Assert.Equal("Try again later.", descriptor.Message);
+        Assert.Same(exception, descriptor.Exception);
+    }
+
     [Fact]
     public async Task ClassMapper_WinsOverMap_EvenWhenLessSpecific()
     {
@@ -102,6 +202,25 @@ public class ExceptionMappingTests
 
         Assert.Equal(HttpStatusCode.BadRequest, descriptor!.StatusCode);
         Assert.Equal("VALIDATION_ERROR", descriptor.Type);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ValidationException_UsesTheDefaultValidationType(bool includeDetails)
+    {
+        var options = new AspNetConventionOptions();
+        options.Response.ErrorResponse.IncludeExceptionDetails = includeDetails;
+        options.Response.ErrorResponse.DefaultValidationType = "INVALID_INPUT";
+
+        var builtIn = await DescribeAsync(new ValidationException("secret"), options);
+
+        options.ExceptionHandling.Map<ValidationException>(HttpStatusCode.UnprocessableEntity, "MAPPED");
+        var mapped = await DescribeAsync(new ValidationException("secret"), options);
+
+        Assert.Equal(HttpStatusCode.BadRequest, builtIn!.StatusCode);
+        Assert.Equal("INVALID_INPUT", builtIn.Type);
+        Assert.Equal("MAPPED", mapped!.Type);
     }
 
     [Theory]

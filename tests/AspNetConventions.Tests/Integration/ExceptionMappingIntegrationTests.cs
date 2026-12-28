@@ -32,11 +32,12 @@ public class ExceptionMappingIntegrationTests
         RazorPages,
     }
 
-    private static Task<WebApplication> StartAsync(
+    internal static Task<WebApplication> StartAsync(
         Host host,
         string environment,
         Action<AspNetConventionOptions>? configure = null,
-        ILoggerProvider? loggerProvider = null)
+        ILoggerProvider? loggerProvider = null,
+        bool useKestrel = false)
     {
         return TestApp.StartAsync(
             builder =>
@@ -80,7 +81,8 @@ public class ExceptionMappingIntegrationTests
                         break;
                 }
             },
-            environment);
+            environment,
+            useKestrel);
     }
 
     private static async Task<(HttpStatusCode StatusCode, string Body, JsonElement Json)> GetAsync(
@@ -113,7 +115,7 @@ public class ExceptionMappingIntegrationTests
         foreach (var name in new[]
         {
             "domain", "argument", "argument-null", "argument-range", "unauthorized", "security", "key", "file",
-            "directory", "invalid-operation", "disposed",
+            "directory", "invalid-operation", "disposed", "derived-validation",
         })
         {
             var (statusCode, body, json) = await ThrowAsync(app, host, name);
@@ -181,6 +183,230 @@ public class ExceptionMappingIntegrationTests
         Assert.Equal(HttpStatusCode.Conflict, statusCode);
         Assert.Equal("DUPLICATE", json.GetProperty("type").GetString());
         Assert.Equal("Already in use.", json.GetProperty("message").GetString());
+    }
+
+    [Theory]
+    [InlineData(Host.Mvc)]
+    [InlineData(Host.MinimalApi)]
+    [InlineData(Host.RazorPages)]
+    public async Task BadHttpRequestException_KeepsItsStatusCode(Host host)
+    {
+        await using var app = await StartAsync(host, Production);
+
+        var (statusCode, body, json) = await ThrowAsync(app, host, "too-large");
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, statusCode);
+        Assert.Equal("CLIENT_ERROR", json.GetProperty("type").GetString());
+        Assert.DoesNotContain(ProbeExceptions.Secret, body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(Host.Mvc, Production, "Check your input.")]
+    [InlineData(Host.Mvc, Development, ProbeExceptions.Secret)]
+    [InlineData(Host.MinimalApi, Production, "Check your input.")]
+    [InlineData(Host.MinimalApi, Development, ProbeExceptions.Secret)]
+    [InlineData(Host.RazorPages, Production, "Check your input.")]
+    [InlineData(Host.RazorPages, Development, ProbeExceptions.Secret)]
+    public async Task ValidationException_UsesTheDefaultValidationMessage_WithoutDetails(
+        Host host, string environment, string expectedMessage)
+    {
+        await using var app = await StartAsync(host, environment, options =>
+            options.Response.ErrorResponse.DefaultValidationMessage = "Check your input.");
+
+        var (statusCode, _, json) = await ThrowAsync(app, host, "validation");
+
+        Assert.Equal(HttpStatusCode.BadRequest, statusCode);
+        Assert.Equal("VALIDATION_ERROR", json.GetProperty("type").GetString());
+        Assert.Equal(expectedMessage, json.GetProperty("message").GetString());
+    }
+
+    [Theory]
+    [InlineData(Host.Mvc, "/mapping-probe/started")]
+    [InlineData(Host.RazorPages, "/probe-throw?handler=Started")]
+    public async Task StartedResponse_LetsTheOriginalExceptionPropagate(Host host, string url)
+    {
+        Exception? propagated = null;
+        await using var app = await TestApp.StartAsync(
+            builder => builder.Services
+                .AddRazorPages()
+                .AddApplicationPart(typeof(TestApp).Assembly)
+                .ConfigureApplicationPartManager(manager =>
+                    manager.ApplicationParts.Add(new CompiledRazorAssemblyPart(typeof(TestApp).Assembly)))
+                .AddAspNetConventions(),
+            app =>
+            {
+                app.Use(async (context, next) =>
+                {
+                    try
+                    {
+                        await next(context);
+                    }
+                    catch (Exception exception)
+                    {
+                        propagated = exception;
+                    }
+                });
+
+                if (host == Host.Mvc)
+                {
+                    app.MapControllers();
+                }
+                else
+                {
+                    app.MapRazorPages();
+                }
+            });
+        using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        var body = await client.GetStringAsync(new Uri(url, UriKind.Relative));
+
+        Assert.IsType<ProbeDomainException>(propagated);
+        Assert.Equal("partial", body);
+    }
+
+    [Theory]
+    [InlineData(Production)]
+    [InlineData(Development)]
+    public async Task MinimalApi_InvalidParameter_Returns400InEveryEnvironment(string environment)
+    {
+        await using var app = await TestApp.StartAsync(
+            builder => builder.Services.AddMinimalApiConventions(),
+            app => app.MapGroup("")
+                .WithAspNetConventions()
+                .MapGet("/items/{id}", (int id) => Results.Ok(id)),
+            environment);
+
+        var (statusCode, _, json) = await GetAsync(app, "/items/abc");
+
+        Assert.Equal(HttpStatusCode.BadRequest, statusCode);
+        Assert.Equal("CLIENT_ERROR", json.GetProperty("type").GetString());
+    }
+
+    [Theory]
+    [InlineData(Host.Mvc, "/mapping-probe/cached?fail=")]
+    [InlineData(Host.RazorPages, "/probe-throw?handler=Cached&fail=")]
+    public async Task ErrorResponse_DropsTheHeadersOfTheFailedResult_AndKeepsTheOthers(Host host, string url)
+    {
+        await using var app = await TestApp.StartAsync(
+            builder =>
+            {
+                if (host == Host.Mvc)
+                {
+                    builder.AddControllersWithConventions();
+                }
+                else
+                {
+                    builder.Services
+                        .AddRazorPages()
+                        .ConfigureApplicationPartManager(manager =>
+                            manager.ApplicationParts.Add(new CompiledRazorAssemblyPart(typeof(TestApp).Assembly)))
+                        .AddAspNetConventions();
+                }
+            },
+            app =>
+            {
+                app.Use((context, next) =>
+                {
+                    context.Response.Headers.XFrameOptions = "DENY";
+                    return next(context);
+                });
+
+                if (host == Host.Mvc)
+                {
+                    app.MapControllers();
+                }
+                else
+                {
+                    app.MapRazorPages();
+                }
+            });
+        using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+        using var success = await client.GetAsync(new Uri(url + "false", UriKind.Relative));
+        using var failure = await client.GetAsync(new Uri(url + "true", UriKind.Relative));
+
+        // Successful responses are not affected
+        Assert.Equal(HttpStatusCode.OK, success.StatusCode);
+        Assert.Equal(TimeSpan.FromSeconds(60), success.Headers.CacheControl?.MaxAge);
+        Assert.NotNull(success.Headers.Location);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, failure.StatusCode);
+        Assert.Equal("no-store, no-cache", failure.Headers.CacheControl?.ToString());
+        Assert.Null(failure.Headers.Location);
+        Assert.Equal("DENY", Assert.Single(failure.Headers.GetValues("X-Frame-Options")));
+    }
+
+    [Theory]
+    [InlineData(Host.Mvc, false)]
+    [InlineData(Host.Mvc, true)]
+    [InlineData(Host.MinimalApi, false)]
+    [InlineData(Host.MinimalApi, true)]
+    [InlineData(Host.RazorPages, false)]
+    [InlineData(Host.RazorPages, true)]
+    public async Task ErrorResponse_IsNotCached_UnlessAHookAllowsIt(Host host, bool allowCaching)
+    {
+        await using var app = await StartAsync(host, Production, options =>
+        {
+            options.ExceptionHandling.Map<KeyNotFoundException>(HttpStatusCode.NotFound);
+
+            if (allowCaching)
+            {
+                // The documented way to cache a mapped error
+                options.ExceptionHandling.Hooks.AfterMappingAsync = (descriptor, _, request) =>
+                {
+                    if (descriptor.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        var response = request.HttpContext.Response;
+                        response.OnStarting(() =>
+                        {
+                            response.Headers.CacheControl = "public, max-age=60";
+                            return Task.CompletedTask;
+                        });
+                    }
+
+                    return Task.FromResult(descriptor);
+                };
+            }
+        });
+        using var client = app.GetTestClient();
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        var url = host == Host.RazorPages ? "/probe-throw?handler=Named&name=" : "/mapping-probe?name=";
+
+        using var mapped = await client.GetAsync(new Uri(url + "key", UriKind.Relative));
+        using var unmapped = await client.GetAsync(new Uri(url + "domain", UriKind.Relative));
+
+        Assert.Equal(HttpStatusCode.NotFound, mapped.StatusCode);
+        Assert.Equal(
+            allowCaching ? "public, max-age=60" : "no-store, no-cache",
+            mapped.Headers.CacheControl?.ToString());
+        Assert.Equal(HttpStatusCode.InternalServerError, unmapped.StatusCode);
+        Assert.Equal("no-store, no-cache", unmapped.Headers.CacheControl?.ToString());
+    }
+
+    [Theory]
+    [InlineData(Host.Mvc)]
+    [InlineData(Host.MinimalApi)]
+    [InlineData(Host.RazorPages)]
+    public async Task FailingMessageDelegate_Returns500_AndLogsBothExceptions(Host host)
+    {
+        using var logs = new CapturingLoggerProvider();
+        await using var app = await StartAsync(
+            host,
+            Production,
+            options => options.ExceptionHandling.Map<ProbeDomainException>(
+                HttpStatusCode.NotFound, _ => throw new FormatException("mapper-failure"), "MAPPED"),
+            logs);
+
+        var (statusCode, body, json) = await ThrowAsync(app, host, "domain");
+
+        Assert.Equal(HttpStatusCode.InternalServerError, statusCode);
+        Assert.Equal("UNEXPECTED_ERROR", json.GetProperty("type").GetString());
+        Assert.Equal(DefaultMessage, json.GetProperty("message").GetString());
+        Assert.DoesNotContain("mapper-failure", body, StringComparison.Ordinal);
+        Assert.Single(logs.Exceptions.OfType<ProbeDomainException>());
+        Assert.Single(logs.Exceptions.OfType<FormatException>());
     }
 
     [Fact]
@@ -278,10 +504,12 @@ public class ExceptionMappingIntegrationTests
             => new() { StatusCode = HttpStatusCode.Conflict, Message = "Mapped.", ShouldLog = _shouldLog };
     }
 
-    /// <summary>Records the exceptions passed to any logger.</summary>
-    private sealed class CapturingLoggerProvider : ILoggerProvider, ILogger
+    /// <summary>Records the exceptions and warnings passed to any logger.</summary>
+    internal sealed class CapturingLoggerProvider : ILoggerProvider, ILogger
     {
         public ConcurrentQueue<Exception> Exceptions { get; } = new();
+
+        public ConcurrentQueue<string> Warnings { get; } = new();
 
         public ILogger CreateLogger(string categoryName) => this;
 
@@ -293,6 +521,11 @@ public class ExceptionMappingIntegrationTests
         public void Log<TState>(
             LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
+            if (logLevel == LogLevel.Warning)
+            {
+                Warnings.Enqueue(formatter(state, exception));
+            }
+
             if (exception != null)
             {
                 Exceptions.Enqueue(exception);
