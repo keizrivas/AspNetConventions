@@ -11,7 +11,8 @@ namespace AspNetConventions.Routing.Providers
     /// </summary>
     /// <remarks>
     /// This factory creates a <see cref="QueryValueProvider"/> that transforms query parameter names
-    /// according to the configured case conventions.
+    /// according to the configured case conventions. The provider has the lowest precedence, so the query string never
+    /// overrides form or route values, and it is not created when route conventions are disabled.
     /// </remarks>
     public sealed class QueryValueProviderFactory(IOptions<AspNetConventionOptions> options) : IValueProviderFactory
     {
@@ -25,6 +26,11 @@ namespace AspNetConventions.Routing.Providers
         {
             ArgumentNullException.ThrowIfNull(context);
 
+            if (!options.Value.Route.IsEnabled)
+            {
+                return;
+            }
+
             var request = context.ActionContext.HttpContext.Request;
 
             if (request.Query.Count == 0)
@@ -33,7 +39,7 @@ namespace AspNetConventions.Routing.Providers
             }
 
             var provider = new QueryValueProvider(options, request.Query);
-            context.ValueProviders.Insert(0, provider);
+            context.ValueProviders.Add(provider);
 
             await Task.CompletedTask.ConfigureAwait(false);
         }

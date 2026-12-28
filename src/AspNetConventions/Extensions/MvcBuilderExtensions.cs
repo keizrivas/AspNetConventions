@@ -68,8 +68,9 @@ namespace AspNetConventions.Extensions
                     // Add response formatter filter
                     mvcOptions.Filters.Add<ResponseConventionFilter>();
 
-                    // Add custom value provider
-                    mvcOptions.ValueProviderFactories.Insert(0, valueProviderFactory);
+                    // Add custom value provider after the ASP.NET Core ones (form, route, query string),
+                    // so the query string never overrides form or route values
+                    mvcOptions.ValueProviderFactories.Add(valueProviderFactory);
 
                     // Add exception handling filter
                     mvcOptions.Filters.Add<ControllerExceptionFilter>();
