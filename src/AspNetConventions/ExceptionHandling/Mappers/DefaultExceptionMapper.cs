@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Models;
 using AspNetConventions.Http.Services;
+using Microsoft.AspNetCore.Http;
 
 namespace AspNetConventions.ExceptionHandling.Mappers
 {
@@ -33,7 +34,7 @@ namespace AspNetConventions.ExceptionHandling.Mappers
 
         public bool CanMapException(Exception exception, RequestDescriptor requestDescriptor)
         {
-            return _exceptionMappings.ContainsKey(exception.GetType());
+            return GetMapping(exception).StatusCode != null;
         }
 
         public ExceptionDescriptor MapException(Exception exception, RequestDescriptor requestDescriptor)
@@ -46,8 +47,9 @@ namespace AspNetConventions.ExceptionHandling.Mappers
                 Type = errorCode,
             };
 
-            // Handle validation exceptions specially
-            if (TryGetValidationErrors(exception, out var validationErrors))
+            // Only for the mapped type: the errors contain the exception message, which must not be
+            // disclosed for exceptions that fall back to the default error response
+            if (statusCode != null && TryGetValidationErrors(exception, out var validationErrors))
             {
                 result.Value = validationErrors;
             }
@@ -61,6 +63,13 @@ namespace AspNetConventions.ExceptionHandling.Mappers
         /// <returns>A tuple containing the mapped HTTP status code and error code.</returns>
         private static (HttpStatusCode? StatusCode, string? ErrorCode) GetMapping(Exception exception)
         {
+            // ASP.NET Core throws it for invalid requests (for example a malformed body, or 413 when it is too
+            // large), and it carries the status code of the response
+            if (exception is BadHttpRequestException { StatusCode: >= 400 and <= 599 } badRequest)
+            {
+                return ((HttpStatusCode)badRequest.StatusCode, "CLIENT_ERROR");
+            }
+
             return _exceptionMappings.TryGetValue(exception.GetType(), out var mapping)
                 ? mapping
                 : (null, null);

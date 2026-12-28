@@ -21,9 +21,20 @@ namespace AspNetConventions.Core.Abstractions.Models
         /// The constructor automatically sets the <see cref="Status"/> property based on the status code.
         /// </remarks>
         protected ApiResponse(HttpStatusCode statusCode)
+            : this(statusCode, (int)statusCode <= 399 ? ResponseStatus.Success : ResponseStatus.Failure)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="ApiResponse"/> class with the specified HTTP status code and
+        /// response status.
+        /// </summary>
+        /// <param name="statusCode">The HTTP status code for the response.</param>
+        /// <param name="status">The response status, whatever the status code.</param>
+        protected ApiResponse(HttpStatusCode statusCode, ResponseStatus status)
         {
             StatusCode = (int)statusCode;
-            Status = StatusCode <= 399 ? ResponseStatus.Success : ResponseStatus.Failure;
+            Status = status;
         }
 
         /// <summary>

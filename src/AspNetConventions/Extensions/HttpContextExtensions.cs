@@ -3,6 +3,7 @@ using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using Microsoft.Net.Http.Headers;
 
 namespace AspNetConventions.Extensions
 {
@@ -149,6 +150,34 @@ namespace AspNetConventions.Extensions
         internal static int GetNumericParameter(this HttpContext httpContext, string parameterName, int defaultValue = 0)
         {
             return httpContext.GetNumericParameter(parameterName) ?? defaultValue;
+        }
+
+        /// <summary>
+        /// Removes the headers that describe the result the endpoint failed to return, and prevents the error response
+        /// from being cached, like the ASP.NET Core exception handler does.
+        /// </summary>
+        /// <param name="httpContext">The HTTP context of the failed request.</param>
+        /// <remarks>
+        /// Other headers are kept: middleware may have set them for every response, such as security headers.
+        /// </remarks>
+        internal static void PrepareErrorHeaders(this HttpContext httpContext)
+        {
+            if (httpContext.Response.HasStarted)
+            {
+                return;
+            }
+
+            var headers = httpContext.Response.Headers;
+            headers.CacheControl = "no-store, no-cache";
+            headers.Remove(HeaderNames.Expires);
+            headers.Remove(HeaderNames.Pragma);
+            headers.Remove(HeaderNames.ETag);
+            headers.Remove(HeaderNames.LastModified);
+            headers.Remove(HeaderNames.Location);
+            headers.Remove(HeaderNames.ContentDisposition);
+            headers.Remove(HeaderNames.ContentEncoding);
+            headers.Remove(HeaderNames.ContentLength);
+            headers.Remove(HeaderNames.ContentType);
         }
 
         /// <summary>

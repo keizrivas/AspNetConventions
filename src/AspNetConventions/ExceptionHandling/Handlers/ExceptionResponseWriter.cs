@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Models;
 using AspNetConventions.ExceptionHandling.Abstractions;
+using AspNetConventions.Extensions;
 using AspNetConventions.Http.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -74,6 +75,7 @@ namespace AspNetConventions.ExceptionHandling.Handlers
 
             // Discard headers set before the failure (for example a Location header)
             httpContext.Response.Clear();
+            httpContext.PrepareErrorHeaders();
 
             // Set response details
             httpContext.Response.StatusCode = (int)statusCode;

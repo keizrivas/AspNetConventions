@@ -58,6 +58,12 @@ namespace AspNetConventions.ExceptionHandling.Filters
                 return;
             }
 
+            // The error response can no longer be written, let the original exception propagate
+            if (context.HttpContext.Response.HasStarted)
+            {
+                return;
+            }
+
             var (response, statusCode) = await exceptionHandlingFactory
                 .BuildResponseFromExceptionAsync(exception, null)
                 .ConfigureAwait(false);
@@ -67,6 +73,8 @@ namespace AspNetConventions.ExceptionHandling.Filters
             {
                 return;
             }
+
+            context.HttpContext.PrepareErrorHeaders();
 
             executedContext.Result = new ObjectResult(response)
             {

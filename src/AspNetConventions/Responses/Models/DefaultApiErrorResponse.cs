@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Net;
 using AspNetConventions.Core.Abstractions.Models;
+using AspNetConventions.Core.Enums;
 
 namespace AspNetConventions.Responses.Models
 {
@@ -15,7 +16,8 @@ namespace AspNetConventions.Responses.Models
         /// </summary>
         /// <param name="statusCode">The HTTP status code for the error response.</param>
         /// <param name="errors">The error details to include in the response. Can be a single error, collection, or null.</param>
-        public DefaultApiErrorResponse(HttpStatusCode statusCode, object? errors = null) : base(statusCode)
+        /// <remarks>The status is always a failure, even when an exception is mapped to a 2xx or 3xx status code.</remarks>
+        public DefaultApiErrorResponse(HttpStatusCode statusCode, object? errors = null) : base(statusCode, ResponseStatus.Failure)
         {
             Errors = NormalizeErrors(errors);
         }

@@ -148,7 +148,8 @@ namespace AspNetConventions.Responses
                 .ConfigureAwait(false);
 
             // Build the wrapped response
-            var wrappedResponse = apiResult.IsSuccess
+            // An exception is always an error, whatever the status code it is mapped to
+            var wrappedResponse = apiResult.IsSuccess && exceptionDescriptor?.Exception == null
                 ? _responseBuilder.BuildResponse(apiResult, _requestDescriptor)
                 : _errorResponseBuilder.BuildResponse(apiResult, exceptionDescriptor?.Exception, _requestDescriptor);
 
