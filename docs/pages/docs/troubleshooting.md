@@ -284,6 +284,18 @@ options.Response.Hooks.AfterResponseWrapAsync = async (wrapped, result, request)
 
 ## Exception Handling {#exception-handling}
 
+### Standard Exceptions Return 500 {#standard-exceptions-return-500}
+
+**Problem:** `KeyNotFoundException`, `ArgumentException`, `UnauthorizedAccessException` or a similar exception returns 500 instead of a 4xx code.
+
+**Solution:** Only the exceptions you map return a client error. Throw your own exception type and [map it](./exception-handling/configuration.md#map):
+
+```csharp
+options.ExceptionHandling.Map<OrderNotFoundException>(HttpStatusCode.NotFound, "ORDER_NOT_FOUND");
+```
+
+---
+
 ### Custom Mapper Not Being Used {#custom-mapper-not-being-used}
 
 **Problem:** You registered a custom mapper but still get the default 500 response.
@@ -315,7 +327,7 @@ public override bool CanMapException(Exception exception, RequestDescriptor requ
 
 **Problem:** The wrong mapper is handling your exception.
 
-**Solution:** Mappers are evaluated in registration order. Register more specific mappers first:
+**Solution:** Mapper classes are evaluated in registration order, before any `Map<TException>()`. Use [`Map`](./exception-handling/configuration.md#map), which always picks the most specific type, or register more specific mappers first:
 
 ```csharp
 options.ExceptionHandling.Mappers.Add(new OrderNotFoundExceptionMapper());  // Specific

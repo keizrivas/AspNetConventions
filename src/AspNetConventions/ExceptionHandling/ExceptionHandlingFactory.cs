@@ -1,13 +1,16 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
+using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Mappers;
 using AspNetConventions.ExceptionHandling.Models;
 using AspNetConventions.Extensions;
 using AspNetConventions.Http.Services;
 using AspNetConventions.Responses;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -63,9 +66,7 @@ namespace AspNetConventions.ExceptionHandling
             }
 
             // Get mapper
-            var mapper = _options.ExceptionHandling.GetExceptionMapper(
-                exception,
-                requestDescriptor);
+            var mapper = GetExceptionMapper(exception);
 
             // Allow override exception mapper
             if (hooks.BeforeMappingAsync != null)
@@ -77,27 +78,47 @@ namespace AspNetConventions.ExceptionHandling
             }
 
             // Map exception
-            var exceptionDescriptor = mapper.MapException(
-                exception,
-                requestDescriptor);
+            var exceptionDescriptor = MapException(mapper, exception);
 
             // Set original exception
             exceptionDescriptor.Exception = exception;
 
-            // Built-in mappers only set the status code and type. Expose the exception message
-            // under the same rule that governs exception details, so it is not disclosed by default
-            // outside development.
-            if (exceptionDescriptor.Message == null
-                && mapper is DefaultExceptionMapper
-                && (options.Response.ErrorResponse.IncludeExceptionDetails ?? requestDescriptor.IsDevelopment))
+            // The built-in mapper has no access to the configured validation defaults
+            var isBuiltInValidation = mapper is DefaultExceptionMapper
+                && exception is ValidationException
+                && exceptionDescriptor.StatusCode != null;
+
+            if (isBuiltInValidation)
             {
-                exceptionDescriptor.Message = exception.Message;
+                exceptionDescriptor.Type = options.Response.ErrorResponse.DefaultValidationType;
+            }
+
+            // Built-in mappers, and mapped types without a message, only set the status code and type.
+            // Expose the exception message under the same rule that governs exception details, so it is
+            // not disclosed by default outside development.
+            if (exceptionDescriptor.Message == null
+                && mapper is (DefaultExceptionMapper or MappedExceptionMapper))
+            {
+                if (options.Response.ErrorResponse.IncludeExceptionDetails ?? requestDescriptor.IsDevelopment)
+                {
+                    exceptionDescriptor.Message = exception.Message;
+                }
+                else if (mapper is MappedExceptionMapper
+                    && exceptionDescriptor.StatusCode is HttpStatusCode mapped and >= HttpStatusCode.BadRequest)
+                {
+                    // Not used below 400, where it would describe a success ("OK"). Empty for non-standard status
+                    // codes. Both use the default message.
+                    var reasonPhrase = ReasonPhrases.GetReasonPhrase((int)mapped);
+                    exceptionDescriptor.Message = reasonPhrase.Length > 0 ? reasonPhrase : null;
+                }
+                else if (isBuiltInValidation)
+                {
+                    exceptionDescriptor.Message = options.Response.ErrorResponse.DefaultValidationMessage;
+                }
             }
 
             // Use default data if not set
-            exceptionDescriptor.Type ??= options.Response.ErrorResponse.DefaultErrorType;
-            exceptionDescriptor.Message ??= options.Response.ErrorResponse.DefaultErrorMessage;
-            exceptionDescriptor.StatusCode ??= options.Response.ErrorResponse.DefaultStatusCode;
+            ApplyDefaults(exceptionDescriptor);
 
             // Allow override exception envelope
             if (hooks.AfterMappingAsync != null)
@@ -107,6 +128,8 @@ namespace AspNetConventions.ExceptionHandling
                     mapper,
                     requestDescriptor
                 ).ConfigureAwait(false);
+
+                exceptionDescriptor = CompleteDescriptor(exceptionDescriptor, exception);
             }
 
             // Mapped to an excluded status code, let the exception propagate
@@ -128,6 +151,90 @@ namespace AspNetConventions.ExceptionHandling
             }
 
             return exceptionDescriptor;
+        }
+
+        /// <summary>
+        /// Resolves the mapper of the exception. A mapper that fails must not hide the original exception, so the
+        /// failure is logged and the built-in mapper is used.
+        /// </summary>
+        private IExceptionMapper GetExceptionMapper(Exception exception)
+        {
+            try
+            {
+                return _options.ExceptionHandling.GetExceptionMapper(exception, requestDescriptor);
+            }
+#pragma warning disable CA1031 // User code: the original exception is handled instead
+            catch (Exception mapperException)
+#pragma warning restore CA1031
+            {
+                _logger.LogException(
+                    $"An exception mapper failed to check an exception of type {exception.GetType().Name}",
+                    mapperException);
+
+                return new DefaultExceptionMapper();
+            }
+        }
+
+        /// <summary>
+        /// Maps the exception. A mapper that fails must not hide the original exception, so the failure is logged
+        /// and an empty descriptor is returned, which becomes the default error response.
+        /// </summary>
+        private ExceptionDescriptor MapException(IExceptionMapper mapper, Exception exception)
+        {
+            try
+            {
+                return ReplaceIfInvalid(mapper.MapException(exception, requestDescriptor), exception);
+            }
+#pragma warning disable CA1031 // User code: the original exception is handled instead
+            catch (Exception mapperException)
+#pragma warning restore CA1031
+            {
+                _logger.LogException(
+                    $"{mapper.GetType().Name} failed to map an exception of type {exception.GetType().Name}",
+                    mapperException);
+
+                return new ExceptionDescriptor();
+            }
+        }
+
+        /// <summary>
+        /// Replaces a descriptor whose status code cannot be used for an exception response with an empty one, which
+        /// becomes the default error response, as when a mapper fails.
+        /// </summary>
+        private ExceptionDescriptor ReplaceIfInvalid(ExceptionDescriptor exceptionDescriptor, Exception exception)
+        {
+            if (exceptionDescriptor.StatusCode is not HttpStatusCode statusCode
+                || ExceptionStatusCode.GetRejectionReason(statusCode) is not string reason)
+            {
+                return exceptionDescriptor;
+            }
+
+            _logger.LogRejectedStatusCodeWarning(exception.GetType().Name, (int)statusCode, reason);
+            return new ExceptionDescriptor();
+        }
+
+        /// <summary>
+        /// Validates and completes a descriptor that was not created by a mapper, such as the one of a hook.
+        /// </summary>
+        private ExceptionDescriptor CompleteDescriptor(ExceptionDescriptor exceptionDescriptor, Exception exception)
+        {
+            exceptionDescriptor = ReplaceIfInvalid(exceptionDescriptor, exception);
+            exceptionDescriptor.Exception ??= exception;
+            ApplyDefaults(exceptionDescriptor);
+
+            return exceptionDescriptor;
+        }
+
+        /// <summary>
+        /// Completes the values that were not set with the configured defaults.
+        /// </summary>
+        private void ApplyDefaults(ExceptionDescriptor exceptionDescriptor)
+        {
+            var defaults = _options.Response.ErrorResponse;
+
+            exceptionDescriptor.Type ??= defaults.DefaultErrorType;
+            exceptionDescriptor.Message ??= defaults.DefaultErrorMessage;
+            exceptionDescriptor.StatusCode ??= defaults.DefaultStatusCode;
         }
 
         /// <summary>
@@ -216,11 +323,10 @@ namespace AspNetConventions.ExceptionHandling
             }
 
             // Build exception descriptor
-            if (content is not ExceptionDescriptor)
-            {
-                content = await BuildExceptionDescriptorAsync(exception)
+            content = content is ExceptionDescriptor provided
+                ? CompleteDescriptor(provided, exception)
+                : await BuildExceptionDescriptorAsync(exception)
                     .ConfigureAwait(false);
-            }
 
             // Declined by a hook or mapped to an excluded status code
             if (content == null)

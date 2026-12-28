@@ -152,5 +152,11 @@ namespace AspNetConventions.Extensions
             Message = $"{EventNamePrefix} Sensitive Information disclosure vulnerability, Message={{message}}")]
         internal static partial void LogDisclosureVulnerabilityWarning(
             this ILogger logger, string message);
+
+        [LoggerMessage(
+            Level = LogLevel.Warning,
+            Message = $"{EventNamePrefix} ExceptionType={{exceptionType}}, StatusCode={{statusCode}}, Message=The mapped status code was rejected and the default error response is used. {{reason}}")]
+        internal static partial void LogRejectedStatusCodeWarning(
+            this ILogger logger, string exceptionType, int statusCode, string reason);
     }
 }

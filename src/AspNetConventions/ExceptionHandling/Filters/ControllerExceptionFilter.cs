@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Models;
+using AspNetConventions.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -36,6 +37,12 @@ namespace AspNetConventions.ExceptionHandling.Filters
                 return;
             }
 
+            // The error response can no longer be written, let the original exception propagate
+            if (context.HttpContext.Response.HasStarted)
+            {
+                return;
+            }
+
             var exceptionHandlingFactory = new ExceptionHandlingFactory(context.HttpContext, Options, _logger);
 
             var (response, statusCode) = await exceptionHandlingFactory
@@ -47,6 +54,8 @@ namespace AspNetConventions.ExceptionHandling.Filters
             {
                 return;
             }
+
+            context.HttpContext.PrepareErrorHeaders();
 
             // Return the standardized error response
             context.Result = new ObjectResult(response)

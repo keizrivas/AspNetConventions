@@ -89,7 +89,10 @@ builder.Services
         options.Json.CaseStyle = CasingStyle.SnakeCase;
         options.Route.CaseStyle = CasingStyle.SnakeCase;
 
-        // Register a custom exception mapper
+        // Map an exception to a status code
+        options.ExceptionHandling.Map<OrderNotFoundException>(HttpStatusCode.NotFound, "ORDER_NOT_FOUND");
+
+        // Register a mapper class for advanced cases
         options.ExceptionHandling.Mappers.Add(new BusinessExceptionMapper());
     });
 ```

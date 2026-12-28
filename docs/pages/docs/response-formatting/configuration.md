@@ -85,7 +85,7 @@ Controls error-specific response formatting behaviour.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `DefaultStatusCode` | `HttpStatusCode` | `InternalServerError` | Default HTTP status code for unhandled exceptions |
+| `DefaultStatusCode` | `HttpStatusCode` | `InternalServerError` | Default HTTP status code for unhandled exceptions. It accepts the [same codes](../exception-handling/configuration.md#status-codes) as `Map`; 400–599 is recommended |
 | `DefaultErrorType` | `string` | `"UNEXPECTED_ERROR"` | Default type label for unhandled exceptions |
 | `DefaultErrorMessage` | `string` | `"An unexpected error occurred."` | Default message for unhandled exceptions |
 | `DefaultValidationType` | `string` | `"VALIDATION_ERROR"` | Default type label for validation exceptions |
@@ -119,6 +119,8 @@ The `IncludeExceptionDetails` property controls whether stack traces and inner e
 | `null` (default) | Auto-detect: included in **Development**, excluded in **Production** |
 | `true` | Always include exception details |
 | `false` | Never include exception details |
+
+This setting alone decides whether the details are included. [`ExceptionDescriptor.ShouldLog`](../exception-handling/configuration.md#exceptiondescriptor) only controls logging.
 
 ::: callout warning title:"Security Note"
 Never enable `IncludeExceptionDetails = true` in production environments. Stack traces can expose sensitive information about your application's internals.

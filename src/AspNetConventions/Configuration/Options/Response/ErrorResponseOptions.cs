@@ -1,15 +1,29 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using AspNetConventions.ExceptionHandling;
 
 namespace AspNetConventions.Configuration.Options.Response
 {
     public sealed class ErrorResponseOptions : ICloneable
     {
+        private HttpStatusCode _defaultStatusCode = HttpStatusCode.InternalServerError;
+
         /// <summary>
         /// Gets or sets the default HTTP status code for unhandled exceptions.
         /// </summary>
-        public HttpStatusCode DefaultStatusCode { get; set; } = HttpStatusCode.InternalServerError;
+        /// <exception cref="ArgumentOutOfRangeException">
+        /// Thrown when the value is not between 200 and 599, or is 204, 205 or 304, which cannot carry an error body.
+        /// </exception>
+        public HttpStatusCode DefaultStatusCode
+        {
+            get => _defaultStatusCode;
+            set
+            {
+                ExceptionStatusCode.ThrowIfInvalid(value, nameof(DefaultStatusCode), nameof(value));
+                _defaultStatusCode = value;
+            }
+        }
 
         /// <summary>
         /// Gets or sets the default type for unhandled exceptions.

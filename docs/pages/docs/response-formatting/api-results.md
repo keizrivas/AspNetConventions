@@ -1,6 +1,6 @@
 # ApiResults
 
-The `ApiResults` static class provides factory methods for creating strongly-typed [`ApiResult<T>`](./configuration.md#apiresultlttgt) instances with consistent HTTP status codes. It works seamlessly with both **MVC Controllers** and **Minimal APIs**.
+The `ApiResults` static class provides factory methods for creating strongly-typed [`ApiResult<T>`](./configuration.md#apiresult-t) instances with consistent HTTP status codes. It works seamlessly with both **MVC Controllers** and **Minimal APIs**.
 
 ---
 
@@ -25,7 +25,7 @@ Instead of manually constructing responses with status codes and messages, `ApiR
 
 - **Consistent status codes** — Each method maps to a specific HTTP status code
 - **Type safety** — Generic methods ensure compile-time type checking
-- **Implicit conversion** — [`ApiResult<T>`](./configuration.md#apiresultlttgt) converts automatically to `ActionResult` or `IResult`
+- **Implicit conversion** — [`ApiResult<T>`](./configuration.md#apiresult-t) converts automatically to `ActionResult` or `IResult`
 - **Message support** — Optional messages for additional context
 - **Error type codes** — Optional `type` parameter for client-side error categorization without custom mappers
 - **Pagination built-in** — `Paginate()` method for collection responses
@@ -48,7 +48,7 @@ return ApiResults.NotFound("User not found.");
 
 ### MVC Controllers {#mvc-controllers}
 
-The [`ApiResult<T>`](./configuration.md#apiresultlttgt) class integrates directly with MVC controllers through **implicit conversions** to `ActionResult<T>` and `ActionResult`. This allows you to return strongly-typed, standardized responses without any additional boilerplate:
+The [`ApiResult<T>`](./configuration.md#apiresult-t) class integrates directly with MVC controllers through **implicit conversions** to `ActionResult<T>` and `ActionResult`. This allows you to return strongly-typed, standardized responses without any additional boilerplate:
 
 ::: callout info title:"<u>Choosing the return type</u>"
 - Use **`ActionResult`** when an action can return results of different types, for example `ApiResults.NotFound("...")` (an `ApiResult<object?>`) and `ApiResults.Ok(product)` (an `ApiResult<Product>`). C# cannot convert `ApiResult<object?>` to `ActionResult<Product>`.

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -130,4 +131,20 @@ public class ProbeThrowModel : PageModel
     public void OnGet() => throw new KeyNotFoundException("No probe for this key.");
 
     public IActionResult OnGetData() => throw new KeyNotFoundException("No probe data for this key.");
+
+    public async Task OnGetStartedAsync()
+    {
+        await Response.WriteAsync("partial");
+        await Response.Body.FlushAsync();
+        throw ProbeExceptions.Create("domain");
+    }
+
+    public IActionResult OnGetCached(bool fail)
+    {
+        Response.Headers.CacheControl = "public, max-age=60";
+        Response.Headers.Location = "/created/1";
+        return fail ? throw ProbeExceptions.Create("domain") : Content("ok");
+    }
+
+    public IActionResult OnGetNamed(string name) => throw ProbeExceptions.Create(name);
 }

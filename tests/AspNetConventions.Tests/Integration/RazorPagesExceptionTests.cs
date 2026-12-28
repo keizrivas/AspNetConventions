@@ -80,6 +80,22 @@ public class RazorPagesExceptionTests
 
         var (statusCode, contentType, body) = await GetAsync(app, url, "application/json");
 
+        Assert.Equal(HttpStatusCode.InternalServerError, statusCode);
+        Assert.Equal("application/json", contentType);
+        Assert.Contains("\"UNEXPECTED_ERROR\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("for this key", body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("/probe-throw")]
+    [InlineData("/probe-throw?handler=Data")]
+    public async Task JsonRequest_WithMappedException_ReturnsTheMappedJsonErrorResponse(string url)
+    {
+        await using var app = await StartAsync(options =>
+            options.ExceptionHandling.Map<KeyNotFoundException>(HttpStatusCode.NotFound, "NOT_FOUND"));
+
+        var (statusCode, contentType, body) = await GetAsync(app, url, "application/json");
+
         Assert.Equal(HttpStatusCode.NotFound, statusCode);
         Assert.Equal("application/json", contentType);
         Assert.Contains("\"NOT_FOUND\"", body, StringComparison.Ordinal);

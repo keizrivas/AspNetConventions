@@ -14,14 +14,24 @@ internal static class TestApp
 {
     public static async Task<WebApplication> StartAsync(
         Action<WebApplicationBuilder>? configureServices,
-        Action<WebApplication> configureApp)
+        Action<WebApplication> configureApp,
+        string environment = "Production",
+        bool useKestrel = false)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            EnvironmentName = "Production",
+            EnvironmentName = environment,
         });
 
-        builder.WebHost.UseTestServer();
+        if (useKestrel)
+        {
+            builder.WebHost.UseUrls("http://127.0.0.1:0");
+        }
+        else
+        {
+            builder.WebHost.UseTestServer();
+        }
+
         builder.Logging.ClearProviders();
         configureServices?.Invoke(builder);
 

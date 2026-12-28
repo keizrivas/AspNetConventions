@@ -1,43 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.IO;
 using System.Net;
-using System.Security;
 using System.Threading.Tasks;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Models;
 using AspNetConventions.Http.Services;
+using Microsoft.AspNetCore.Http;
 
 namespace AspNetConventions.ExceptionHandling.Mappers
 {
     /// <summary>
-    /// Standard exception mapper for common .NET exceptions.
+    /// Standard exception mapper for the .NET exceptions whose meaning does not depend on the application.
     /// </summary>
+    /// <remarks>
+    /// Exceptions such as <see cref="KeyNotFoundException"/> or <see cref="ArgumentException"/> are not mapped to a
+    /// client error, because they usually reveal a server bug. They fall back to the default error response unless
+    /// the application maps them.
+    /// </remarks>
     internal sealed class DefaultExceptionMapper : IExceptionMapper
     {
         private static readonly Dictionary<Type, (HttpStatusCode StatusCode, string ErrorType)> _exceptionMappings = new()
         {
-            // Argument & validation
-            [typeof(ArgumentNullException)] = (HttpStatusCode.BadRequest, "ARGUMENT_NULL"),
-            [typeof(ArgumentOutOfRangeException)] = (HttpStatusCode.BadRequest, "ARGUMENT_OUT_OF_RANGE"),
-            [typeof(ArgumentException)] = (HttpStatusCode.BadRequest, "INVALID_ARGUMENT"),
             [typeof(ValidationException)] = (HttpStatusCode.BadRequest, "VALIDATION_ERROR"),
-
-            // Authorization & authentication
-            [typeof(UnauthorizedAccessException)] = (HttpStatusCode.Unauthorized, "UNAUTHORIZED"),
-            [typeof(SecurityException)] = (HttpStatusCode.Forbidden, "FORBIDDEN"),
-
-            // Resource lookup
-            [typeof(KeyNotFoundException)] = (HttpStatusCode.NotFound, "NOT_FOUND"),
-            [typeof(FileNotFoundException)] = (HttpStatusCode.NotFound, "FILE_NOT_FOUND"),
-            [typeof(DirectoryNotFoundException)] = (HttpStatusCode.NotFound, "DIRECTORY_NOT_FOUND"),
-
-            // State & lifecycle
-            [typeof(InvalidOperationException)] = (HttpStatusCode.Conflict, "INVALID_OPERATION"),
-            [typeof(ObjectDisposedException)] = (HttpStatusCode.Gone, "OBJECT_DISPOSED"),
-
-            // Infrastructure & runtime
             [typeof(NotImplementedException)] = (HttpStatusCode.NotImplemented, "NOT_IMPLEMENTED"),
             // A server-side operation timed out or was cancelled. 408 (Request Timeout) is reserved for a client
             // that is too slow to send its request, and browsers resend requests that receive it.
@@ -49,7 +34,7 @@ namespace AspNetConventions.ExceptionHandling.Mappers
 
         public bool CanMapException(Exception exception, RequestDescriptor requestDescriptor)
         {
-            return _exceptionMappings.ContainsKey(exception.GetType());
+            return GetMapping(exception).StatusCode != null;
         }
 
         public ExceptionDescriptor MapException(Exception exception, RequestDescriptor requestDescriptor)
@@ -62,8 +47,9 @@ namespace AspNetConventions.ExceptionHandling.Mappers
                 Type = errorCode,
             };
 
-            // Handle validation exceptions specially
-            if (TryGetValidationErrors(exception, out var validationErrors))
+            // Only for the mapped type: the errors contain the exception message, which must not be
+            // disclosed for exceptions that fall back to the default error response
+            if (statusCode != null && TryGetValidationErrors(exception, out var validationErrors))
             {
                 result.Value = validationErrors;
             }
@@ -77,6 +63,13 @@ namespace AspNetConventions.ExceptionHandling.Mappers
         /// <returns>A tuple containing the mapped HTTP status code and error code.</returns>
         private static (HttpStatusCode? StatusCode, string? ErrorCode) GetMapping(Exception exception)
         {
+            // ASP.NET Core throws it for invalid requests (for example a malformed body, or 413 when it is too
+            // large), and it carries the status code of the response
+            if (exception is BadHttpRequestException { StatusCode: >= 400 and <= 599 } badRequest)
+            {
+                return ((HttpStatusCode)badRequest.StatusCode, "CLIENT_ERROR");
+            }
+
             return _exceptionMappings.TryGetValue(exception.GetType(), out var mapping)
                 ? mapping
                 : (null, null);

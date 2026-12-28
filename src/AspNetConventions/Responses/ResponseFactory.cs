@@ -148,7 +148,8 @@ namespace AspNetConventions.Responses
                 .ConfigureAwait(false);
 
             // Build the wrapped response
-            var wrappedResponse = apiResult.IsSuccess
+            // An exception is always an error, whatever the status code it is mapped to
+            var wrappedResponse = apiResult.IsSuccess && exceptionDescriptor?.Exception == null
                 ? _responseBuilder.BuildResponse(apiResult, _requestDescriptor)
                 : _errorResponseBuilder.BuildResponse(apiResult, exceptionDescriptor?.Exception, _requestDescriptor);
 
@@ -233,9 +234,8 @@ namespace AspNetConventions.Responses
 
             var metadata = (Metadata)_requestDescriptor;
 
-            // Include exception details when applicable
+            // Include exception details when applicable. ShouldLog only controls logging.
             if (exceptionDescriptor?.Exception != null
-                && exceptionDescriptor.ShouldLog
                 && (Options.Response.ErrorResponse.IncludeExceptionDetails ?? _requestDescriptor.IsDevelopment))
             {
                 if (Options.Response.ErrorResponse.IncludeExceptionDetails == true && !_requestDescriptor.IsDevelopment)
