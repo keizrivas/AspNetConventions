@@ -85,7 +85,7 @@ Controls error-specific response formatting behaviour.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `DefaultStatusCode` | `HttpStatusCode` | `InternalServerError` | Default HTTP status code for unhandled exceptions |
+| `DefaultStatusCode` | `HttpStatusCode` | `InternalServerError` | Default HTTP status code for unhandled exceptions. It accepts the [same codes](../exception-handling/configuration.md#status-codes) as `Map`; 400–599 is recommended |
 | `DefaultErrorType` | `string` | `"UNEXPECTED_ERROR"` | Default type label for unhandled exceptions |
 | `DefaultErrorMessage` | `string` | `"An unexpected error occurred."` | Default message for unhandled exceptions |
 | `DefaultValidationType` | `string` | `"VALIDATION_ERROR"` | Default type label for validation exceptions |

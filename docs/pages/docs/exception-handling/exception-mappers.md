@@ -39,12 +39,14 @@ When a `ProductNotFoundException` is thrown, the response in production is:
   "statusCode": 404,
   "type": "PRODUCT_NOT_FOUND",
   "message": "Not Found",
-  "errors": null,
+  "errors": [],
   "metadata": { ... }
 }
 ```
 
 See [`Map`](./configuration.md#map) for the signatures and the exact rules.
+
+Use status codes from 400 to 599, with `Map` and with mapper classes. Other codes are only meant for [compatibility with existing clients](./configuration.md#status-codes).
 
 ### Custom Message {#custom-message}
 
@@ -168,7 +170,9 @@ public class OrderNotFoundExceptionMapper : ExceptionMapper<OrderNotFoundExcepti
   "statusCode": 404,
   "type": "ORDER_NOT_FOUND",
   "message": "Order 123 was not found.",
-  "errors": { "orderId": 123 },
+  "errors": [
+    { "orderId": 123 }
+  ],
   "metadata": { ... }
 }
 ```

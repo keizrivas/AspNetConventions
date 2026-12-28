@@ -48,6 +48,8 @@ builder.Services.AddControllers()
 
 See [Mapping with `Map<TException>()`](./exception-mappers.md#mapping-with-map) for examples.
 
+**Status code:** use a code from 400 to 599. See [Status Codes](#status-codes) for the other accepted codes. A rejected code throws an `ArgumentOutOfRangeException` when the application starts.
+
 **Matching:**
 
 - Exceptions derived from `TException` match too. The most specific mapped type wins, regardless of the registration order.
@@ -62,7 +64,7 @@ See [Mapping with `Map<TException>()`](./exception-mappers.md#mapping-with-map) 
 | With `message` | The result of `message` | The result of `message` |
 | Without `message`, or it returns `null` | `exception.Message` | The standard reason phrase, such as `"Not Found"` |
 
-Exception details are controlled by [`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), and by default are only included in Development. A status code without a standard reason phrase uses `DefaultErrorMessage`.
+Exception details are controlled by [`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), and by default are only included in Development. A status code below 400, or without a standard reason phrase, uses `DefaultErrorMessage`.
 
 The result of `message` is sent in every environment, so [do not expose sensitive information](./exception-mappers.md#custom-message) in it.
 
@@ -208,10 +210,12 @@ When an exception is thrown, mappers are resolved in this order:
 
 1. **Mapper classes** in `Mappers`, evaluated in insertion order — first match wins
 2. **[`Map<TException>()`](#map)** — the most specific mapped type wins
-3. **Built-in mappers** for `ValidationException`, `NotImplementedException`, `TimeoutException`, `TaskCanceledException` and `OperationCanceledException`
+3. **Built-in mappers** for `ValidationException`, `BadHttpRequestException`, `NotImplementedException`, `TimeoutException`, `TaskCanceledException` and `OperationCanceledException`
 4. **Final fallback** for any other exception (returns 500)
 
-Built-in mappers set the status code and type only. The exception message is used as the response message when exception details are enabled ([`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), which defaults to the Development environment). Otherwise the response uses `DefaultErrorMessage`, so exception messages are not disclosed in production by default. Mapper classes control the message themselves, and `Map` follows [its own message rules](#map).
+Built-in mappers set the status code and type only. The exception message is used as the response message when exception details are enabled ([`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior), which defaults to the Development environment). Otherwise the response uses `DefaultErrorMessage`, or `DefaultValidationMessage` for a `ValidationException`, so exception messages are not disclosed in production by default. Mapper classes control the message themselves, and `Map` follows [its own message rules](#map).
+
+If a mapper throws, both exceptions are logged and the original one is handled as an unmapped exception.
 
 ### Replacing Built-in Mappers {#replacing-built-in-mappers}
 
@@ -232,13 +236,31 @@ The `ExceptionDescriptor` is produced by mappers and controls the error response
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `StatusCode` | `HttpStatusCode?` | — | HTTP status code for the response |
+| `StatusCode` | `HttpStatusCode?` | — | HTTP status code for the response. See [Status Codes](#status-codes) |
 | `Type` | `string?` | — | Machine-readable error code (e.g., `"ORDER_NOT_FOUND"`) |
 | `Message` | `string?` | — | Human-readable error message |
-| `Value` | `object?` | `null` | Structured error data (appears in `errors` field) |
+| `Value` | `object?` | `null` | Structured error data. The `errors` field is always an array: a single object is sent as its only item |
 | `ShouldLog` | `bool` | `true` | Whether to log this exception. It does not affect the exception details in the response, which depend only on [`IncludeExceptionDetails`](../response-formatting/configuration.md#exception-details-behavior) |
 | `LogLevel` | `LogLevel` | `Error` | Log level when `ShouldLog` is `true` |
 | `Exception` | `Exception?` | — | Original exception (set automatically) |
+
+### Status Codes {#status-codes}
+
+[`Map`](#map), `ExceptionDescriptor` (from a mapper class or the `AfterMappingAsync` hook) and [`DefaultStatusCode`](../response-formatting/configuration.md#errorresponseoptions) accept the same status codes:
+
+| Status code | Accepted | Use |
+|---|---|---|
+| 400–599 | Yes | **Recommended.** Clients, proxies and monitoring tools recognize the response as an error |
+| 200–399, except 204, 205 and 304 | Yes | Compatibility only, for example with an existing client that expects 200 for every response |
+| 204, 205, 304 | No | These responses cannot carry a body, so the client would not see the error |
+| Any other code | No | Not a valid final HTTP status code |
+
+The response body always has `"status": "failure"`, even when the status code is 2xx or 3xx.
+
+A rejected code is handled as early as possible:
+
+- `Map` and `DefaultStatusCode` throw an `ArgumentOutOfRangeException` when the application starts.
+- An `ExceptionDescriptor` is created during the request, so a warning is logged with the exception type and the rejected code, and the client receives the default error response (**500**, unless you change `DefaultStatusCode`).
 
 ### Generic ExceptionDescriptor {#generic-exceptiondescriptor}
 
@@ -317,7 +339,7 @@ options.ExceptionHandling.Hooks.BeforeMappingAsync = async (mapper, request) =>
 
 ### AfterMappingAsync {#aftermappingasync}
 
-Modify the descriptor after mapping:
+Modify the descriptor after mapping, or return a new one. A status code, type or message that is not set gets the default of [`ErrorResponseOptions`](../response-formatting/configuration.md#errorresponseoptions):
 
 ```csharp
 options.ExceptionHandling.Hooks.AfterMappingAsync = async (descriptor, mapper, request) =>
@@ -343,6 +365,31 @@ options.ExceptionHandling.Hooks.AfterMappingAsync = async (descriptor, mapper, r
     return descriptor;
 };
 ```
+
+#### Caching an Error Response {#caching-an-error-response}
+
+Exception responses are not cached by default. To cache one, for example a 404 behind a CDN, set the header just before the response is sent:
+
+```csharp
+options.ExceptionHandling.Hooks.AfterMappingAsync = (descriptor, mapper, request) =>
+{
+    if (descriptor.StatusCode == HttpStatusCode.NotFound)
+    {
+        var response = request.HttpContext.Response;
+
+        // OnStarting is required: a header set directly here is replaced by the default
+        response.OnStarting(() =>
+        {
+            response.Headers.CacheControl = "public, max-age=60";
+            return Task.CompletedTask;
+        });
+    }
+
+    return Task.FromResult(descriptor);
+};
+```
+
+Avoid caching 5xx responses: clients would keep seeing the error after it is fixed.
 
 ### TryHandleAsync {#tryhandleasync}
 

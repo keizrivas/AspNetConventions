@@ -107,7 +107,8 @@ Every exception is handled. Unless you [map it](#mapping-exceptions), it returns
 
 | Exception Type | Status Code | Error Type |
 |----------------|-------------|------------|
-| `ValidationException` | **400** Bad Request | `VALIDATION_ERROR` |
+| `ValidationException` | **400** Bad Request | `VALIDATION_ERROR`, or your [`DefaultValidationType`](./response-formatting/configuration.md#errorresponseoptions) |
+| `BadHttpRequestException` | The status code of the exception, such as **400** or **413** | `CLIENT_ERROR` |
 | `NotImplementedException` | **501** Not Implemented | `NOT_IMPLEMENTED` |
 | `TimeoutException` | **504** Gateway Timeout | `TIMEOUT` |
 | `TaskCanceledException` | **503** Service Unavailable | `REQUEST_CANCELLED` |
@@ -128,7 +129,7 @@ Without any configuration, all unhandled exceptions return a `500 Internal Serve
   "statusCode": 500,
   "type": "UNEXPECTED_ERROR",
   "message": "An unexpected error occurred.",
-  "errors": null,
+  "errors": [],
   "metadata": {
     "requestType": "GET",
     "timestamp": "2024-01-15T10:30:00.000000Z",
@@ -145,6 +146,12 @@ options.Response.ErrorResponse.DefaultStatusCode = HttpStatusCode.BadRequest;
 options.Response.ErrorResponse.DefaultErrorType = "INTERNAL_ERROR";
 options.Response.ErrorResponse.DefaultErrorMessage = "An error occurred. If this issue persists please contact us through our help center at help.";
 ```
+---
+
+### Caching {#caching}
+
+Exception responses are sent with `Cache-Control: no-store, no-cache`, even when the action has `[ResponseCache]`, so browsers and proxies do not keep an error after it is fixed. Results you return yourself, such as `NotFound()`, are not affected. To cache a mapped error, [use a hook](./exception-handling/configuration.md#caching-an-error-response).
+
 ---
 
 ## Mapping Exceptions {#mapping-exceptions}
