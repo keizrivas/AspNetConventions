@@ -27,9 +27,10 @@ namespace AspNetConventions.Serialization.Resolvers
         private readonly JsonTypeRulesSnapshot _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         private readonly JsonSerializationHooks? _hooks = hooks;
 
-        // Static cache: type + naming policy → (JSON name → CLR name).
-        // Populated once per type and never mutated after that.
-        private static readonly ConcurrentDictionary<string, Dictionary<string, string>>
+        // Cache: type + naming policy → (JSON name → CLR name). Entries are never mutated after being added.
+        // It belongs to the instance and is keyed by the policy instance, not its class: every casing style uses the
+        // same policy class, and with the names of another style the rules would not be found and would be skipped.
+        private readonly ConcurrentDictionary<(Type Type, JsonNamingPolicy? NamingPolicy), Dictionary<string, string>>
             _jsonToDeclaredName = new();
 
         /// <summary>
@@ -52,9 +53,8 @@ namespace AspNetConventions.Serialization.Resolvers
             }
 
             // Build (and cache) reverse map: JSON name → CLR property name.
-            var cacheKey = $"{type.FullName}|{options.PropertyNamingPolicy?.GetType().FullName ?? "none"}";
             var jsonToDeclaredName = _jsonToDeclaredName.GetOrAdd(
-                cacheKey,
+                (type, options.PropertyNamingPolicy),
                 _ => BuildJsonToDeclaredName(type, options));
 
             foreach (var property in info.Properties)
