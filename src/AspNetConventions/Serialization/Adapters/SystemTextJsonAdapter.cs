@@ -218,7 +218,9 @@ namespace AspNetConventions.Serialization.Adapters
             return _options.IgnoreCondition switch
             {
                 IgnoreCondition.Never => JsonIgnoreCondition.Never,
-                IgnoreCondition.Always => JsonIgnoreCondition.Always,
+
+                // System.Text.Json does not accept Always as the default, it would leave every object empty
+                IgnoreCondition.Always => JsonIgnoreCondition.WhenWritingDefault,
                 IgnoreCondition.WhenWritingNull => JsonIgnoreCondition.WhenWritingNull,
                 IgnoreCondition.WhenWritingDefault => JsonIgnoreCondition.WhenWritingDefault,
                 _ => JsonIgnoreCondition.Never

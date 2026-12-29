@@ -61,7 +61,7 @@ namespace AspNetConventions.Serialization.Converters
                     break;
                 }
 
-                var key = reader.GetString()!;
+                var key = GetMetadataKey(reader.GetString()!);
                 reader.Read();
                 metadata[key] = JsonSerializer.Deserialize<object?>(ref reader, options);
             }
@@ -81,6 +81,20 @@ namespace AspNetConventions.Serialization.Converters
             }
 
             writer.WriteEndObject();
+        }
+
+        /// <summary>
+        /// Returns the built-in key written as <paramref name="jsonKey"/>. Custom keys are returned as they are,
+        /// since their original casing is unknown.
+        /// </summary>
+        private string GetMetadataKey(string jsonKey)
+        {
+            return jsonKey == _requestTypeKey ? Metadata.RequestTypeKey
+                : jsonKey == _timestampKey ? Metadata.TimestampKey
+                : jsonKey == _traceIdKey ? Metadata.TraceIdKey
+                : jsonKey == _pathKey ? Metadata.PathKey
+                : jsonKey == _exceptionKey ? Metadata.ExceptionKey
+                : jsonKey;
         }
 
         /// <summary>

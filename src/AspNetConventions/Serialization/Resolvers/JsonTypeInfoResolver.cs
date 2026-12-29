@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text.Json;
@@ -27,12 +26,6 @@ namespace AspNetConventions.Serialization.Resolvers
         private readonly JsonTypeRulesSnapshot _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         private readonly JsonSerializationHooks? _hooks = hooks;
 
-        // Cache: type + naming policy → (JSON name → CLR name). Entries are never mutated after being added.
-        // It belongs to the instance and is keyed by the policy instance, not its class: every casing style uses the
-        // same policy class, and with the names of another style the rules would not be found and would be skipped.
-        private readonly ConcurrentDictionary<(Type Type, JsonNamingPolicy? NamingPolicy), Dictionary<string, string>>
-            _jsonToDeclaredName = new();
-
         /// <summary>
         /// Gets JSON type information for the specified type with all configured rules applied.
         /// </summary>
@@ -52,27 +45,10 @@ namespace AspNetConventions.Serialization.Resolvers
                 return info;
             }
 
-            // Build (and cache) reverse map: JSON name → CLR property name.
-            var jsonToDeclaredName = _jsonToDeclaredName.GetOrAdd(
-                (type, options.PropertyNamingPolicy),
-                _ => BuildJsonToDeclaredName(type, options));
-
             foreach (var property in info.Properties)
             {
-                var clrName = jsonToDeclaredName.TryGetValue(property.Name, out var mapped)
-                    ? mapped
-                    : property.Name;
-
-                // TypeIgnoreRules: highest priority, checked first.
-                var typeIgnoreCondition = ResolveTypeIgnoreCondition(property.PropertyType);
-                if (typeIgnoreCondition.HasValue)
-                {
-                    var propType = property.PropertyType;
-                    var cond = typeIgnoreCondition.Value;
-                    property.ShouldSerialize = (_, value) =>
-                        ShouldSerializeProperty(value, propType, cond);
-                    continue;
-                }
+                // The member itself, not its JSON name, which depends on the casing style and can be shared
+                var clrName = (property.AttributeProvider as MemberInfo)?.Name ?? property.Name;
 
                 // Per-type per-property rule.
                 var typeRule = ResolvePropertyRule(type, clrName);
@@ -104,15 +80,29 @@ namespace AspNetConventions.Serialization.Resolvers
                 var condition = typeRule?.Ignore
                     ?? ResolveGlobalIgnoreCondition(clrName, property.Name);
 
-                var typeCondition = ResolveAdditionalTypeIgnoreCondition(property.PropertyType);
+                // TypeIgnoreRules: highest priority, but it never shows a property that is always ignored.
+                var typeIgnoreCondition = ResolveTypeIgnoreCondition(property.PropertyType);
+                if (typeIgnoreCondition.HasValue && condition != IgnoreCondition.Always)
+                {
+                    condition = typeIgnoreCondition;
+                }
+
+                var typeCondition = typeIgnoreCondition.HasValue
+                    ? null
+                    : ResolveAdditionalTypeIgnoreCondition(property.PropertyType);
 
                 // ShouldSerializeProperty hook
                 if (_hooks?.ShouldSerializeProperty != null || condition.HasValue || typeCondition.HasValue)
                 {
                     var propertyType = property.PropertyType;
                     var capturedClrName = clrName;
-                    var capturedCondition = condition;
                     var capturedType = type;
+
+                    // Setting ShouldSerialize turns off the condition of [JsonIgnore] and the global one,
+                    // so they are applied here unless a rule replaces them.
+                    var attributeCondition = condition.HasValue ? null : property.ShouldSerialize;
+                    var capturedCondition = condition
+                        ?? (attributeCondition is null ? MapDefaultIgnoreCondition(options) : null);
 
                     property.ShouldSerialize = (instance, value) =>
                     {
@@ -125,6 +115,11 @@ namespace AspNetConventions.Serialization.Resolvers
 
                         if (typeCondition.HasValue &&
                             !ShouldSerializeProperty(value, propertyType, typeCondition.Value))
+                        {
+                            return false;
+                        }
+
+                        if (attributeCondition?.Invoke(instance, value) == false)
                         {
                             return false;
                         }
@@ -263,38 +258,16 @@ namespace AspNetConventions.Serialization.Resolvers
         }
 
         /// <summary>
-        /// Builds a reverse mapping from JSON property names to CLR property names for
-        /// <paramref name="type"/>, respecting <see cref="JsonPropertyNameAttribute"/> and
-        /// the active naming policy.
+        /// Gets the condition that System.Text.Json applies to the properties without one of their own.
         /// </summary>
-        private static Dictionary<string, string> BuildJsonToDeclaredName(
-            Type type,
-            JsonSerializerOptions options)
+        private static IgnoreCondition? MapDefaultIgnoreCondition(JsonSerializerOptions options)
         {
-            var map = new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (var prop in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            return options.DefaultIgnoreCondition switch
             {
-                var attr = prop.GetCustomAttribute<JsonPropertyNameAttribute>();
-                string jsonName;
-
-                if (attr is not null)
-                {
-                    jsonName = attr.Name;
-                }
-                else if (options.PropertyNamingPolicy is not null)
-                {
-                    jsonName = options.PropertyNamingPolicy.ConvertName(prop.Name);
-                }
-                else
-                {
-                    jsonName = prop.Name;
-                }
-
-                map[jsonName] = prop.Name;
-            }
-
-            return map;
+                JsonIgnoreCondition.WhenWritingNull => IgnoreCondition.WhenWritingNull,
+                JsonIgnoreCondition.WhenWritingDefault => IgnoreCondition.WhenWritingDefault,
+                _ => null
+            };
         }
 
         /// <summary>
