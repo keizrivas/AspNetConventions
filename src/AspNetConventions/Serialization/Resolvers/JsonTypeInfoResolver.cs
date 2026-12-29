@@ -104,8 +104,10 @@ namespace AspNetConventions.Serialization.Resolvers
                 var condition = typeRule?.Ignore
                     ?? ResolveGlobalIgnoreCondition(clrName, property.Name);
 
+                var typeCondition = ResolveAdditionalTypeIgnoreCondition(property.PropertyType);
+
                 // ShouldSerializeProperty hook
-                if (_hooks?.ShouldSerializeProperty != null || condition.HasValue)
+                if (_hooks?.ShouldSerializeProperty != null || condition.HasValue || typeCondition.HasValue)
                 {
                     var propertyType = property.PropertyType;
                     var capturedClrName = clrName;
@@ -117,6 +119,12 @@ namespace AspNetConventions.Serialization.Resolvers
                         // Ignore condition takes priority over the global hook.
                         if (capturedCondition.HasValue &&
                             !ShouldSerializeProperty(value, propertyType, capturedCondition.Value))
+                        {
+                            return false;
+                        }
+
+                        if (typeCondition.HasValue &&
+                            !ShouldSerializeProperty(value, propertyType, typeCondition.Value))
                         {
                             return false;
                         }
@@ -142,34 +150,52 @@ namespace AspNetConventions.Serialization.Resolvers
         }
 
         /// <summary>
-        /// Walks the inheritance chain (and interfaces) of <paramref name="type"/> looking for
-        /// a per-property rule registered for <paramref name="clrPropertyName"/>.
+        /// Combines the per-property rules registered for <paramref name="clrPropertyName"/> in the inheritance
+        /// chain (and interfaces) of <paramref name="type"/>.
         /// </summary>
+        /// <remarks>
+        /// Each setting comes from the most derived type that sets it, so a rule that only changes the order
+        /// of a property does not cancel the ignore condition of its base type.
+        /// </remarks>
         private JsonPropertyTypeRule? ResolvePropertyRule(Type type, string clrPropertyName)
         {
+            JsonPropertyTypeRule? result = null;
+
             for (var current = type; current != null; current = current.BaseType)
             {
-                var key = current.IsGenericType ? current.GetGenericTypeDefinition() : current;
-
-                if (_rules.PropertyRules.TryGetValue(key, out var props) &&
-                    props.TryGetValue(clrPropertyName, out var rule))
-                {
-                    return rule;
-                }
+                AddRules(current);
             }
 
             foreach (var iface in type.GetInterfaces())
             {
-                var key = iface.IsGenericType ? iface.GetGenericTypeDefinition() : iface;
+                AddRules(iface);
+            }
 
-                if (_rules.PropertyRules.TryGetValue(key, out var props) &&
-                    props.TryGetValue(clrPropertyName, out var rule))
+            return result;
+
+            void AddRules(Type declaringType)
+            {
+                // A closed generic type is more specific than its open definition
+                AddRule(declaringType);
+                if (declaringType.IsGenericType)
                 {
-                    return rule;
+                    AddRule(declaringType.GetGenericTypeDefinition());
                 }
             }
 
-            return null;
+            void AddRule(Type key)
+            {
+                if (_rules.PropertyRules.TryGetValue(key, out var props) &&
+                    props.TryGetValue(clrPropertyName, out var rule))
+                {
+                    result = result is null
+                        ? rule
+                        : new JsonPropertyTypeRule(
+                            result.Ignore ?? rule.Ignore,
+                            result.Name ?? rule.Name,
+                            result.Order ?? rule.Order);
+                }
+            }
         }
 
         /// <summary>
@@ -183,6 +209,33 @@ namespace AspNetConventions.Serialization.Resolvers
                 var key = current.IsGenericType ? current.GetGenericTypeDefinition() : current;
 
                 if (_rules.TypeIgnoreRules.TryGetValue(key, out var rule))
+                {
+                    return rule;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Checks <c>TypeIgnoreRules</c> for closed generic types and for the underlying type of nullable values,
+        /// which <see cref="ResolveTypeIgnoreCondition"/> does not match.
+        /// </summary>
+        /// <remarks>
+        /// This condition is added to the other rules of the property instead of replacing them, so it can only
+        /// hide more values.
+        /// </remarks>
+        private IgnoreCondition? ResolveAdditionalTypeIgnoreCondition(Type propertyValueType)
+        {
+            if (_rules.TypeIgnoreRules.TryGetValue(propertyValueType, out var rule))
+            {
+                return rule;
+            }
+
+            var valueType = Nullable.GetUnderlyingType(propertyValueType) ?? propertyValueType;
+            for (var current = valueType; current != null; current = current.BaseType)
+            {
+                if (_rules.TypeIgnoreRules.TryGetValue(current, out rule))
                 {
                     return rule;
                 }
