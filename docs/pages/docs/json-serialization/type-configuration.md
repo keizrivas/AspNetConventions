@@ -140,7 +140,7 @@ options.Json.ConfigureTypes = cfg =>
 };
 ```
 
-`IgnoreType<T>()` has the **highest priority** — it overrides any per-type per-property rule for the same property.
+`IgnoreType<T>()` has the **highest priority** — it overrides the ignore condition of any per-type per-property rule for the same property. The exception is a property that is always ignored, with `Ignore()` or `IgnorePropertyName()`: it stays hidden. The `Name()` and `Order()` of the property still apply.
 
 ### Ignore by Property Name {#ignore-by-property-name}
 

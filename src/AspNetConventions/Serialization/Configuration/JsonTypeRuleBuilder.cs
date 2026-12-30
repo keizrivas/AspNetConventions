@@ -33,6 +33,21 @@ namespace AspNetConventions.Serialization.Configuration
                 ?? throw new InvalidOperationException(
                     $"Expression '{expr}' does not select a property.");
 
+            // The parameter itself can be cast, for example to a base type
+            var target = member.Expression;
+            while (target is UnaryExpression cast)
+            {
+                target = cast.Operand;
+            }
+
+            // The rule would be stored for a property of T with the same name, and the selected one would keep none
+            if (target is not ParameterExpression)
+            {
+                throw new InvalidOperationException(
+                    $"Expression '{expr}' does not select a property of '{typeof(T).Name}'. " +
+                    "Configure a nested property on the type that declares it.");
+            }
+
             return member.Member.Name;
         }
     }

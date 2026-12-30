@@ -69,6 +69,15 @@ options.Json.CaseConverter = new NumberSensitiveSnakeCaseConverter();
 
 `CaseConverter` also controls dictionary key casing and route parameter naming, so a single implementation applies consistently across all three.
 
+### Dictionary keys {#dictionary-keys}
+
+Dictionary keys are converted too, so two different keys can end up with the same name: with `CamelCase`, both `a_b` and `aB` are written as `aB`. If the keys are data, such as codes or names chosen by users, write them unchanged:
+
+```csharp
+options.Json.ConfigureAdapter<SystemTextJsonAdapter, JsonSerializerOptions>(json =>
+    json.DictionaryKeyPolicy = null);
+```
+
 See [`JsonSerializationOptions.CaseConverter`](./configuration.md#jsonserializationoptions) and [`RouteConventionOptions.CaseConverter`](../route-standardization/configuration.md#routeconventionoptions) for more information.
 
 ---

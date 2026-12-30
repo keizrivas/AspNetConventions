@@ -25,6 +25,12 @@ namespace AspNetConventions.Core.Converters.CaseConversion
             var span = value.AsSpan();
             var words = CaseTokenizer.Tokenize(span);
 
+            // Only separators, such as "_"
+            if (words.Count == 0)
+            {
+                return string.Empty;
+            }
+
             // Calculate total length needed for the output string (including separator)
             int totalLength = words.Sum(w => w.Length) + (words.Count - 1);
 

@@ -250,7 +250,7 @@ This is the **global** default ignore condition that applies to all properties u
 | `Never` *(default)* | All properties are always serialized |
 | `WhenWritingNull` | Properties with `null` values are omitted from output |
 | `WhenWritingDefault` | Properties with default values (`null`, `0`, `false`, etc.) are omitted |
-| `Always` | All properties are always ignored (not useful as a global default) |
+| `Always` | For a type or property rule: always ignored. As the global default it works like `WhenWritingDefault` |
 
 ---
 

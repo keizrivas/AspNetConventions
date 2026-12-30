@@ -16,7 +16,7 @@ namespace AspNetConventions.Extensions
         /// <returns>The same <see cref="JsonSerializerOptions"/> instance as <paramref name="target"/> for method chaining.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="target"/> or <paramref name="source"/> is null.</exception>
         /// <remarks>
-        /// This method performs a deep copy of all JSON serialization settings.
+        /// This method copies the settings, so later changes to <paramref name="source"/> do not reach <paramref name="target"/>.
         /// </remarks>
         internal static JsonSerializerOptions ApplyFrom(
             this JsonSerializerOptions target,
@@ -42,6 +42,65 @@ namespace AspNetConventions.Extensions
             target.PreferredObjectCreationHandling = source.PreferredObjectCreationHandling;
             target.Encoder = source.Encoder;
             target.ReferenceHandler = source.ReferenceHandler;
+
+            // Options that AspNetConventions does not drive are only copied when the adapter changed them,
+            // so the ones the application set on the target stay
+            var defaults = new JsonSerializerOptions();
+            if (source.DefaultBufferSize != defaults.DefaultBufferSize)
+            {
+                target.DefaultBufferSize = source.DefaultBufferSize;
+            }
+
+            if (source.UnmappedMemberHandling != defaults.UnmappedMemberHandling)
+            {
+                target.UnmappedMemberHandling = source.UnmappedMemberHandling;
+            }
+
+#if NET9_0_OR_GREATER
+            if (source.AllowOutOfOrderMetadataProperties != defaults.AllowOutOfOrderMetadataProperties)
+            {
+                target.AllowOutOfOrderMetadataProperties = source.AllowOutOfOrderMetadataProperties;
+            }
+
+            if (source.IndentCharacter != defaults.IndentCharacter)
+            {
+                target.IndentCharacter = source.IndentCharacter;
+            }
+
+            if (source.IndentSize != defaults.IndentSize)
+            {
+                target.IndentSize = source.IndentSize;
+            }
+
+            if (source.NewLine != defaults.NewLine)
+            {
+                target.NewLine = source.NewLine;
+            }
+
+            if (source.RespectNullableAnnotations != defaults.RespectNullableAnnotations)
+            {
+                target.RespectNullableAnnotations = source.RespectNullableAnnotations;
+            }
+
+            if (source.RespectRequiredConstructorParameters != defaults.RespectRequiredConstructorParameters)
+            {
+                target.RespectRequiredConstructorParameters = source.RespectRequiredConstructorParameters;
+            }
+#endif
+
+#if NET10_0_OR_GREATER
+            if (source.AllowDuplicateProperties != defaults.AllowDuplicateProperties)
+            {
+                target.AllowDuplicateProperties = source.AllowDuplicateProperties;
+            }
+#endif
+
+#if NET11_0_OR_GREATER
+            if (source.InferClosedTypePolymorphism != defaults.InferClosedTypePolymorphism)
+            {
+                target.InferClosedTypePolymorphism = source.InferClosedTypePolymorphism;
+            }
+#endif
 
             // TypeInfoResolver / chain
             if (source.TypeInfoResolverChain is { Count: > 0 })
