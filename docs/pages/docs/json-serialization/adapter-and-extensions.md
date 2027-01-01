@@ -244,11 +244,17 @@ options.Json.ConfigureTypes = cfg =>
 
 ### Customizing PaginationLinks {#customizing-paginationlinks}
 
-`PaginationLinks` holds the navigation URLs for paginated responses. You can rename the properties to a shorter, client-friendly contract:
+`PaginationMetadata` and `PaginationLinks` holds the metadata for paginated responses. You can rename the properties to a shorter, client-friendly contract:
 
 ```csharp
 options.Json.ConfigureTypes = cfg =>
 {
+    cfg.Type<AspNetConventions.Http.Models.PaginationMetadata>(type =>
+    {
+        type.Property(x => x.totalPages).Name("pages");
+        type.Property(x => x.totalRecords).Name("records");
+    });
+
     cfg.Type<AspNetConventions.Http.Models.PaginationLinks>(type =>
     {
         type.Property(x => x.FirstPageUrl).Name("first");
@@ -267,12 +273,12 @@ options.Json.ConfigureTypes = cfg =>
   "pagination": {
     "pageNumber": 1,
     "pageSize": 25,
-    "totalPages": 40,
-    "totalRecords": 1000,
+    "pages": 40,
+    "records": 1000,
     "links": {
-      "first": "/api/orders?page-number=1&page-size=25",
-      "last": "/api/orders?page-number=40&page-size=25",
-      "next": "/api/orders?page-number=2&page-size=25",
+      "first": "/api/orders?page=1&page-size=25",
+      "last": "/api/orders?page=40&page-size=25",
+      "next": "/api/orders?page=2&page-size=25",
       "prev": null
     }
   }

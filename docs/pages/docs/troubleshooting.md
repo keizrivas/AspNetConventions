@@ -217,8 +217,8 @@ if (!ModelState.IsValid)
 
 **Solution:** Verify your pagination parameter name configuration and pass the correct values to `Paginate()`:
 ```csharp
-options.Response.Pagination.PageNumberParameterName = "page-number"; // default
-options.Response.Pagination.PageSizeParameterName = "page-size";     // default
+options.Response.Pagination.PageNumberParameterName = "page";   // default
+options.Response.Pagination.PageSizeParameterName = "pageSize"; // default
 
 return ApiResults.Paginate(items, totalCount, pageNumber, pageSize);
 ```

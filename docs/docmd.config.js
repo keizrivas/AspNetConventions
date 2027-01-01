@@ -147,6 +147,10 @@ export default {
           path: "/docs/response-formatting/custom-response-builders"
         },
         {
+          title: "Collection Result Adapters",
+          path: "/docs/response-formatting/collection-result-adapters"
+        },
+        {
           title: "Metadata",
           path: "/docs/response-formatting/metadata"
         },
