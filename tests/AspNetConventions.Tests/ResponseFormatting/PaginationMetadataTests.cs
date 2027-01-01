@@ -59,6 +59,18 @@ public class PaginationMetadataTests
     }
 
     [Fact]
+    public void BuildLinks_NoRecords_LastPageIsTheFirstPage()
+    {
+        var metadata = new PaginationMetadata(totalRecords: 0, pageNumber: 1, pageSize: 10);
+        metadata.BuildLinks(CreateHttpContext(), "pageSize", "page");
+
+        Assert.Equal(0, metadata.TotalPages);
+        Assert.Equal(metadata.Links!.FirstPageUrl, metadata.Links.LastPageUrl);
+        Assert.Null(metadata.Links.NextPageUrl);
+        Assert.Null(metadata.Links.PreviousPageUrl);
+    }
+
+    [Fact]
     public void BuildLinks_PreservesExistingQueryParameters()
     {
         var context = CreateHttpContext("/api/users", query: "?search=foo");

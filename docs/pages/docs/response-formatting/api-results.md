@@ -553,18 +553,16 @@ public ActionResult<CollectionResult<Product>> GetProducts(
     { "id": 2, "name": "Product B" }
   ],
   "pagination": {
-    "currentPage": 1,
+    "pageNumber": 1,
     "pageSize": 10,
     "totalPages": 5,
     "totalRecords": 50,
-    "hasNextPage": true,
-    "hasPreviousPage": false
-  },
-  "links": {
-    "first": "/api/products?page=1&pageSize=10",
-    "last": "/api/products?page=5&pageSize=10",
-    "next": "/api/products?page=2&pageSize=10",
-    "prev": null
+    "links": {
+      "firstPageUrl": "/api/products?page=1&page-size=10",
+      "lastPageUrl": "/api/products?page=5&page-size=10",
+      "nextPageUrl": "/api/products?page=2&page-size=10",
+      "previousPageUrl": null
+    }
   }
 }
 ```

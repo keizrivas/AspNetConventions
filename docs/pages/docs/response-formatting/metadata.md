@@ -117,6 +117,8 @@ The `links` object contains URIs for navigating between pages:
 | `nextPageUrl` | URI to the next page, or null if current page is the last page |
 | `previousPageUrl` | URI to the previous page, or null if current page is the first page |
 
+To rename the link properties, for example `totalPages` to `pages`, see [Customizing PaginationLinks](../json-serialization/adapter-and-extensions.md#customizing-paginationlinks).
+
 ### CollectionResult {#collectionresult}
 
 The `CollectionResult<T>` is a wrapper class that combines a collection of items with pagination metadata. It's used internally by [`ApiResults.Paginate()`](./api-results.md#pagination-methods) to structure paginated responses.
@@ -139,9 +141,9 @@ The `CollectionResult<T>` is a wrapper class that combines a collection of items
   "totalPages": 20,
   "totalRecords": 500,
   "links": {
-    "firstPageUrl": "/api/user/orders?page-number=1&page-size=25",
-    "lastPageUrl": "/api/user/orders?page-number=3&page-size=25",
-    "nextPageUrl": "/api/user/orders?page-number=2&page-size=25",
+    "firstPageUrl": "/api/user/orders?page=1&page-size=25",
+    "lastPageUrl": "/api/user/orders?page=20&page-size=25",
+    "nextPageUrl": "/api/user/orders?page=2&page-size=25",
     "previousPageUrl": null
   }
 }
@@ -236,7 +238,19 @@ return ApiResults.Paginate(items, totalRecords, pageNumber, pageSize, HttpStatus
 return ApiResults.Paginate(items, totalRecords, pageNumber, pageSize, "Records retrieved successfully");
 ```
 
+To return the paged type of another library directly, see [Collection Result Adapters](./collection-result-adapters.md).
+
 ### How Link Generation Works {#how-link-generation-works}
+
+The links use the query string keys that the endpoint binds, so following a link keeps the page number and size. For a `pageSize` parameter:
+
+| Endpoint | Key in the links |
+| --- | --- |
+| MVC, `int pageSize` | `page-size`, because [parameter names are transformed](../route-standardization/parameter-binding.md) |
+| Minimal API, `int pageSize` | `pageSize`, because query parameters keep their name |
+| Minimal API, `[FromQuery(Name = "page_size")] int size` | `page_size` |
+
+Endpoint parameters are matched to [`PageNumberParameterName` and `PageSizeParameterName`](./configuration.md#paginationoptions), ignoring case, hyphens and underscores. If no parameter matches, the links use the configured names in the configured case style.
 
 The library automatically builds navigation links by:
 
@@ -252,13 +266,13 @@ The library automatically builds navigation links by:
 Request URL:
 
 ```text
-GET /api/transactions?category=electronics&sort=desc&page-number=2&page-size=20
+GET /api/transactions?category=electronics&sort=desc&page=2&page-size=20
 ```
 
 Generated `nextPageUrl`:
 
 ```text
-GET /api/transactions?category=electronics&sort=desc&page-number=3&page-size=20
+GET /api/transactions?category=electronics&sort=desc&page=3&page-size=20
 ```
 
 ---

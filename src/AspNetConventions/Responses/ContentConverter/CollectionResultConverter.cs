@@ -4,6 +4,8 @@ using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Extensions;
 using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Abstractions;
 
 namespace AspNetConventions.Responses.ContentConverter
 {
@@ -78,14 +80,20 @@ namespace AspNetConventions.Responses.ContentConverter
             var pageSizeName = _options.Response.Pagination.PageSizeParameterName;
             var pageNumberName = _options.Response.Pagination.PageNumberParameterName;
 
+            // Keys the endpoint binds, so the metadata and the links match the page it returned
+            var httpContext = requestDescriptor.HttpContext;
+            var pageSizeKey = EndpointQueryNames.Find(httpContext, pageSizeName);
+            var pageNumberKey = EndpointQueryNames.Find(httpContext, pageNumberName);
+
             // Determine page size
             var pageSize = collectionResult.PageSize
-                ?? requestDescriptor.HttpContext.GetNumericParameter(pageSizeName)
+                ?? GetQueryNumber(requestDescriptor, pageSizeKey, pageSizeName)
                 ?? _options.Response.Pagination.DefaultPageSize;
 
             // Determine page number
             var pageNumber = collectionResult.PageNumber
-                ?? requestDescriptor.HttpContext.GetNumericParameter(pageNumberName, 1);
+                ?? GetQueryNumber(requestDescriptor, pageNumberKey, pageNumberName)
+                ?? 1;
 
             // Create pagination metadata
             var paginationMetadata = new PaginationMetadata(
@@ -99,9 +107,9 @@ namespace AspNetConventions.Responses.ContentConverter
             {
                 var caseConverter = _options.Route.GetCaseConverter();
                 paginationMetadata.BuildLinks(
-                    requestDescriptor.HttpContext,
-                    caseConverter.Convert(pageSizeName),
-                    caseConverter.Convert(pageNumberName)
+                    httpContext,
+                    pageSizeKey ?? caseConverter.Convert(pageSizeName),
+                    pageNumberKey ?? caseConverter.Convert(pageNumberName)
                 );
             }
 
@@ -113,6 +121,36 @@ namespace AspNetConventions.Responses.ContentConverter
             }
 
             return paginationMetadata;
+        }
+
+        /// <summary>
+        /// Reads a positive number from the query string, using only the keys that the endpoint binds.
+        /// </summary>
+        /// <param name="requestDescriptor">The request descriptor providing context for the current request.</param>
+        /// <param name="boundKey">The key bound by the endpoint, or null if it does not declare the parameter.</param>
+        /// <param name="parameterName">The configured parameter name, matched loosely when there is no bound key.</param>
+        private int? GetQueryNumber(RequestDescriptor requestDescriptor, string? boundKey, string parameterName)
+        {
+            if (boundKey == null)
+            {
+                return requestDescriptor.HttpContext.GetNumericParameter(parameterName);
+            }
+
+            var query = requestDescriptor.HttpContext.Request.Query;
+
+            // MVC looks up the converted name first, see QueryValueProvider
+            if (requestDescriptor.HttpContext.GetEndpoint()?.Metadata.GetMetadata<ActionDescriptor>() != null
+                && query.TryGetValue(_options.Route.GetCaseConverter().Convert(boundKey), out var converted))
+            {
+                return ParsePositive(converted);
+            }
+
+            return query.TryGetValue(boundKey, out var value) ? ParsePositive(value) : null;
+        }
+
+        private static int? ParsePositive(string? value)
+        {
+            return int.TryParse(value, out var number) && number > 0 ? number : null;
         }
     }
 }

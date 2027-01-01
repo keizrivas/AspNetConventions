@@ -17,7 +17,7 @@ Controls how successful and error responses are wrapped and formatted.
 | `IncludeMetadata` | `bool` | `true` | When `true`, responses include a `metadata` block with HTTP method, path, timestamp, and trace ID |
 | `Pagination` | [`PaginationOptions`](#paginationoptions) | `new()` | Controls how paginated/collection responses are formatted |
 | `ErrorResponse` | [`ErrorResponseOptions`](#errorresponseoptions) | `new()` | Controls error-specific response formatting behaviour |
-| `CollectionResultAdapters` | `HashSet<ICollectionResultAdapter>` | `[]` | Custom adapters for resolving and formatting specific collection types in paginated responses |
+| `CollectionResultAdapters` | `HashSet<`{.code-left}[`ICollectionResultAdapter`{.code-left .code-right}](#icollectionresultadapter)`>`{.code-right} | `[]` | Custom adapters for resolving and formatting specific collection types in paginated responses. See [Collection result adapters](./collection-result-adapters.md) |
 | `ResponseBuilder` | [`IResponseBuilder`{.code-left}](./custom-response-builders.md#iresponsebuilder)`?`{.code-right} | `null` | Custom builder for successful responses. Falls back to `DefaultApiResponseBuilder` when `null` |
 | `ErrorResponseBuilder` | [`IErrorResponseBuilder`{.code-left}](./custom-response-builders.md#ierrorresponsebuilder)`?`{.code-right} | `null` | Custom builder for error responses. Falls back to `DefaultApiErrorResponseBuilder` when `null` |
 | `Hooks` | [`ResponseFormattingHooks`](#responseformattinghooks) | `new()` | Hooks for intercepting the response formatting pipeline |
@@ -58,8 +58,8 @@ Controls how paginated and collection responses are formatted.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `IncludeMetadata` | `bool` | `true` | Include pagination metadata (`currentPage`, `pageSize`, `totalPages`, etc.) in responses |
-| `IncludeLinks` | `bool` | `true` | Include pagination links (`first`, `last`, `next`, `prev`) in responses |
+| `IncludeMetadata` | `bool` | `true` | Include pagination metadata (`pageNumber`, `pageSize`, `totalPages`, etc.) in responses |
+| `IncludeLinks` | `bool` | `true` | Include pagination links (`firstPageUrl`, `lastPageUrl`, `nextPageUrl`, `previousPageUrl`) in responses |
 | `IncludeNavigationFlags` | `bool` | `false` | Include `hasNextPage` and `hasPreviousPage` boolean flags in pagination metadata |
 | `PageNumberParameterName` | `string` | `"page"` | Query parameter name for page number in generated links |
 | `PageSizeParameterName` | `string` | `"pageSize"` | Query parameter name for page size in generated links |
@@ -73,6 +73,60 @@ options.Response.Pagination.PageNumberParameterName = "p";
 options.Response.Pagination.PageSizeParameterName = "size";
 options.Response.Pagination.DefaultPageSize = 50;
 ```
+
+---
+
+## ICollectionResultAdapter {#icollectionresultadapter}
+
+**Namespace:** `AspNetConventions.Core.Abstractions.Contracts`
+
+Converts a collection type into an [`ICollectionResult`](#icollectionresult). See [Collection Result Adapters](./collection-result-adapters.md) for a complete example.
+
+```csharp
+public interface ICollectionResultAdapter
+{
+    /// <summary>
+    /// Returns true if this adapter can convert the value.
+    /// </summary>
+    bool CanHandle(object data);
+
+    /// <summary>
+    /// Converts the value. Only called when CanHandle returns true.
+    /// </summary>
+    ICollectionResult Convert(object data);
+}
+```
+
+### ICollectionResult {#icollectionresult}
+
+The items and paging values that the response is built from. You don't need to implement it: return a [`CollectionResult<T>`](./metadata.md#collectionresult) from `Convert`.
+
+```csharp
+public interface ICollectionResult
+{
+    /// <summary>
+    /// The items of the page, written to "data".
+    /// </summary>
+    IEnumerable Items { get; }
+
+    /// <summary>
+    /// The number of records across all pages.
+    /// </summary>
+    int TotalRecords { get; }
+
+    /// <summary>
+    /// The page number, or null to use the query string or the default.
+    /// </summary>
+    int? PageNumber { get; }
+
+    /// <summary>
+    /// The page size, or null to use the query string or the default.
+    /// </summary>
+    int? PageSize { get; }
+}
+```
+
+See [Page Number and Size](./collection-result-adapters.md#page-number-and-size) for how the `null` values are resolved.
 
 ---
 

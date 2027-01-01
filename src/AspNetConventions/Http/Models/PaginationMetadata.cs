@@ -97,7 +97,7 @@ namespace AspNetConventions.Http.Models
             Links = new PaginationLinks
             {
                 FirstPageUrl = BuildPageUri(baseUri, paramList, 1, pageSizeName, pageNumberName),
-                LastPageUrl = BuildPageUri(baseUri, paramList, TotalPages, pageSizeName, pageNumberName),
+                LastPageUrl = BuildPageUri(baseUri, paramList, Math.Max(TotalPages, 1), pageSizeName, pageNumberName),
                 NextPageUrl = PageNumber < TotalPages
                         ? BuildPageUri(baseUri, paramList, PageNumber + 1, pageSizeName, pageNumberName)
                         : null,

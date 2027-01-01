@@ -162,9 +162,9 @@ The examples below demonstrate a banking API handling various scenarios.
     "totalPages": 40,
     "totalRecords": 1000,
     "links": {
-      "firstPageUrl": "/api/transactions?page-number=1&page-size=25",
-      "lastPageUrl": "/api/transactions?page-number=3&page-size=25",
-      "nextPageUrl": "/api/transactions?page-number=2&page-size=25",
+      "firstPageUrl": "/api/transactions?page=1&page-size=25",
+      "lastPageUrl": "/api/transactions?page=40&page-size=25",
+      "nextPageUrl": "/api/transactions?page=2&page-size=25",
       "previousPageUrl": null
     }
   }
@@ -279,9 +279,9 @@ When returning large result sets, **AspNetConventions** automatically includes p
   "totalPages": 20,
   "totalRecords": 500,
   "links": {
-    "firstPageUrl": "/api/user/orders?page-number=1&page-size=25",
-    "lastPageUrl": "/api/user/orders?page-number=3&page-size=25",
-    "nextPageUrl": "/api/user/orders?page-number=2&page-size=25",
+    "firstPageUrl": "/api/user/orders?page=1&page-size=25",
+    "lastPageUrl": "/api/user/orders?page=20&page-size=25",
+    "nextPageUrl": "/api/user/orders?page=2&page-size=25",
     "previousPageUrl": null
   }
 }

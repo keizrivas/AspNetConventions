@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Threading;
 using AspNetConventions.Configuration.Options;
-using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Filters;
 using AspNetConventions.ExceptionHandling.Handlers;
@@ -48,7 +47,6 @@ namespace AspNetConventions.Extensions
             builder.Services.AddSingleton<IConfigureOptions<Microsoft.AspNetCore.Mvc.MvcOptions>>(serviceProvider =>
             {
                 // Get required services
-                var options = serviceProvider.GetOptions<AspNetConventionOptions>();
                 var controllerConvention = serviceProvider.GetRequiredService<RouteControllerConvention>();
                 var jsonOptions = serviceProvider.GetOptions<Microsoft.AspNetCore.Mvc.JsonOptions>();
                 var metadataProvider = serviceProvider.GetRequiredService<IBindingMetadataProvider>();
@@ -58,12 +56,6 @@ namespace AspNetConventions.Extensions
                 {
                     // Add endpoint conventions
                     mvcOptions.Conventions.Add(controllerConvention);
-
-                    // Register collection result adapters
-                    foreach (var adapters in options.Value.Response.CollectionResultAdapters)
-                    {
-                        builder.Services.AddSingleton<ICollectionResultAdapter>(adapters);
-                    }
 
                     // Add response formatter filter
                     mvcOptions.Filters.Add<ResponseConventionFilter>();
