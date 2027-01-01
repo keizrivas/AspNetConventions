@@ -80,7 +80,7 @@ namespace AspNetConventions.Responses.ContentConverter
         {
             if (problem is HttpValidationProblemDetails httpValidation)
             {
-                return httpValidation.Errors;
+                return new ValidationErrors(httpValidation.Errors);
             }
 
             Dictionary<string, object?>? result = null;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using AspNetConventions.Core.Abstractions.Contracts;
+using AspNetConventions.Core.Converters;
 using AspNetConventions.Core.Enums;
 using AspNetConventions.Core.Enums.Json;
 using AspNetConventions.Core.Hooks;
@@ -40,6 +41,20 @@ namespace AspNetConventions.Configuration.Options
         /// Gets or sets a custom case converter.
         /// </summary>
         public ICaseConverter? CaseConverter { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether the keys of data dictionaries are written unchanged.
+        /// </summary>
+        /// <value>
+        /// <see langword="true"/> to keep the keys; otherwise, <see langword="false"/> to convert them like property
+        /// names. The default is <see langword="false"/>.
+        /// </value>
+        /// <remarks>
+        /// Enable it when keys are data, such as codes or identifiers: different keys can be converted to the same name,
+        /// for example <c>a_b</c> and <c>aB</c>. The keys of <c>Metadata</c> and of validation errors are part of the
+        /// response, so they always follow the naming convention.
+        /// </remarks>
+        public bool PreserveDictionaryKeys { get; set; }
 
         /// <summary>
         /// Gets or sets an action to configure per-type JSON rules.
@@ -190,6 +205,20 @@ namespace AspNetConventions.Configuration.Options
         }
 
         /// <summary>
+        /// Gets the converter for JSON names, based on <see cref="CaseConverter"/> and <see cref="CaseStyle"/>.
+        /// </summary>
+        internal ICaseConverter GetCaseConverter()
+        {
+            return CaseConverter ?? CaseStyle switch
+            {
+                CasingStyle.SnakeCase => CaseConverterFactory.CreateSnakeCase(),
+                CasingStyle.KebabCase => CaseConverterFactory.CreateKebabCase(),
+                CasingStyle.PascalCase => CaseConverterFactory.CreatePascalCase(),
+                _ => CaseConverterFactory.CreateCamelCase()
+            };
+        }
+
+        /// <summary>
         /// Determines whether this instance produces the same serializer configuration as <paramref name="other"/>.
         /// </summary>
         /// <param name="other">The options to compare with.</param>
@@ -211,6 +240,7 @@ namespace AspNetConventions.Configuration.Options
             if (IsEnabled != other.IsEnabled
                 || CaseStyle != other.CaseStyle
                 || CaseConverter?.GetType() != other.CaseConverter?.GetType()
+                || PreserveDictionaryKeys != other.PreserveDictionaryKeys
                 || IgnoreCondition != other.IgnoreCondition
                 || CaseInsensitive != other.CaseInsensitive
                 || WriteIndented != other.WriteIndented

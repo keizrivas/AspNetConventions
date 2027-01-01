@@ -11,6 +11,7 @@ using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
 using AspNetConventions.Responses.ContentConverter;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -147,6 +148,22 @@ namespace AspNetConventions.Responses
             await hooks.BeforeResponseWrapAsync.InvokeAsync(apiResult, _requestDescriptor)
                 .ConfigureAwait(false);
 
+            // BadRequest(ModelState) of a controller
+            if (apiResult.GetValue() is SerializableError modelState
+                && ValidationErrors.FromSerializableError(modelState) is { } modelStateErrors)
+            {
+                apiResult = new ApiResult<object>(modelStateErrors, apiResult.Message, apiResult.StatusCode, apiResult.Type)
+                    .WithPayload(apiResult.Payload)
+                    .WithMetadata(apiResult.Metadata)
+                    .WithPagination(apiResult.Pagination);
+            }
+
+            // The serializers need the bound types to find explicit JSON names
+            if (apiResult.GetValue() is ValidationErrors validationErrors)
+            {
+                validationErrors.BoundValues = BoundValue.GetAll(_requestDescriptor.HttpContext);
+            }
+
             // Build the wrapped response
             // An exception is always an error, whatever the status code it is mapped to
             var wrappedResponse = apiResult.IsSuccess && exceptionDescriptor?.Exception == null
@@ -249,9 +266,46 @@ namespace AspNetConventions.Responses
             }
 
             // Allow callers to add, remove, or replace metadata entries
-            Options.Response.Hooks.CustomizeMetadata?.Invoke(metadata, _requestDescriptor);
+            if (Options.Response.Hooks.CustomizeMetadata is { } customizeMetadata)
+            {
+                customizeMetadata(metadata, _requestDescriptor);
+                LogMetadataCollisions(metadata);
+            }
 
             return metadata;
+        }
+
+        /// <summary>
+        /// Logs a warning for each group of metadata keys that are written with the same JSON name.
+        /// </summary>
+        /// <param name="metadata">The metadata, after the <c>CustomizeMetadata</c> hook.</param>
+        private void LogMetadataCollisions(Metadata metadata)
+        {
+            if (!Options.Json.IsEnabled || !Logger.IsEnabled(LogLevel.Warning))
+            {
+                return;
+            }
+
+            var caseConverter = Options.Json.GetCaseConverter();
+            var keysByName = new Dictionary<string, List<string>>(metadata.Count, StringComparer.Ordinal);
+            foreach (var key in metadata.Keys)
+            {
+                var name = caseConverter.Convert(key);
+                if (!keysByName.TryGetValue(name, out var keys))
+                {
+                    keysByName[name] = keys = [];
+                }
+
+                keys.Add(key);
+            }
+
+            foreach (var (name, keys) in keysByName)
+            {
+                if (keys.Count > 1)
+                {
+                    Logger.LogMetadataKeyCollisionWarning([.. keys], name);
+                }
+            }
         }
     }
 }

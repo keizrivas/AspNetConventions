@@ -311,6 +311,10 @@ if (!ModelState.IsValid){
     return ApiResults.BadRequest(ModelState);
 }
 
+// Validation errors with your own message and type, instead of
+// `DefaultValidationMessage` and `DefaultValidationType`
+return ApiResults.BadRequest(ModelState, "Check the order.", "INVALID_ORDER");
+
 // Complex error object (Manually)
 return ApiResults.BadRequest(new ExceptionDescriptor
 {

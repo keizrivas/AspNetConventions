@@ -7,8 +7,6 @@ using System.Threading.Tasks;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Contracts;
 using AspNetConventions.Core.Abstractions.Models;
-using AspNetConventions.Core.Converters;
-using AspNetConventions.Core.Enums;
 using AspNetConventions.Core.Enums.Json;
 using AspNetConventions.Serialization.Converters;
 using AspNetConventions.Serialization.Policies;
@@ -63,11 +61,11 @@ namespace AspNetConventions.Serialization.Adapters
                 return _jsonSerializerOptions;
             }
 
-            var namingPolicy = GetNamingPolicy();
+            var namingPolicy = new CustomJsonNamingPolicy(_options.GetCaseConverter());
             var options = new JsonSerializerOptions
             {
                 PropertyNamingPolicy = namingPolicy,
-                DictionaryKeyPolicy = namingPolicy,
+                DictionaryKeyPolicy = _options.PreserveDictionaryKeys ? null : namingPolicy,
                 PropertyNameCaseInsensitive = _options.CaseInsensitive,
                 AllowTrailingCommas = _options.AllowTrailingCommas,
                 DefaultIgnoreCondition = MapIgnoreCondition(),
@@ -77,9 +75,10 @@ namespace AspNetConventions.Serialization.Adapters
                 TypeInfoResolver = new JsonTypeInfoResolver(_options.BuildTypeRules(), _options.Hooks)
             };
 
-            // Add metadata converter to ensure Metadata keys always follow PropertyNamingPolicy,
-            // regardless of how DictionaryKeyPolicy is configured for other types.
+            // Metadata and validation errors are part of the response, so their keys always follow
+            // PropertyNamingPolicy, regardless of how DictionaryKeyPolicy is configured for other types.
             options.Converters.Add(new MetadataJsonConverter(options.PropertyNamingPolicy));
+            options.Converters.Add(new ValidationErrorsJsonConverter(options.PropertyNamingPolicy));
 
             // Add string enum converter with naming policy if enabled
             if (_options.UseStringEnumConverter)
@@ -186,31 +185,6 @@ namespace AspNetConventions.Serialization.Adapters
                 options,
                 cancellationToken
             ).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Get the JsonNamingPolicy from this configuration.
-        /// </summary>
-        private CustomJsonNamingPolicy? GetNamingPolicy()
-        {
-            // Use custom converter if provided
-            if (_options.CaseConverter != null)
-            {
-                return new CustomJsonNamingPolicy(_options.CaseConverter);
-            }
-
-            // Map CasingStyle to System.Text.Json naming policy
-            var defaultJsonNamingPolicy = CaseConverterFactory.CreateCamelCase();
-            var namingPolicy = _options.CaseStyle switch
-            {
-                CasingStyle.CamelCase => defaultJsonNamingPolicy,
-                CasingStyle.SnakeCase => CaseConverterFactory.CreateSnakeCase(),
-                CasingStyle.KebabCase => CaseConverterFactory.CreateKebabCase(),
-                CasingStyle.PascalCase => CaseConverterFactory.CreatePascalCase(),
-                _ => defaultJsonNamingPolicy
-            };
-
-            return new CustomJsonNamingPolicy(namingPolicy);
         }
 
         private JsonIgnoreCondition MapIgnoreCondition()

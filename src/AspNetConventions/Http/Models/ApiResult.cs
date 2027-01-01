@@ -27,6 +27,12 @@ namespace AspNetConventions.Http.Models
         public string Type { get; protected set; } = DefaultResponseType;
 
         /// <summary>
+        /// Gets or sets a value indicating whether <see cref="Type"/> was given explicitly, instead of derived from
+        /// the status code.
+        /// </summary>
+        internal bool HasExplicitType { get; set; }
+
+        /// <summary>
         /// Gets or sets the response message.
         /// </summary>
         public string? Message { get; protected set; }
@@ -93,10 +99,11 @@ namespace AspNetConventions.Http.Models
 
         /// <summary>
         /// Creates a new <see cref="ApiResult"/> instance by merging the current instance
-        /// with the specified <paramref name="other"/> instance.
+        /// with the specified <paramref name="other"/> instance, created from the value of the current one.
         /// </summary>
         /// <param name="other">
-        /// The <see cref="ApiResult"/> whose non-null properties will be applied to the current instance.
+        /// The <see cref="ApiResult"/> whose non-null properties will be applied to the current instance, except the
+        /// message and the type when the current instance sets them explicitly.
         /// </param>
         /// <returns>
         /// A new <see cref="ApiResult"/> containing the combined values of the current instance
@@ -194,6 +201,7 @@ namespace AspNetConventions.Http.Models
             if (type != null)
             {
                 Type = type;
+                HasExplicitType = !string.IsNullOrWhiteSpace(type);
             }
         }
 
@@ -237,6 +245,7 @@ namespace AspNetConventions.Http.Models
             {
                 StatusCode = this.StatusCode,
                 Type = this.Type,
+                HasExplicitType = this.HasExplicitType,
                 Message = this.Message,
                 Payload = this.Payload,
                 Metadata = this.Metadata,
@@ -248,14 +257,15 @@ namespace AspNetConventions.Http.Models
                 apiResult = (ApiResult<object>)apiResult.WithValue(value);
             }
 
-            if (!string.IsNullOrWhiteSpace(other.Message))
+            if (string.IsNullOrWhiteSpace(this.Message) && !string.IsNullOrWhiteSpace(other.Message))
             {
                 apiResult.Message = other.Message;
             }
 
-            if (!string.IsNullOrWhiteSpace(other.Type))
+            if (!this.HasExplicitType && !string.IsNullOrWhiteSpace(other.Type))
             {
                 apiResult.Type = other.Type;
+                apiResult.HasExplicitType = other.HasExplicitType;
             }
 
             if (other.Payload is not null)

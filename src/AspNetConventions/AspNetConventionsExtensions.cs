@@ -80,6 +80,13 @@ namespace AspNetConventions
                     IConfigureOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>,
                     MinimalApiJsonOptionsSetup>());
 
+            // Convert the keys of validation errors that are not wrapped
+            services.AddHttpContextAccessor();
+            services.TryAddEnumerable(
+                ServiceDescriptor.Singleton<
+                    IPostConfigureOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>,
+                    MinimalApiValidationErrorsSetup>());
+
             return services;
         }
 
