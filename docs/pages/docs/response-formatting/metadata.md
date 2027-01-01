@@ -249,7 +249,7 @@ The links use the query string keys that the endpoint binds, so following a link
 | Endpoint | Key in the links |
 | --- | --- |
 | MVC, `int pageSize` | `page-size`, because [parameter names are transformed](../route-standardization/parameter-binding.md) |
-| Minimal API, `int pageSize` | `page-size`, or `pageSize` with [`TransformQueryParameters`](../route-standardization/parameter-binding.md#query-string-parameters-minimal-apis) set to `false` |
+| Minimal API, `int pageSize` | `page-size`, or `pageSize` with [`TransformParameterNames`](../route-standardization/parameter-binding.md#query-string-parameters-minimal-apis) set to `false` |
 | Minimal API, `[FromQuery(Name = "page_size")] int size` | `page-size`, or `page_size` with [`PreserveExplicitBindingNames`](../route-standardization/parameter-binding.md#preserve-explicit-binding-names-minimal-apis) enabled |
 
 Endpoint parameters are matched to [`PageNumberParameterName` and `PageSizeParameterName`](./configuration.md#paginationoptions), ignoring case, hyphens and underscores. If no parameter matches, the links use the configured names in the configured case style.

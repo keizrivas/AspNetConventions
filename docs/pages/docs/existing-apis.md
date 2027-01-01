@@ -73,7 +73,7 @@ var app = builder.Build();
 
 // Legacy endpoints: plain group, no conventions applied
 var legacy = app.MapGroup("api/v1");
-legacy.MapGet("/GetOrder/{orderId}", GetOrder);
+legacy.MapGet("/GetOrder/{orderId}", GetOrder); // → /api/v1/GetOrder/{orderId}
 
 // New endpoints: conventions applied
 var api = app.MapGroup("api/v2").WithAspNetConventions();
@@ -122,10 +122,10 @@ options.Route.Controllers.TransformParameterNames = false;
 // [HttpGet("GetByUser/{userId}")] → get-by-user/{userId}, and ?customerId= keeps binding
 ```
 
-For Minimal APIs in a convention group, set [`TransformQueryParameters`](./route-standardization/parameter-binding.md#query-string-parameters-minimal-apis) to `false` to keep the query string keys:
+For Minimal APIs in a convention group, set [`TransformParameterNames`](./route-standardization/parameter-binding.md#query-string-parameters-minimal-apis) to `false` to keep the query string keys:
 
 ```csharp "Program.cs"
-options.Route.MinimalApi.TransformQueryParameters = false;
+options.Route.MinimalApi.TransformParameterNames = false;
 // (int customerId) => ... keeps binding from ?customerId=
 ```
 

@@ -16,7 +16,8 @@ using Xunit;
 namespace AspNetConventions.Tests.Integration;
 
 /// <summary>
-/// End-to-end tests for <c>options.Route.MinimalApi.TransformQueryParameters</c>.
+/// End-to-end tests for the query string parameters renamed by
+/// <c>options.Route.MinimalApi.TransformParameterNames</c>.
 /// </summary>
 public class MinimalApiQueryParameterTests
 {
@@ -37,7 +38,7 @@ public class MinimalApiQueryParameterTests
                 configureApp?.Invoke(app);
                 map(app.MapGroup("api").WithAspNetConventions(options =>
                 {
-                    options.Route.MinimalApi.TransformQueryParameters = transform;
+                    options.Route.MinimalApi.TransformParameterNames = transform;
                     configure?.Invoke(options);
                 }));
             });
@@ -61,12 +62,6 @@ public class MinimalApiQueryParameterTests
     }
 
     [Fact]
-    public void Enabled_ByDefault()
-    {
-        Assert.True(new AspNetConventionOptions().Route.MinimalApi.TransformQueryParameters);
-    }
-
-    [Fact]
     public async Task Disabled_KeepsTheOriginalNames()
     {
         await using var app = await StartAsync(
@@ -74,6 +69,22 @@ public class MinimalApiQueryParameterTests
 
         Assert.Equal("2", await GetDataAsync(app, "/api/products?pageSize=2"));
         Assert.Equal("20", await GetDataAsync(app, "/api/products?page-size=2"));
+    }
+
+    [Fact]
+    public async Task ObsoleteTransformRouteParameters_StillKeepsEveryName()
+    {
+        await using var app = await StartAsync(
+            api => api.MapGet("/orders/{orderId}", (int orderId, int pageSize) => Results.Ok($"{orderId}:{pageSize}")),
+#pragma warning disable CS0618 // The old name must keep working
+            options => options.Route.MinimalApi.TransformRouteParameters = false);
+#pragma warning restore CS0618
+
+        Assert.Equal("\"1:2\"", await GetDataAsync(app, "/api/orders/1?pageSize=2"));
+        Assert.Equal(
+            "api/orders/{orderId}",
+            Assert.Single(app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>())
+                .RoutePattern.RawText?.TrimStart('/'));
     }
 
     [Theory]
@@ -228,7 +239,7 @@ public class MinimalApiQueryParameterTests
             .WithAspNetConventions(options =>
             {
                 options.Response.IsEnabled = false;
-                options.Route.MinimalApi.TransformQueryParameters = how != "option";
+                options.Route.MinimalApi.TransformParameterNames = how != "option";
                 options.Route.MinimalApi.IsEnabled = how != "minimal-api";
                 options.Route.IsEnabled = how != "route";
                 if (how == "tag")
@@ -237,13 +248,56 @@ public class MinimalApiQueryParameterTests
                 }
                 else if (how == "pattern")
                 {
-                    options.Route.MinimalApi.ExcludeRoutePatterns.Add("*/orders");
+                    options.Route.MinimalApi.ExcludeRoutePatterns.Add("*/Orders/*");
                 }
             })
-            .MapGet("/orders", (int pageSize) => Results.Ok(pageSize)).WithTags("v1"));
+            .MapGet("/Orders/{orderId}", (int orderId, int pageSize) => Results.Ok($"{orderId}:{pageSize}"))
+            .WithTags("v1")
+            .WithName("GetOrder"));
 
-        Assert.Equal("2", await GetDataAsync(app, "/api/legacy/orders?pageSize=2"));
-        await GetAsync(app, "/api/legacy/orders?page-size=2", HttpStatusCode.BadRequest);
+        Assert.Equal("\"1:2\"", await GetDataAsync(app, "/api/legacy/orders/1?pageSize=2"));
+        await GetAsync(app, "/api/legacy/orders/1?page-size=2", HttpStatusCode.BadRequest);
+        AssertNames(app, "orderId", "pageSize");
+    }
+
+    [Theory]
+    [InlineData(CasingStyle.KebabCase, CasingStyle.SnakeCase, "user-orders", "order_id", "page_size")]
+    [InlineData(CasingStyle.SnakeCase, CasingStyle.KebabCase, "user_orders", "order-id", "page-size")]
+    [InlineData(CasingStyle.KebabCase, CasingStyle.KebabCase, "user-orders", "order-id", "page-size")]
+    public async Task NestedGroup_DecidesEveryParameterName(
+        CasingStyle outer, CasingStyle inner, string segment, string routeName, string queryName)
+    {
+        await using var app = await StartAsync(
+            api => api.MapGroup("nested")
+                .WithAspNetConventions(options =>
+                {
+                    options.Response.IsEnabled = false;
+                    options.Route.CaseStyle = inner;
+                })
+                .MapGet("/UserOrders/{orderId}", (int orderId, int pageSize) => Results.Ok($"{orderId}:{pageSize}"))
+                .WithName("GetOrder"),
+            options => options.Route.CaseStyle = outer);
+
+        // The path keeps the style of the outer group
+        var path = app.Services.GetRequiredService<LinkGenerator>()
+            .GetPathByName("GetOrder", new { orderId = 1, pageSize = 2 });
+
+        Assert.Equal($"/api/nested/{segment}/1?{queryName}=2", path);
+        Assert.Equal("\"1:2\"", await GetDataAsync(app, path!));
+        AssertNames(app, routeName, queryName);
+    }
+
+    private static void AssertNames(WebApplication app, string routeName, string queryName)
+    {
+        var endpoint = Assert.Single(
+            app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>());
+        Assert.Equal(routeName, Assert.Single(endpoint.RoutePattern.Parameters).Name);
+
+        var description = Assert.Single(app.Services.GetRequiredService<IApiDescriptionGroupCollectionProvider>()
+            .ApiDescriptionGroups.Items.SelectMany(group => group.Items));
+        Assert.Equal(
+            [(routeName, BindingSource.Path), (queryName, BindingSource.Query)],
+            description.ParameterDescriptions.Select(parameter => (parameter.Name, parameter.Source)));
     }
 
     [Fact]
@@ -269,7 +323,7 @@ public class MinimalApiQueryParameterTests
         await using var app = await StartAsync(
             api => api.MapGet("/products", (int pageSize) => Results.Ok(pageSize)),
             configureApp: app => app.MapGroup("other")
-                .WithAspNetConventions(options => options.Route.MinimalApi.TransformQueryParameters = false)
+                .WithAspNetConventions(options => options.Route.MinimalApi.TransformParameterNames = false)
                 .MapGet("/products", (int pageSize) => Results.Ok(pageSize)));
 
         Assert.Equal("2", await GetDataAsync(app, "/api/products?page-size=2"));
@@ -292,9 +346,9 @@ public class MinimalApiQueryParameterTests
     }
 
     [Theory]
-    [InlineData(true, "page-size")]
-    [InlineData(false, "pageSize")]
-    public async Task ApiDescription_UsesTheBoundName(bool transform, string expected)
+    [InlineData(true, "order-id", "page-size")]
+    [InlineData(false, "orderId", "pageSize")]
+    public async Task ApiDescription_UsesTheBoundName(bool transform, string routeName, string queryName)
     {
         await using var app = await StartAsync(
             api => api.MapGet("/orders/{orderId}", (int orderId, int pageSize, [FromHeader] string? traceId) =>
@@ -305,7 +359,7 @@ public class MinimalApiQueryParameterTests
             .ApiDescriptionGroups.Items.SelectMany(group => group.Items));
 
         Assert.Equal(
-            [("order-id", BindingSource.Path), (expected, BindingSource.Query), ("traceId", BindingSource.Header)],
+            [(routeName, BindingSource.Path), (queryName, BindingSource.Query), ("traceId", BindingSource.Header)],
             description.ParameterDescriptions.Select(parameter => (parameter.Name, parameter.Source)));
     }
 

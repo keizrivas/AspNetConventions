@@ -397,7 +397,7 @@ When [`PreserveExplicitBindingNames`](./configuration.md#routeconventionoptions)
 
 ## Minimal APIs Parameter Binding {#minimal-apis-parameter-binding}
 
-Minimal API route parameters are transformed by default ([`TransformRouteParameters`](./configuration.md#minimalapirouteoptions)), and handler parameters keep their original names. ASP.NET Core generates a Minimal API handler's binding code from the original route template, so **AspNetConventions** also exposes every renamed route value under its original name when the endpoint runs:
+Minimal API route parameters are transformed by default ([`TransformParameterNames`](./configuration.md#minimalapirouteoptions)), and handler parameters keep their original names. ASP.NET Core generates a Minimal API handler's binding code from the original route template, so **AspNetConventions** also exposes every renamed route value under its original name when the endpoint runs:
 
 ```csharp "Program.cs"
 builder.Services.AddMinimalApiConventions();
@@ -426,7 +426,7 @@ The original-name values are added when the endpoint starts running, so endpoint
 
 ### Query String Parameters {#query-string-parameters-minimal-apis}
 
-Minimal API query string parameters are transformed by default ([`TransformQueryParameters`](./configuration.md#minimalapirouteoptions)), so they bind from the configured casing style, as in MVC controllers:
+Minimal API query string parameters are transformed by default ([`TransformParameterNames`](./configuration.md#minimalapirouteoptions)), so they bind from the configured casing style, as in MVC controllers:
 
 ```csharp "Program.cs"
 // GET /products?page=2&page-size=10
@@ -442,13 +442,13 @@ api.MapGet("/products", (int page = 1, int pageSize = 20) => Results.Ok(new { pa
 OpenAPI documents, [pagination links](../response-formatting/metadata.md#how-link-generation-works) and generated URLs use the new names too. The `ShouldTransformParameter` hook and the excluded routes and tags also apply to query string parameters.
 
 ::: callout warning title:"The old key no longer binds"
-Clients that send `?pageSize=10` get the default value, or a `400` response if the parameter is required. To keep the names written in the handlers, turn the option off for every group or for one:
+Clients that send `?pageSize=10` get the default value, or a `400` response if the parameter is required. To keep the names written in the handlers, turn the option off for every group or for one. It also keeps the route parameter names:
 
 ```csharp
-options.Route.MinimalApi.TransformQueryParameters = false;
+options.Route.MinimalApi.TransformParameterNames = false;
 ```
 
-A nested group with its own `WithAspNetConventions()` uses its own setting. If two parameters would bind from the same key, for example `[FromQuery(Name = "page-size")]` and `int pageSize`, the second one keeps its name.
+A nested group with its own `WithAspNetConventions()` decides the names of its route and query string parameters; the rest of the path follows the outer group. If two parameters would bind from the same key, for example `[FromQuery(Name = "page-size")]` and `int pageSize`, the second one keeps its name.
 :::
 
 ::: callout warning title:"Code that runs before the endpoint sees the key the client sent"

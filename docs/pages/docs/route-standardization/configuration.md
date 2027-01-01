@@ -96,24 +96,24 @@ options.Route.Controllers.ExcludeAreas.Add("Admin");
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables route transformations for Minimal API endpoints |
-| `TransformRouteParameters` | `bool` | `true` | Transforms route parameter names to the configured casing style. Renamed parameters are described under their new names in OpenAPI documents |
-| `TransformQueryParameters` | `bool` | `true` | Binds query string parameters from the configured casing style, like MVC: `int pageSize` binds from `?page-size=`. See [Query String Parameters](./parameter-binding.md#query-string-parameters-minimal-apis) |
+| `TransformParameterNames` | `bool` | `true` | Transforms [route](./parameter-binding.md#minimal-apis-parameter-binding) and [query string](./parameter-binding.md#query-string-parameters-minimal-apis) parameter names to the configured casing style. OpenAPI documents use the new names |
+| `TransformRouteParameters` | `bool` | `true` | **Obsolete.** Use `TransformParameterNames`; both names set the same value |
 | `PreserveExplicitBindingNames` | `bool` | `false` | When `true`, parameters with an explicit `[FromRoute(Name = "...")]` or `[FromQuery(Name = "...")]` binding name are not transformed |
 | `ExcludeRoutePatterns` | `HashSet<string>` | `[]` | Route patterns excluded from transformation. Supports `*` wildcards. Matched against the full route, group prefixes included |
 | `ExcludeTags` | `HashSet<string>` | `[]` | Endpoint tags excluded from transformation |
 
 ::: callout info title:"<u>Note:</u> Parameter Binding in Minimal APIs"
-Minimal APIs bind route parameters by name. When `TransformRouteParameters` (enabled by default) renames `{userId}` to `{user-id}`, the renamed value is also exposed under its original name, so handler parameters keep binding without any extra attributes.
+Minimal APIs bind route parameters by name. When `TransformParameterNames` (enabled by default) renames `{userId}` to `{user-id}`, the renamed value is also exposed under its original name, so handler parameters keep binding without any extra attributes.
 <br>See [Parameter Binding](./parameter-binding.md#minimal-apis-parameter-binding).
 :::
 
 
 **Keeping the original names**
-Set [`TransformRouteParameters`](./configuration.md#minimalapirouteoptions) to `false` to leave every route parameter name as written:
+Set [`TransformParameterNames`](./configuration.md#minimalapirouteoptions) to `false` to leave every route and query string parameter name as written:
 
 ```csharp
 var api = app.MapGroup("api/v1").WithAspNetConventions(options => {
-    options.Route.MinimalApi.TransformRouteParameters = false;
+    options.Route.MinimalApi.TransformParameterNames = false;
 });
 
 // GET api/v1/user-transactions/{userId}
@@ -126,7 +126,7 @@ api.MapGet("/UserTransactions/{userId}", (int userId) => Results.Ok(new { ... })
 
 **Example:**
 ```csharp
-options.Route.MinimalApi.TransformRouteParameters = true;
+options.Route.MinimalApi.TransformParameterNames = true;
 options.Route.MinimalApi.PreserveExplicitBindingNames = true;
 options.Route.MinimalApi.ExcludeRoutePatterns.Add("/health");
 options.Route.MinimalApi.ExcludeRoutePatterns.Add("api/metrics/*");
@@ -229,6 +229,5 @@ The `RouteParameterContext` provides information about the parameter being trans
 | `RazorPages.TransformPropertyNames` | `true` |
 | `RazorPages.PreserveExplicitBindingNames` | `false` |
 | `MinimalApi.IsEnabled` | `true` |
-| `MinimalApi.TransformRouteParameters` | `true` |
-| `MinimalApi.TransformQueryParameters` | `true` |
+| `MinimalApi.TransformParameterNames` | `true` |
 | `MinimalApi.PreserveExplicitBindingNames` | `false` |

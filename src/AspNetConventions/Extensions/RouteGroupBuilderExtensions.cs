@@ -57,13 +57,16 @@ namespace AspNetConventions.Extensions
 
                 if (transformer == null)
                 {
-                    EndpointTransformer.KeepQueryParameters(routeEndpointBuilder);
+                    EndpointTransformer.KeepParameterNames(routeEndpointBuilder);
                     return;
                 }
 
+                // A nested group is processed first, and decides the parameter names
+                var keepParameterNames = EndpointTransformer.HasParameterNames(routeEndpointBuilder);
+
                 // Before the route, so the query parameters are told apart from the original route parameters
                 transformer.TransformQueryParameters(routeEndpointBuilder);
-                transformer.TransformRoutePattern(routeEndpointBuilder);
+                transformer.TransformRoutePattern(routeEndpointBuilder, keepParameterNames);
             });
         }
 

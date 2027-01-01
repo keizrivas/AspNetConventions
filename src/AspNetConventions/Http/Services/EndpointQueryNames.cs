@@ -22,7 +22,7 @@ namespace AspNetConventions.Http.Services
     /// <remarks>
     /// MVC parameters are renamed by the route conventions (<c>pageSize</c> binds from <c>page-size</c>), while
     /// Minimal API query parameters keep the name declared by the handler, unless
-    /// <see cref="MinimalApiRouteOptions.TransformQueryParameters"/> is enabled (the default).
+    /// <see cref="MinimalApiRouteOptions.TransformParameterNames"/> is enabled (the default).
     /// </remarks>
     internal static class EndpointQueryNames
     {

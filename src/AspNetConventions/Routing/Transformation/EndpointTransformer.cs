@@ -40,7 +40,7 @@ namespace AspNetConventions.Routing.Transformation
             ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
 
             // A nested group is processed first, and its options win
-            if (routeEndpointBuilder.Metadata.OfType<RenamedQueryParametersMetadata>().Any())
+            if (HasParameterNames(routeEndpointBuilder))
             {
                 return;
             }
@@ -48,12 +48,12 @@ namespace AspNetConventions.Routing.Transformation
             var modelContext = RouteModelContext.FromMinimalApi(routeEndpointBuilder);
             var handler = routeEndpointBuilder.Metadata.OfType<MethodInfo>().LastOrDefault();
 
-            if (!_options.Route.MinimalApi.TransformQueryParameters
+            if (!_options.Route.MinimalApi.TransformParameterNames
                 || handler == null
                 || routeEndpointBuilder.RequestDelegate is not { } next
                 || IsExcluded(routeEndpointBuilder, RouteTransformer.GetRouteTemplate(modelContext) ?? string.Empty))
             {
-                KeepQueryParameters(routeEndpointBuilder);
+                KeepParameterNames(routeEndpointBuilder);
                 return;
             }
 
@@ -113,14 +113,25 @@ namespace AspNetConventions.Routing.Transformation
         }
 
         /// <summary>
-        /// Keeps the query string names written in the handler, also when an enclosing group transforms them.
+        /// Determines whether a nested group already decided the parameter names of the endpoint.
         /// </summary>
-        /// <param name="routeEndpointBuilder">The route endpoint builder to mark.</param>
-        public static void KeepQueryParameters(RouteEndpointBuilder routeEndpointBuilder)
+        /// <param name="routeEndpointBuilder">The route endpoint builder to check.</param>
+        public static bool HasParameterNames(RouteEndpointBuilder routeEndpointBuilder)
         {
             ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
 
-            if (!routeEndpointBuilder.Metadata.OfType<RenamedQueryParametersMetadata>().Any())
+            return routeEndpointBuilder.Metadata.OfType<RenamedQueryParametersMetadata>().Any();
+        }
+
+        /// <summary>
+        /// Keeps the parameter names written in the handler, also when an enclosing group transforms them.
+        /// </summary>
+        /// <param name="routeEndpointBuilder">The route endpoint builder to mark.</param>
+        public static void KeepParameterNames(RouteEndpointBuilder routeEndpointBuilder)
+        {
+            ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
+
+            if (!HasParameterNames(routeEndpointBuilder))
             {
                 routeEndpointBuilder.Metadata.Add(new RenamedQueryParametersMetadata(new Dictionary<string, string>()));
             }
@@ -130,9 +141,14 @@ namespace AspNetConventions.Routing.Transformation
         /// Transforms a route endpoint's pattern according to configured conventions.
         /// </summary>
         /// <param name="routeEndpointBuilder">The route endpoint builder to transform.</param>
+        /// <param name="keepParameterNames">
+        /// Whether to transform only the literal segments, because a nested group already decided the parameter names.
+        /// </param>
         /// <returns>The transformed route pattern, or null if no transformation was applied.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="routeEndpointBuilder"/> is null.</exception>
-        public RoutePattern? TransformRoutePattern(RouteEndpointBuilder routeEndpointBuilder)
+        public RoutePattern? TransformRoutePattern(
+            RouteEndpointBuilder routeEndpointBuilder,
+            bool keepParameterNames = false)
         {
             ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
 
@@ -149,7 +165,7 @@ namespace AspNetConventions.Routing.Transformation
                 return null;
             }
 
-            var transformParameters = _options.Route.MinimalApi.TransformRouteParameters;
+            var transformParameters = _options.Route.MinimalApi.TransformParameterNames && !keepParameterNames;
             var newTemplate = RouteTransformer.TransformRouteTemplate(template, _caseConverter);
 
             // Transformation decisions for this endpoint's parameters, shared by the raw

@@ -8,7 +8,10 @@ namespace AspNetConventions.Routing.Models
     /// route conventions.
     /// </summary>
     /// <param name="parameters">The new names, keyed by the (case-insensitive) name the handler binds.</param>
-    /// <remarks>It is present, even if empty, on every endpoint whose query parameters were processed.</remarks>
+    /// <remarks>
+    /// It is present, even if empty, on every endpoint whose parameter names were already decided by a group, so
+    /// an enclosing group doesn't change them.
+    /// </remarks>
     internal sealed class RenamedQueryParametersMetadata(IReadOnlyDictionary<string, string> parameters)
     {
         /// <summary>

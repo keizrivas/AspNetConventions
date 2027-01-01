@@ -25,7 +25,7 @@ public class CollectionResultAdapterTests
         bool minimalApi,
         Action<ResponseFormattingOptions>? configure = null,
         bool preserveExplicitNames = false,
-        bool transformQueryParameters = true)
+        bool transformParameterNames = true)
     {
         return minimalApi
             ? TestApp.StartAsync(
@@ -34,7 +34,7 @@ public class CollectionResultAdapterTests
                     .WithAspNetConventions(options =>
                     {
                         options.Route.MinimalApi.PreserveExplicitBindingNames = preserveExplicitNames;
-                        options.Route.MinimalApi.TransformQueryParameters = transformQueryParameters;
+                        options.Route.MinimalApi.TransformParameterNames = transformParameterNames;
                         configure?.Invoke(options.Response);
                     })))
             : TestApp.StartAsync(
@@ -278,13 +278,13 @@ public class CollectionResultAdapterTests
     [InlineData(true, "paged-explicit", "page_size", false, false)]
     [InlineData(true, "paged-model", "page_size", false, false)]
     public async Task Links_UseThePageSizeKeyTheEndpointBinds(
-        bool minimalApi, string path, string key, bool preserveExplicitNames = false, bool transformQueryParameters = true)
+        bool minimalApi, string path, string key, bool preserveExplicitNames = false, bool transformParameterNames = true)
     {
         await using var app = await StartAsync(
             minimalApi,
             response => response.CollectionResultAdapters.Add(new PagedListAdapter<PagedItem>()),
             preserveExplicitNames,
-            transformQueryParameters);
+            transformParameterNames);
 
         var first = await GetAsync(app, $"/paged-probe/{path}?page=1&{key}=2");
 
@@ -304,7 +304,7 @@ public class CollectionResultAdapterTests
     [InlineData(true, "pageSize", "page-size")]
     [InlineData(true, "page-size", "pageSize", false)]
     public async Task PageSizeKeyTheEndpointDoesNotBind_IsIgnoredByThePagination(
-        bool minimalApi, string sentKey, string boundKey, bool transformQueryParameters = true)
+        bool minimalApi, string sentKey, string boundKey, bool transformParameterNames = true)
     {
         await using var app = await StartAsync(
             minimalApi,
@@ -313,7 +313,7 @@ public class CollectionResultAdapterTests
                 response.Pagination.DefaultPageSize = 20;
                 response.CollectionResultAdapters.Add(new PagedListAdapter<PagedItem>());
             },
-            transformQueryParameters: transformQueryParameters);
+            transformParameterNames: transformParameterNames);
 
         var root = await GetAsync(app, $"/paged-probe/paged?{sentKey}=2");
 

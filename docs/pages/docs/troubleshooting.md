@@ -59,7 +59,7 @@ var userId = context.Request.RouteValues["user-id"];
 
 **Solution C — Keep the original parameter names:**
 ```csharp
-options.Route.MinimalApi.TransformRouteParameters = false;
+options.Route.MinimalApi.TransformParameterNames = false;
 ```
 
 ---

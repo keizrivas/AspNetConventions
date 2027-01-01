@@ -28,7 +28,7 @@ public class MinimalApiLinkGenerationTests
             var api = app.MapGroup("api").WithAspNetConventions(options =>
             {
                 options.Route.CaseStyle = CasingStyle.KebabCase;
-                options.Route.MinimalApi.TransformRouteParameters = true;
+                options.Route.MinimalApi.TransformParameterNames = true;
             });
 
             api.MapGet("/Orders/{orderId}", (string orderId) => Results.Ok(orderId)).WithName("GetOrder");

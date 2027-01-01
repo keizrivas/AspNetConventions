@@ -39,7 +39,7 @@ public class MinimalApiDescriptionTests
                 var api = app.MapGroup("api").WithAspNetConventions(options =>
                 {
                     options.Route.CaseStyle = CasingStyle.KebabCase;
-                    options.Route.MinimalApi.TransformRouteParameters = true;
+                    options.Route.MinimalApi.TransformParameterNames = true;
                     options.Route.MinimalApi.PreserveExplicitBindingNames = preserveExplicitBindingNames;
                 });
 
@@ -185,7 +185,7 @@ public class MinimalApiDescriptionTests
             app =>
             {
                 var api = app.MapGroup("api").WithAspNetConventions(options =>
-                    options.Route.MinimalApi.TransformRouteParameters = false);
+                    options.Route.MinimalApi.TransformParameterNames = false);
                 api.MapGet("/Orders/{orderId}", (string orderId) => Results.Ok(orderId));
             });
 
@@ -194,9 +194,9 @@ public class MinimalApiDescriptionTests
     }
 
     [Fact]
-    public void TransformRouteParameters_IsEnabledByDefault()
+    public void TransformParameterNames_IsEnabledByDefault()
     {
-        Assert.True(new AspNetConventionOptions().Route.MinimalApi.TransformRouteParameters);
+        Assert.True(new AspNetConventionOptions().Route.MinimalApi.TransformParameterNames);
     }
 
     [Fact]
@@ -249,7 +249,7 @@ public class MinimalApiDescriptionTests
                 var api = app.MapGroup("api").WithAspNetConventions(options =>
                 {
                     options.Route.CaseStyle = CasingStyle.SnakeCase;
-                    options.Route.MinimalApi.TransformRouteParameters = true;
+                    options.Route.MinimalApi.TransformParameterNames = true;
                 });
 
                 api.MapControllers();
