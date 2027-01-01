@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace AspNetConventions.Responses.Filters
 {
@@ -85,7 +86,8 @@ namespace AspNetConventions.Responses.Filters
             var requestDescriptor = context.HttpContext.GetRequestDescriptor();
             requestDescriptor.SetStatusCode(statusCode);
 
-            var responseFactory = new ResponseFactory(options, requestDescriptor);
+            var logger = context.HttpContext.RequestServices.GetService<ILogger<ResponseFactory>>();
+            var responseFactory = new ResponseFactory(options, requestDescriptor, logger);
             var apiResult = responseFactory.GetRequestResultFromContent(content);
 
             // Already wrapped

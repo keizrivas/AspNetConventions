@@ -5,6 +5,7 @@ using System.Net;
 using System.Threading.Tasks;
 using AspNetConventions.ExceptionHandling.Abstractions;
 using AspNetConventions.ExceptionHandling.Models;
+using AspNetConventions.Http.Models;
 using AspNetConventions.Http.Services;
 using Microsoft.AspNetCore.Http;
 
@@ -83,7 +84,7 @@ namespace AspNetConventions.ExceptionHandling.Mappers
         /// <returns>true if validation errors were successfully extracted from the exception; otherwise, false.</returns>
         private static bool TryGetValidationErrors(
             Exception exception,
-            out Dictionary<string, HashSet<string>>? errors)
+            out ValidationErrors? errors)
         {
             errors = null;
 
@@ -91,18 +92,11 @@ namespace AspNetConventions.ExceptionHandling.Mappers
             if (exception is ValidationException validationEx &&
                 validationEx.ValidationResult is { ErrorMessage: not null })
             {
-                errors = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-                var message = validationEx.ValidationResult.ErrorMessage;
-
+                errors = [];
                 foreach (var memberName in validationEx.ValidationResult.MemberNames)
                 {
-                    if (!errors.TryGetValue(memberName, out var messages))
-                    {
-                        messages = new HashSet<string>(StringComparer.Ordinal);
-                        errors.Add(memberName, messages);
-                    }
-
-                    messages.Add(message);
+                    // There is a single message, so repeated names add nothing
+                    errors[memberName] = [validationEx.ValidationResult.ErrorMessage];
                 }
 
                 return errors.Count > 0;

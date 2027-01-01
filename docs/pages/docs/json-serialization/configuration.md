@@ -18,6 +18,7 @@ MVC and Minimal APIs have separate JSON options. Within Minimal APIs, one set of
 | `IsEnabled` | `bool` | `true` | Enables or disables **AspNetConventions** JSON configuration. When `false`, the application's default serializer settings are used unchanged. |
 | `CaseStyle` | [`CasingStyle`](#casingstyle) | `CamelCase` | JSON property naming style applied globally |
 | `CaseConverter` | `ICaseConverter?` | `null` | Custom case converter for property names. Takes precedence over `CaseStyle` when set |
+| `PreserveDictionaryKeys` | `bool` | `false` | When `true`, the keys of data dictionaries are written unchanged. `Metadata` and validation error keys always follow the naming convention. See [Dictionary keys](./serialization-options.md#dictionary-keys) |
 | `ConfigureTypes` | `Action<`{.code-left}[`IJsonTypesConfigurationBuilder`{.code-left .code-right}](#ijsontypesconfigurationbuilder)`>?`{.code-right} | `null` | Delegate for registering per-type and global JSON serialization rules |
 | `WriteIndented` | `bool` | `false` | When `true`, JSON output is pretty-printed with indentation |
 | `CaseInsensitive` | `bool` | `false` | When `true`, property name matching during deserialization is case-insensitive |

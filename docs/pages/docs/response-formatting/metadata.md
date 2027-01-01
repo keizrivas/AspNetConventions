@@ -51,6 +51,8 @@ options.Response.Hooks.CustomizeMetadata = (metadata, request) =>
 
 The hook receives the `Metadata` dictionary after the standard fields (`requestType`, `path`, `timestamp`, `traceId`) have been populated. Use the `Metadata.*Key` constants to safely reference standard fields without hard-coding strings.
 
+Metadata keys always follow the JSON naming convention. If the hook adds different keys that are written with the same name, such as `tenantId` and `TenantId`, both entries are kept and a warning is logged with the keys and the name.
+
 See [`ResponseFormattingHooks`](./configuration.md#responseformattinghooks) for more information.
 
 ### Configuration {#configuration}

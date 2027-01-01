@@ -14,7 +14,7 @@
   </picture>
 </p>
 
-**Convention-driven standardization for ASP.NET Core** - Automatically applies consistent standardization across ASP.NET Core applications — including APIs, MVC, and Razor Pages — with minimal configuration and zero boilerplate.
+**Convention-driven standardization for ASP.NET Core** - Automatically applies consistent standardization across ASP.NET Core applications — including Minimal APIs, MVC, and Razor Pages — with minimal configuration and zero boilerplate.
 
 <p align="center">
     <picture>

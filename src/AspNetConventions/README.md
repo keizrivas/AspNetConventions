@@ -2,7 +2,7 @@
 
 ![AspNetConventions](https://raw.githubusercontent.com/keizrivas/AspNetConventions/main/assets/asp_net_conventions.png)
 
-**Convention-driven standardization for ASP.NET Core** - Automatically applies consistent standardization across ASP.NET Core applications — including APIs, MVC, and Razor Pages — with minimal configuration and zero boilerplate.
+**Convention-driven standardization for ASP.NET Core** - Automatically applies consistent standardization across ASP.NET Core applications — including Minimal APIs, MVC, and Razor Pages — with minimal configuration and zero boilerplate.
 
 ## Why AspNetConventions?
 

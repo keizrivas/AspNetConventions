@@ -317,7 +317,7 @@ public class BusinessValidationExceptionMapper : ExceptionMapper<BusinessValidat
             Type = "BUSINESS_VALIDATION_ERROR",
             StatusCode = HttpStatusCode.UnprocessableEntity,
             Message = exception.Message,
-            Value = exception.Errors,
+            Value = new ValidationErrors(exception.Errors), // Keys follow the response naming convention
             ShouldLog = false  // Expected validation errors don't need logging
         };
     }

@@ -155,6 +155,12 @@ namespace AspNetConventions.Extensions
 
         [LoggerMessage(
             Level = LogLevel.Warning,
+            Message = $"{EventNamePrefix} Different metadata keys are written with the same JSON name, MetadataKeys={{metadataKeys}}, JsonName={{jsonName}}")]
+        internal static partial void LogMetadataKeyCollisionWarning(
+            this ILogger logger, string[] metadataKeys, string jsonName);
+
+        [LoggerMessage(
+            Level = LogLevel.Warning,
             Message = $"{EventNamePrefix} ExceptionType={{exceptionType}}, StatusCode={{statusCode}}, Message=The mapped status code was rejected and the default error response is used. {{reason}}")]
         internal static partial void LogRejectedStatusCodeWarning(
             this ILogger logger, string exceptionType, int statusCode, string reason);

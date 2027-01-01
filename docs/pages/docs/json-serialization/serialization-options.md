@@ -71,6 +71,30 @@ options.Json.CaseConverter = new NumberSensitiveSnakeCaseConverter();
 
 See [`JsonSerializationOptions.CaseConverter`](./configuration.md#jsonserializationoptions) and [`RouteConventionOptions.CaseConverter`](../route-standardization/configuration.md#routeconventionoptions) for more information.
 
+### Dictionary keys {#dictionary-keys}
+
+By default, dictionary keys are converted like property names, so different keys can end up with the same name. With `CamelCase`, both `a_b` and `aB` are written as `aB`, and the JSON object has a duplicate key.
+
+When keys are data, such as codes, IDs or names chosen by users, keep them unchanged with `PreserveDictionaryKeys`:
+
+```csharp
+options.Json.PreserveDictionaryKeys = true;
+```
+
+| `PreserveDictionaryKeys` | `new Dictionary<string, int> { ["a_b"] = 1, ["aB"] = 2 }` |
+|---|---|
+| `false` *(default)* | `{ "aB": 1, "aB": 2 }` |
+| `true` | `{ "a_b": 1, "aB": 2 }` |
+
+Use this option instead of setting `DictionaryKeyPolicy = null` in `ConfigureAdapter`: it works the same with every supported serializer.
+
+The option only affects data dictionaries, including a dictionary that you store inside `Metadata`. Enum keys are still named like [enum values](#enum-serialization). These keys are part of the response, so they always use its naming convention:
+
+- **[`Metadata`](../response-formatting/metadata.md) keys**, including the ones you add with `CustomizeMetadata`.
+- **Validation error keys.** Each part of the path is converted separately: with `SnakeCase`, `Items[0].UnitPrice` is written as `items[0].unit_price`. Text in brackets doesn't change, and a property with an explicit JSON name, such as `[JsonPropertyName]`, uses that name.
+
+This also applies when the response is not wrapped and ASP.NET Core writes its own `ValidationProblemDetails`. In Minimal APIs that includes endpoints outside a group with conventions, and the automatic validation that `AddValidation()` enables in .NET 10 and later.
+
 ---
 
 ## Output & Parsing Options {#output-and-parsing-options}
