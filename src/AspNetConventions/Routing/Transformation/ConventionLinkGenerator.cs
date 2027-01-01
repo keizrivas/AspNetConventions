@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Http;
@@ -169,23 +170,17 @@ namespace AspNetConventions.Routing.Transformation
                     (unmappable ??= new(StringComparer.OrdinalIgnoreCase)).Add(parameter.Name);
                 }
 
-                var metadata = routeEndpoint.Metadata.GetMetadata<RenamedRouteParametersMetadata>();
-                if (metadata == null)
-                {
-                    continue;
-                }
-
-                foreach (var (originalName, parameter) in metadata.Parameters)
+                foreach (var (originalName, newName) in GetRenamedParameters(routeEndpoint))
                 {
                     renames ??= new(StringComparer.OrdinalIgnoreCase);
                     if (renames.TryGetValue(originalName, out var existing)
-                        && !string.Equals(existing, parameter.Name, StringComparison.OrdinalIgnoreCase))
+                        && !string.Equals(existing, newName, StringComparison.OrdinalIgnoreCase))
                     {
                         // Candidates disagree on the new name: leave the value alone
                         (unmappable ??= new(StringComparer.OrdinalIgnoreCase)).Add(originalName);
                     }
 
-                    renames[originalName] = parameter.Name;
+                    renames[originalName] = newName;
                 }
             }
 
@@ -210,6 +205,20 @@ namespace AspNetConventions.Routing.Transformation
             }
 
             return mapped;
+        }
+
+        /// <summary>
+        /// Gets the route and query string parameters renamed in a Minimal API endpoint, by their original name.
+        /// </summary>
+        private static IEnumerable<(string OriginalName, string NewName)> GetRenamedParameters(Endpoint endpoint)
+        {
+            var route = endpoint.Metadata.GetMetadata<RenamedRouteParametersMetadata>()?.Parameters
+                .Select(item => (item.Key, item.Value.Name)) ?? [];
+
+            var query = endpoint.Metadata.GetMetadata<RenamedQueryParametersMetadata>()?.Parameters
+                .Select(item => (item.Key, item.Value)) ?? [];
+
+            return route.Concat(query);
         }
 
         /// <summary>
@@ -283,7 +292,7 @@ namespace AspNetConventions.Routing.Transformation
                     }
                 }
 
-                hasRenamedEndpoints |= endpoint.Metadata.GetMetadata<RenamedRouteParametersMetadata>() != null;
+                hasRenamedEndpoints = hasRenamedEndpoints || GetRenamedParameters(endpoint).Any();
             }
 
             current = new EndpointState(names, hasRenamedEndpoints, changeToken);

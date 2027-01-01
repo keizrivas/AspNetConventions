@@ -310,7 +310,7 @@ The property names of a complex type, and of the types nested in it, are the sam
 :::
 
 #### Minimal APIs {#preserve-explicit-binding-names-minimal-apis}
-Enable [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions) to keep the original name of any route parameter bound with an explicit `[FromRoute(Name = "...")]` (including properties of `[AsParameters]` types):
+Enable [`PreserveExplicitBindingNames`](./configuration.md#minimalapirouteoptions) to keep the original name of any parameter bound with an explicit `[FromRoute(Name = "...")]` or `[FromQuery(Name = "...")]` (including properties of `[AsParameters]` types):
 
 ```csharp
 var api = app.MapGroup("").WithAspNetConventions(options => {
@@ -422,6 +422,37 @@ The value can also be read by its transformed name, for example `HttpContext.Req
 
 ::: callout info title:"Middleware sees only the transformed name"
 The original-name values are added when the endpoint starts running, so endpoint handlers and endpoint filters see both names. Middleware that runs after routing but before the endpoint (authorization policies, rate limiting, custom middleware) sees only the transformed name, for example `RouteValues["order-id"]`.
+:::
+
+### Query String Parameters {#query-string-parameters-minimal-apis}
+
+Minimal API query string parameters are transformed by default ([`TransformQueryParameters`](./configuration.md#minimalapirouteoptions)), so they bind from the configured casing style, as in MVC controllers:
+
+```csharp "Program.cs"
+// GET /products?page=2&page-size=10
+api.MapGet("/products", (int page = 1, int pageSize = 20) => Results.Ok(new { page, pageSize }));
+```
+
+| Parameter | Binds from |
+|---|---|
+| `int pageSize` | `?page-size=` |
+| `[FromQuery(Name = "sortBy")] string? sort` | `?sort-by=`, or `?sortBy=` with `PreserveExplicitBindingNames = true` |
+| Properties of an `[AsParameters]` type | `?page-size=` for `PageSize` |
+
+OpenAPI documents, [pagination links](../response-formatting/metadata.md#how-link-generation-works) and generated URLs use the new names too. The `ShouldTransformParameter` hook and the excluded routes and tags also apply to query string parameters.
+
+::: callout warning title:"The old key no longer binds"
+Clients that send `?pageSize=10` get the default value, or a `400` response if the parameter is required. To keep the names written in the handlers, turn the option off for every group or for one:
+
+```csharp
+options.Route.MinimalApi.TransformQueryParameters = false;
+```
+
+A nested group with its own `WithAspNetConventions()` uses its own setting. If two parameters would bind from the same key, for example `[FromQuery(Name = "page-size")]` and `int pageSize`, the second one keeps its name.
+:::
+
+::: callout warning title:"Code that runs before the endpoint sees the key the client sent"
+Update the query string names used by middleware and policies. For example, an output cache policy with `SetVaryByQuery("pageSize")` must use `"page-size"`; otherwise every page size shares one cached response.
 :::
 
 ### OpenAPI, Swagger UI and Scalar {#openapi-swagger-ui-and-scalar-minimal-apis}

@@ -24,13 +24,19 @@ public class CollectionResultAdapterTests
     private static Task<WebApplication> StartAsync(
         bool minimalApi,
         Action<ResponseFormattingOptions>? configure = null,
-        bool preserveExplicitNames = false)
+        bool preserveExplicitNames = false,
+        bool transformQueryParameters = true)
     {
         return minimalApi
             ? TestApp.StartAsync(
                 builder => builder.Services.AddMinimalApiConventions(),
                 app => MapEndpoints(app.MapGroup("PagedProbe")
-                    .WithAspNetConventions(options => configure?.Invoke(options.Response))))
+                    .WithAspNetConventions(options =>
+                    {
+                        options.Route.MinimalApi.PreserveExplicitBindingNames = preserveExplicitNames;
+                        options.Route.MinimalApi.TransformQueryParameters = transformQueryParameters;
+                        configure?.Invoke(options.Response);
+                    })))
             : TestApp.StartAsync(
                 builder => builder.AddControllersWithConventions(options =>
                 {
@@ -263,16 +269,22 @@ public class CollectionResultAdapterTests
     [InlineData(false, "paged-explicit", "page-size")]
     [InlineData(false, "paged-explicit", "page_size", true)]
     [InlineData(false, "paged-model", "page-size")]
-    [InlineData(true, "paged", "pageSize")]
-    [InlineData(true, "paged-explicit", "page_size")]
-    [InlineData(true, "paged-model", "page_size")]
+    [InlineData(true, "paged", "page-size")]
+    [InlineData(true, "paged-explicit", "page-size")]
+    [InlineData(true, "paged-explicit", "page_size", true)]
+    [InlineData(true, "paged-model", "page-size")]
+    [InlineData(true, "paged-model", "page_size", true)]
+    [InlineData(true, "paged", "pageSize", false, false)]
+    [InlineData(true, "paged-explicit", "page_size", false, false)]
+    [InlineData(true, "paged-model", "page_size", false, false)]
     public async Task Links_UseThePageSizeKeyTheEndpointBinds(
-        bool minimalApi, string path, string key, bool preserveExplicitNames = false)
+        bool minimalApi, string path, string key, bool preserveExplicitNames = false, bool transformQueryParameters = true)
     {
         await using var app = await StartAsync(
             minimalApi,
             response => response.CollectionResultAdapters.Add(new PagedListAdapter<PagedItem>()),
-            preserveExplicitNames);
+            preserveExplicitNames,
+            transformQueryParameters);
 
         var first = await GetAsync(app, $"/paged-probe/{path}?page=1&{key}=2");
 
@@ -289,15 +301,19 @@ public class CollectionResultAdapterTests
 
     [Theory]
     [InlineData(false, "pageSize", "page-size")]
-    [InlineData(true, "page-size", "pageSize")]
+    [InlineData(true, "pageSize", "page-size")]
+    [InlineData(true, "page-size", "pageSize", false)]
     public async Task PageSizeKeyTheEndpointDoesNotBind_IsIgnoredByThePagination(
-        bool minimalApi, string sentKey, string boundKey)
+        bool minimalApi, string sentKey, string boundKey, bool transformQueryParameters = true)
     {
-        await using var app = await StartAsync(minimalApi, response =>
-        {
-            response.Pagination.DefaultPageSize = 20;
-            response.CollectionResultAdapters.Add(new PagedListAdapter<PagedItem>());
-        });
+        await using var app = await StartAsync(
+            minimalApi,
+            response =>
+            {
+                response.Pagination.DefaultPageSize = 20;
+                response.CollectionResultAdapters.Add(new PagedListAdapter<PagedItem>());
+            },
+            transformQueryParameters: transformQueryParameters);
 
         var root = await GetAsync(app, $"/paged-probe/paged?{sentKey}=2");
 

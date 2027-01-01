@@ -158,6 +158,8 @@ api.MapGet("products", async (
         Results.Ok(await products.GetPagedAsync(page, pageSize)));
 ```
 
+This endpoint is called with `GET /api/products?page=2&page-size=2`, as in MVC. See [Query String Parameters](../route-standardization/parameter-binding.md#query-string-parameters-minimal-apis).
+
 ---
 
 ## Page Number and Size {#page-number-and-size}

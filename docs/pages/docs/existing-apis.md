@@ -122,6 +122,13 @@ options.Route.Controllers.TransformParameterNames = false;
 // [HttpGet("GetByUser/{userId}")] → get-by-user/{userId}, and ?customerId= keeps binding
 ```
 
+For Minimal APIs in a convention group, set [`TransformQueryParameters`](./route-standardization/parameter-binding.md#query-string-parameters-minimal-apis) to `false` to keep the query string keys:
+
+```csharp "Program.cs"
+options.Route.MinimalApi.TransformQueryParameters = false;
+// (int customerId) => ... keeps binding from ?customerId=
+```
+
 ::: callout info title:"<u>Already kebab-case?</u>"
 If your existing routes and keys are already lowercase kebab-case, the transformation produces the same URLs and nothing changes for clients. Use the [`AfterRouteTransform`](#verify-before-you-ship) hook to confirm.
 :::

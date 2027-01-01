@@ -97,7 +97,8 @@ options.Route.Controllers.ExcludeAreas.Add("Admin");
 |---|---|---|---|
 | `IsEnabled` | `bool` | `true` | Enables or disables route transformations for Minimal API endpoints |
 | `TransformRouteParameters` | `bool` | `true` | Transforms route parameter names to the configured casing style. Renamed parameters are described under their new names in OpenAPI documents |
-| `PreserveExplicitBindingNames` | `bool` | `false` | When `true`, parameters with an explicit `[FromRoute(Name = "...")]` binding name are not transformed |
+| `TransformQueryParameters` | `bool` | `true` | Binds query string parameters from the configured casing style, like MVC: `int pageSize` binds from `?page-size=`. See [Query String Parameters](./parameter-binding.md#query-string-parameters-minimal-apis) |
+| `PreserveExplicitBindingNames` | `bool` | `false` | When `true`, parameters with an explicit `[FromRoute(Name = "...")]` or `[FromQuery(Name = "...")]` binding name are not transformed |
 | `ExcludeRoutePatterns` | `HashSet<string>` | `[]` | Route patterns excluded from transformation. Supports `*` wildcards. Matched against the full route, group prefixes included |
 | `ExcludeTags` | `HashSet<string>` | `[]` | Endpoint tags excluded from transformation |
 
@@ -229,4 +230,5 @@ The `RouteParameterContext` provides information about the parameter being trans
 | `RazorPages.PreserveExplicitBindingNames` | `false` |
 | `MinimalApi.IsEnabled` | `true` |
 | `MinimalApi.TransformRouteParameters` | `true` |
+| `MinimalApi.TransformQueryParameters` | `true` |
 | `MinimalApi.PreserveExplicitBindingNames` | `false` |

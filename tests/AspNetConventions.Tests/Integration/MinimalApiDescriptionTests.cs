@@ -145,7 +145,7 @@ public class MinimalApiDescriptionTests
     }
 
     [Fact]
-    public async Task QueryAndBodyParameters_AreNotTouched()
+    public async Task QueryAndBodyParameters_KeepTheirSource()
     {
         await using var app = await StartAsync(api =>
             api.MapPost("/Orders/{orderId}/Notes",
@@ -156,7 +156,7 @@ public class MinimalApiDescriptionTests
         var route = Assert.Single(description.ParameterDescriptions, parameter => parameter.Name == "order-id");
         Assert.Equal(BindingSource.Path, route.Source);
 
-        var query = Assert.Single(description.ParameterDescriptions, parameter => parameter.Name == "pageSize");
+        var query = Assert.Single(description.ParameterDescriptions, parameter => parameter.Name == "page-size");
         Assert.Equal(BindingSource.Query, query.Source);
 
         Assert.Single(description.ParameterDescriptions, parameter => parameter.Source == BindingSource.Body);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -14,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AspNetConventions.Routing.Providers
 {
     /// <summary>
-    /// Corrects the API descriptions of Minimal API endpoints whose route parameters were renamed by the
+    /// Corrects the API descriptions of Minimal API endpoints whose route or query parameters were renamed by the
     /// route conventions, so OpenAPI documents describe them under their new names.
     /// </summary>
     /// <param name="services">The application service provider.</param>
@@ -70,13 +71,17 @@ namespace AspNetConventions.Routing.Providers
 
                 // Last registered wins, as with EndpointMetadataCollection.GetMetadata<T>()
                 RenamedRouteParametersMetadata? renamed = null;
+                RenamedQueryParametersMetadata? renamedQuery = null;
                 MethodInfo? handler = null;
-                for (var i = metadata.Count - 1; i >= 0 && (renamed == null || handler == null); i--)
+                for (var i = metadata.Count - 1; i >= 0; i--)
                 {
                     switch (metadata[i])
                     {
                         case RenamedRouteParametersMetadata item when renamed == null:
                             renamed = item;
+                            break;
+                        case RenamedQueryParametersMetadata item when renamedQuery == null:
+                            renamedQuery = item;
                             break;
                         case MethodInfo item when handler == null:
                             handler = item;
@@ -87,6 +92,11 @@ namespace AspNetConventions.Routing.Providers
                 if (renamed != null)
                 {
                     RenameParameters(description, renamed, handler);
+                }
+
+                if (renamedQuery != null)
+                {
+                    RenameQueryParameters(description, renamedQuery);
                 }
             }
         }
@@ -122,6 +132,22 @@ namespace AspNetConventions.Routing.Providers
                 parameter.Source = BindingSource.Path;
                 parameter.RouteInfo = routeInfo;
                 parameter.IsRequired = !routeInfo.IsOptional;
+            }
+        }
+
+        private static void RenameQueryParameters(ApiDescription description, RenamedQueryParametersMetadata renamed)
+        {
+            foreach (var parameter in description.ParameterDescriptions)
+            {
+                // A path parameter can have the same name as a query string one
+                if (parameter.Name != null
+                    && parameter.Source == BindingSource.Query
+                    && renamed.Parameters.TryGetValue(parameter.Name, out var name)
+                    && !description.ParameterDescriptions.Any(other => other.Source == BindingSource.Query
+                        && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    parameter.Name = name;
+                }
             }
         }
 

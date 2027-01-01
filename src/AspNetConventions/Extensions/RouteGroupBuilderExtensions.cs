@@ -37,12 +37,10 @@ namespace AspNetConventions.Extensions
             ArgumentNullException.ThrowIfNull(group);
             ArgumentNullException.ThrowIfNull(options);
 
-            if (!options.Route.IsEnabled || !options.Route.MinimalApi.IsEnabled)
-            {
-                return;
-            }
+            var transformer = options.Route.IsEnabled && options.Route.MinimalApi.IsEnabled
+                ? new EndpointTransformer(options)
+                : null;
 
-            var transformer = new EndpointTransformer(options);
             ((IEndpointConventionBuilder)group).Finally(builder =>
             {
                 if (builder is not RouteEndpointBuilder routeEndpointBuilder)
@@ -57,6 +55,14 @@ namespace AspNetConventions.Extensions
                     return;
                 }
 
+                if (transformer == null)
+                {
+                    EndpointTransformer.KeepQueryParameters(routeEndpointBuilder);
+                    return;
+                }
+
+                // Before the route, so the query parameters are told apart from the original route parameters
+                transformer.TransformQueryParameters(routeEndpointBuilder);
                 transformer.TransformRoutePattern(routeEndpointBuilder);
             });
         }
