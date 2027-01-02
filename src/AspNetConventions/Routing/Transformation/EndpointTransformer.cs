@@ -227,11 +227,7 @@ namespace AspNetConventions.Routing.Transformation
                         }
 
                         var transformedName = _caseConverter.Convert(parameterPart.Name);
-                        var transformedPart = RoutePatternFactory.ParameterPart(
-                            transformedName,
-                            parameterPart.Default,
-                            parameterPart.ParameterKind,
-                            parameterPart.ParameterPolicies);
+                        var transformedPart = RenameParameter(parameterPart, transformedName);
                         newParts.Add(transformedPart);
 
                         // Route values are case-insensitive, so only a real rename needs an alias.
@@ -276,6 +272,51 @@ namespace AspNetConventions.Routing.Transformation
             _options.Route.Hooks.AfterRouteTransform?.Invoke(newTemplate, template, modelContext);
 
             return newPattern;
+        }
+
+        /// <summary>
+        /// Creates a copy of a route parameter with another name.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="RoutePatternFactory"/> has no way to create a <c>{**name}</c> parameter, which keeps the slashes
+        /// of its value in generated links, other than parsing it.
+        /// </remarks>
+        private static RoutePatternParameterPart RenameParameter(RoutePatternParameterPart parameter, string name)
+        {
+            if (parameter.EncodeSlashes)
+            {
+                return RoutePatternFactory.ParameterPart(
+                    name,
+                    parameter.Default,
+                    parameter.ParameterKind,
+                    parameter.ParameterPolicies);
+            }
+
+            var defaults = new RouteValueDictionary();
+            if (parameter.Default != null)
+            {
+                defaults[name] = parameter.Default;
+            }
+
+            // Constraints written in the route are parsed again, with their braces escaped as in a route template
+            var constraints = string.Concat(parameter.ParameterPolicies
+                .Where(policy => policy.Content != null)
+                .Select(policy => ":" + policy.Content!
+                    .Replace("{", "{{", StringComparison.Ordinal)
+                    .Replace("}", "}}", StringComparison.Ordinal)));
+
+            var policies = new RouteValueDictionary();
+            var policyObjects = parameter.ParameterPolicies
+                .Where(policy => policy.ParameterPolicy != null)
+                .Select(policy => policy.ParameterPolicy!)
+                .ToArray();
+
+            if (policyObjects.Length > 0)
+            {
+                policies[name] = policyObjects;
+            }
+
+            return RoutePatternFactory.Parse("{**" + name + constraints + "}", defaults, policies).Parameters[0];
         }
 
         /// <summary>
