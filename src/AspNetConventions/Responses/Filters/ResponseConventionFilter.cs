@@ -33,9 +33,16 @@ namespace AspNetConventions.Responses.Filters
 
             CreateOptionSnapshot();
 
-            if (Options.Response.IsEnabled && context.Result is ObjectResult objectResult)
+            if (context.Result is ObjectResult objectResult)
             {
-                await WrapResponseAsync(context, objectResult).ConfigureAwait(false);
+                if (Options.Response.IsEnabled)
+                {
+                    await WrapResponseAsync(context, objectResult).ConfigureAwait(false);
+                }
+                else
+                {
+                    UnwrapApiResult(objectResult, GetStatusCode(context, objectResult));
+                }
             }
 
             // Serialized results can fail while being written, after the exception filters ran
@@ -58,16 +65,7 @@ namespace AspNetConventions.Responses.Filters
             // Create http request context and attach to HttpContext items
             var requestDescriptor = context.HttpContext.GetRequestDescriptor();
 
-            var resultStatusCode = (HttpStatusCode)(objectResult.StatusCode
-                ?? context.HttpContext.Response.StatusCode);
-
-            // MVC does not know the status code of an action declared as ApiResult or ActionResult<ApiResult>,
-            // and uses the default one
-            if (resultStatusCode == HttpStatusCode.OK && payload is ApiResult apiResult)
-            {
-                resultStatusCode = apiResult.StatusCode;
-            }
-
+            var resultStatusCode = GetStatusCode(context, objectResult);
             requestDescriptor.SetStatusCode(resultStatusCode);
 
             var responseFactory = new ResponseFactory(Options, requestDescriptor, _logger);
@@ -82,6 +80,13 @@ namespace AspNetConventions.Responses.Filters
             var (response, statusCode) = await responseFactory.BuildResponseAsync(payload)
                 .ConfigureAwait(false);
 
+            // Wrapping declined by a hook, or nothing to wrap: keep the original result
+            if (response == null)
+            {
+                UnwrapApiResult(objectResult, resultStatusCode);
+                return;
+            }
+
             context.Result = new ObjectResult(response)
             {
                 StatusCode = (int)statusCode
@@ -89,6 +94,35 @@ namespace AspNetConventions.Responses.Filters
 
             objectResult.Value = response;
             objectResult.StatusCode = (int)statusCode;
+        }
+
+        /// <summary>
+        /// Gets the status code of the response.
+        /// </summary>
+        private static HttpStatusCode GetStatusCode(ResultExecutingContext context, ObjectResult objectResult)
+        {
+            var statusCode = (HttpStatusCode)(objectResult.StatusCode
+                ?? context.HttpContext.Response.StatusCode);
+
+            // MVC does not know the status code of an action declared as ApiResult or ActionResult<ApiResult>,
+            // and uses the default one
+            return statusCode == HttpStatusCode.OK && objectResult.Value is ApiResult apiResult
+                ? apiResult.StatusCode
+                : statusCode;
+        }
+
+        /// <summary>
+        /// Replaces an <see cref="ApiResult"/> by its value, for responses that are not wrapped.
+        /// </summary>
+        /// <remarks>The serializers would write the <see cref="ApiResult"/> itself, which does not include its value.</remarks>
+        private static void UnwrapApiResult(ObjectResult objectResult, HttpStatusCode statusCode)
+        {
+            if (objectResult.Value is ApiResult apiResult)
+            {
+                objectResult.Value = apiResult.GetValue();
+                objectResult.StatusCode = (int)statusCode;
+                objectResult.DeclaredType = null;
+            }
         }
 
         /// <summary>

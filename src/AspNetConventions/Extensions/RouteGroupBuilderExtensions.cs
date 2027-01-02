@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.ExceptionHandling.Handlers;
+using AspNetConventions.Responses.Filters;
 using AspNetConventions.Routing.Transformation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -67,6 +69,38 @@ namespace AspNetConventions.Extensions
                 // Before the route, so the query parameters are told apart from the original route parameters
                 transformer.TransformQueryParameters(routeEndpointBuilder);
                 transformer.TransformRoutePattern(routeEndpointBuilder, keepParameterNames);
+            });
+        }
+
+        /// <summary>
+        /// Formats the responses of the endpoints in the route group.
+        /// </summary>
+        /// <param name="group">The route group whose endpoints use <paramref name="options"/>.</param>
+        /// <param name="options">The AspNetConventions configuration options of the group.</param>
+        /// <exception cref="ArgumentNullException">Thrown when <paramref name="group"/> or <paramref name="options"/> is null.</exception>
+        /// <remarks>
+        /// Only the innermost convention group of an endpoint formats its responses. Otherwise an enclosing group
+        /// would wrap the responses that a nested group leaves as they are.
+        /// </remarks>
+        internal static void UseResponseConventions(
+            this RouteGroupBuilder group,
+            AspNetConventionOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(group);
+            ArgumentNullException.ThrowIfNull(options);
+
+            var filter = new ResponseConventionEndpointFilter(options);
+
+            ((IEndpointConventionBuilder)group).Add(builder =>
+            {
+                // The conventions of the enclosing groups run first, so the last group is the innermost one
+                builder.Metadata.Add(new ResponseConventionGroup(filter));
+
+                // Filters are built after every convention ran
+                builder.FilterFactories.Add((_, next) =>
+                    builder.Metadata.OfType<ResponseConventionGroup>().Last().Filter == filter
+                        ? context => filter.InvokeAsync(context, next)
+                        : next);
             });
         }
 
@@ -137,6 +171,11 @@ namespace AspNetConventions.Extensions
                 };
             });
         }
+
+        /// <summary>
+        /// Endpoint metadata that records the response filter of a convention group.
+        /// </summary>
+        private sealed record ResponseConventionGroup(ResponseConventionEndpointFilter Filter);
 
         /// <summary>
         /// Determines whether the endpoint belongs to a controller action or Razor Page.

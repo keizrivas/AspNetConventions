@@ -255,7 +255,7 @@ public class MinimalApiQueryParameterTests
             .WithTags("v1")
             .WithName("GetOrder"));
 
-        Assert.Equal("\"1:2\"", await GetDataAsync(app, "/api/legacy/orders/1?pageSize=2"));
+        Assert.Equal("\"1:2\"", await GetAsync(app, "/api/legacy/orders/1?pageSize=2"));
         await GetAsync(app, "/api/legacy/orders/1?page-size=2", HttpStatusCode.BadRequest);
         AssertNames(app, "orderId", "pageSize");
     }
@@ -283,7 +283,7 @@ public class MinimalApiQueryParameterTests
             .GetPathByName("GetOrder", new { orderId = 1, pageSize = 2 });
 
         Assert.Equal($"/api/nested/{segment}/1?{queryName}=2", path);
-        Assert.Equal("\"1:2\"", await GetDataAsync(app, path!));
+        Assert.Equal("\"1:2\"", await GetAsync(app, path!));
         AssertNames(app, routeName, queryName);
     }
 

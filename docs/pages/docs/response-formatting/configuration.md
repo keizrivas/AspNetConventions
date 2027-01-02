@@ -33,6 +33,10 @@ builder.Services.AddControllers()
     });
 ```
 
+Actions and endpoints that return an [`ApiResult`](#apiresult) then send only its value and status code.
+
+In Minimal APIs, set it on [`AddMinimalApiConventions()`](../getting-started.md#addminimalapiconventions) or on a single [`WithAspNetConventions()`](../getting-started.md#withaspnetconventions) group. A nested group with its own `WithAspNetConventions()` uses its own response formatting options, not those of the outer group.
+
 ### Disabling Metadata {#disabling-metadata}
 
 ```csharp "Program.cs"
