@@ -3,6 +3,8 @@ using AspNetConventions.Core.Enums;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Constraints;
+using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -105,5 +107,60 @@ public class MinimalApiLinkGenerationTests
         var links = app.Services.GetRequiredService<LinkGenerator>();
 
         Assert.Equal("/api/orders/5", links.GetPathByName("GetOrder", new { orderId = 5 }));
+    }
+
+    [Theory]
+    [InlineData("/Files/{**filePath}", "a/b", "/api/files/a/b")]
+    [InlineData("/Files/{**path}", "a/b", "/api/files/a/b")]
+    [InlineData("/Files/{**filePath:minlength(3)}", "a/b", "/api/files/a/b")]
+    [InlineData("/Files/{**filePath:minlength(3)}", "a", null)]
+    [InlineData("/Files/{**filePath:regex(^[a-z]{{1}}/b$):maxlength(5)}", "a/b", "/api/files/a/b")]
+    [InlineData("/Files/{**filePath:regex(^[a-z]{{1}}/b$):maxlength(5)}", "aa/b", null)]
+    [InlineData("/Files/{**filePath=x/y}", "a/b", "/api/files/a/b")]
+    [InlineData("/Files/{**filePath=x/y}", "x/y", "/api/files")]
+    [InlineData("/Files/{*filePath}", "a/b", "/api/files/a%2Fb")]
+    public async Task CatchAllParameter_EncodesSlashesAsWritten(string route, string value, string? expected)
+    {
+        await using var app = await TestApp.StartAsync(
+            builder => builder.Services.AddMinimalApiConventions(),
+            app => app.MapGroup("api").WithAspNetConventions().MapGet(route, () => Results.Ok()).WithName("GetFile"));
+        var links = app.Services.GetRequiredService<LinkGenerator>();
+
+        var path = links.GetPathByName("GetFile", new { filePath = value, path = value });
+
+        // The name the route does not use ends up in the query string
+        Assert.Equal(expected, path?.Split('?')[0]);
+    }
+
+    [Fact]
+    public async Task CatchAllParameter_KeepsConstraintsAndDefaults_WhenMatching()
+    {
+        await using var app = await TestApp.StartAsync(
+            builder => builder.Services.AddMinimalApiConventions(),
+            app =>
+            {
+                var api = app.MapGroup("api").WithAspNetConventions();
+                api.MapGet("/Checked/{**filePath:minlength(3)}", (string filePath) => filePath);
+                api.MapGet("/Default/{**filePath=x/y}", (string filePath) => filePath);
+
+                // A constraint given as an object is not part of the route text
+                var pattern = RoutePatternFactory.Parse(
+                    "/Object/{**filePath}",
+                    defaults: null,
+                    parameterPolicies: new { filePath = new MinLengthRouteConstraint(3) });
+                app.MapGroup("").WithAspNetConventions()
+                    .Map(pattern, (string filePath) => filePath);
+            });
+        var client = app.GetTestClient();
+
+        Assert.Equal("a/b", await client.GetStringAsync(new Uri("/api/checked/a/b", UriKind.Relative)));
+        Assert.Equal("x/y", await client.GetStringAsync(new Uri("/api/default", UriKind.Relative)));
+        Assert.Equal("a/b", await client.GetStringAsync(new Uri("/object/a/b", UriKind.Relative)));
+
+        foreach (var path in new[] { "/api/checked/a", "/object/a" })
+        {
+            var response = await client.GetAsync(new Uri(path, UriKind.Relative));
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        }
     }
 }
