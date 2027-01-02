@@ -1,7 +1,6 @@
 using System;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Extensions;
-using AspNetConventions.Responses.Filters;
 using AspNetConventions.Routing.Providers;
 using AspNetConventions.Serialization;
 using Microsoft.AspNetCore.Builder;
@@ -193,7 +192,7 @@ namespace AspNetConventions
                     "builder.Services.AddMinimalApiConventions(options => ...) instead of WithAspNetConventions().");
             }
 
-            group.AddEndpointFilter(new ResponseConventionEndpointFilter(options));
+            group.UseResponseConventions(options);
 
             // Apply endpoint conventions
             group.UseEndpointConventions(options);

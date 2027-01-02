@@ -42,6 +42,11 @@ namespace AspNetConventions.Responses.Filters
                 return result;
             }
 
+            if (!options.Response.IsEnabled)
+            {
+                return UnwrapApiResult(context.HttpContext, result);
+            }
+
             object? content;
             HttpStatusCode statusCode;
 
@@ -93,22 +98,47 @@ namespace AspNetConventions.Responses.Filters
             // Already wrapped
             if (responseFactory.IsWrappedResponse(apiResult))
             {
-                return result is ApiResult bareResult
-                    ? Results.Json(bareResult.GetValue(), statusCode: (int)statusCode)
-                    : result;
+                return UnwrapApiResult(context.HttpContext, result);
             }
 
             var (response, responseStatusCode) = await responseFactory
                 .BuildResponseAsync(apiResult)
                 .ConfigureAwait(false);
 
-            // Wrapping declined by a hook, return the bare value of an ApiResult
-            if (response == null && result is ApiResult unwrappedResult)
+            // Wrapping declined by a hook
+            if (response == null)
             {
-                return Results.Json(unwrappedResult.GetValue(), statusCode: (int)responseStatusCode);
+                return UnwrapApiResult(context.HttpContext, result);
             }
 
             return Results.Json(response, statusCode: (int)responseStatusCode);
+        }
+
+        /// <summary>
+        /// Replaces an <see cref="ApiResult"/> by its value and status code, and returns any other result as it is.
+        /// </summary>
+        /// <param name="httpContext">The current HTTP context.</param>
+        /// <param name="result">The endpoint result.</param>
+        /// <returns>The result to execute when responses are not wrapped.</returns>
+        /// <remarks>ASP.NET Core would serialize the <see cref="ApiResult"/> itself, which does not include its value.</remarks>
+        private static object? UnwrapApiResult(HttpContext httpContext, object? result)
+        {
+            if (result is ApiResult apiResult)
+            {
+                return Results.Json(apiResult.GetValue(), statusCode: (int)apiResult.StatusCode);
+            }
+
+            var httpResult = result is INestedHttpResult nestedResult ? nestedResult.Result : result as IResult;
+            if (httpResult is not IValueHttpResult { Value: ApiResult value })
+            {
+                return result;
+            }
+
+            // The original result never executes, so carry over what it would have written
+            CopyLocationHeader(httpContext, httpResult);
+
+            var statusCode = (httpResult as IStatusCodeHttpResult)?.StatusCode ?? (int)value.StatusCode;
+            return Results.Json(value.GetValue(), statusCode: statusCode);
         }
 
         /// <summary>
