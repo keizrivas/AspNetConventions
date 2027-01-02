@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using AspNetConventions.Configuration.Options.Route;
 using AspNetConventions.Extensions;
 using AspNetConventions.Routing.ModelBinding;
+using AspNetConventions.Routing.Models;
+using AspNetConventions.Routing.Transformation;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
@@ -19,7 +21,8 @@ namespace AspNetConventions.Http.Services
     /// </summary>
     /// <remarks>
     /// MVC parameters are renamed by the route conventions (<c>pageSize</c> binds from <c>page-size</c>), while
-    /// Minimal API query parameters keep the name declared by the handler.
+    /// Minimal API query parameters keep the name declared by the handler, unless
+    /// <see cref="MinimalApiRouteOptions.TransformParameterNames"/> is enabled (the default).
     /// </remarks>
     internal static class EndpointQueryNames
     {
@@ -60,7 +63,7 @@ namespace AspNetConventions.Http.Services
             }
 
             return endpoint.Metadata.GetMetadata<MethodInfo>() is { } handler
-                ? GetHandlerNames(handler, endpoint as RouteEndpoint)
+                ? GetHandlerNames(handler, endpoint)
                 : [];
         }
 
@@ -100,63 +103,12 @@ namespace AspNetConventions.Http.Services
             return source?.CanAcceptDataFrom(BindingSource.Query) != false;
         }
 
-        private static IEnumerable<string> GetHandlerNames(MethodInfo handler, RouteEndpoint? endpoint)
+        private static IEnumerable<string> GetHandlerNames(MethodInfo handler, Endpoint endpoint)
         {
-            foreach (var parameter in handler.GetParameters())
-            {
-                if (!parameter.IsDefined(typeof(AsParametersAttribute), inherit: false))
-                {
-                    if (GetQueryName(parameter.Name, parameter.GetCustomAttributes(inherit: true), endpoint) is { } name)
-                    {
-                        yield return name;
-                    }
+            var renamed = endpoint.Metadata.GetMetadata<RenamedQueryParametersMetadata>()?.Parameters;
 
-                    continue;
-                }
-
-                // Attributes of a positional record are declared on its constructor parameters
-                var constructorParameters = parameter.ParameterType.GetConstructors()
-                    .SelectMany(constructor => constructor.GetParameters())
-                    .ToArray();
-
-                foreach (var property in parameter.ParameterType.GetProperties(BindingFlags.Public | BindingFlags.Instance))
-                {
-                    var attributes = constructorParameters
-                        .Where(item => string.Equals(item.Name, property.Name, StringComparison.OrdinalIgnoreCase))
-                        .SelectMany(item => item.GetCustomAttributes(inherit: true))
-                        .Concat(property.GetCustomAttributes(inherit: true));
-
-                    if (GetQueryName(property.Name, attributes, endpoint) is { } name)
-                    {
-                        yield return name;
-                    }
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets the query string key of a handler parameter, or null if it is bound from another source.
-        /// </summary>
-        private static string? GetQueryName(string? name, IEnumerable<object> attributes, RouteEndpoint? endpoint)
-        {
-            foreach (var attribute in attributes)
-            {
-                switch (attribute)
-                {
-                    case IFromQueryMetadata fromQuery:
-                        return string.IsNullOrEmpty(fromQuery.Name) ? name : fromQuery.Name;
-
-                    case IFromRouteMetadata or IFromHeaderMetadata or IFromBodyMetadata or IFromFormMetadata
-                        or IFromServiceMetadata or FromKeyedServicesAttribute:
-                        return null;
-                }
-            }
-
-            // Without an attribute, a name declared in the route is bound from the route
-            var isRouteParameter = name != null && endpoint?.RoutePattern.Parameters
-                .Any(parameter => parameter.Name.NormalizeQueryKey() == name.NormalizeQueryKey()) == true;
-
-            return isRouteParameter ? null : name;
+            return HandlerQueryParameters.Get(handler, (endpoint as RouteEndpoint)?.RoutePattern)
+                .Select(parameter => renamed?.GetValueOrDefault(parameter.Name) ?? parameter.Name);
         }
     }
 }

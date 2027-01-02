@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using AspNetConventions.Configuration.Options;
 using AspNetConventions.Core.Abstractions.Contracts;
+using AspNetConventions.Extensions;
 using AspNetConventions.Routing.Models;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
@@ -29,12 +32,123 @@ namespace AspNetConventions.Routing.Transformation
         private readonly ICaseConverter _caseConverter = options.Route.GetCaseConverter();
 
         /// <summary>
+        /// Binds the query string parameters of the endpoint from their transformed names.
+        /// </summary>
+        /// <param name="routeEndpointBuilder">The route endpoint builder to transform.</param>
+        public void TransformQueryParameters(RouteEndpointBuilder routeEndpointBuilder)
+        {
+            ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
+
+            // A nested group is processed first, and its options win
+            if (HasParameterNames(routeEndpointBuilder))
+            {
+                return;
+            }
+
+            var modelContext = RouteModelContext.FromMinimalApi(routeEndpointBuilder);
+            var handler = routeEndpointBuilder.Metadata.OfType<MethodInfo>().LastOrDefault();
+
+            if (!_options.Route.MinimalApi.TransformParameterNames
+                || handler == null
+                || routeEndpointBuilder.RequestDelegate is not { } next
+                || IsExcluded(routeEndpointBuilder, RouteTransformer.GetRouteTemplate(modelContext) ?? string.Empty))
+            {
+                KeepParameterNames(routeEndpointBuilder);
+                return;
+            }
+
+            var parameters = HandlerQueryParameters.Get(handler, routeEndpointBuilder.RoutePattern).ToArray();
+            var renamed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            // Two parameters must not end up reading the same key: the second one keeps its name
+            bool IsTaken(string transformedName, string name) =>
+                parameters.Any(other => string.Equals(other.Name, transformedName, StringComparison.OrdinalIgnoreCase))
+                || renamed.Any(item => string.Equals(item.Value, transformedName, StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(item.Key, name, StringComparison.OrdinalIgnoreCase));
+
+            foreach (var parameter in parameters)
+            {
+                // A name made only of separators, such as "_", has no transformed form
+                if ((parameter.HasExplicitName && _options.Route.MinimalApi.PreserveExplicitBindingNames)
+                    || parameter.Name.NormalizeQueryKey().Length == 0)
+                {
+                    continue;
+                }
+
+                var transformedName = _caseConverter.Convert(parameter.Name);
+
+                // Query string keys are case-insensitive, so only a real rename needs an alias
+                if (!string.IsNullOrEmpty(transformedName)
+                    && !string.Equals(transformedName, parameter.Name, StringComparison.OrdinalIgnoreCase)
+                    && !IsTaken(transformedName, parameter.Name)
+                    && _options.Route.Hooks.ShouldTransformParameter
+                        ?.Invoke(new RouteParameterContext(modelContext, parameter.Name)) != false)
+                {
+                    renamed[parameter.Name] = transformedName;
+                }
+            }
+
+            routeEndpointBuilder.Metadata.Add(new RenamedQueryParametersMetadata(renamed));
+
+            if (renamed.Count == 0)
+            {
+                return;
+            }
+
+            routeEndpointBuilder.RequestDelegate = async context =>
+            {
+                var features = context.Features;
+                var original = features.Get<IQueryFeature>();
+                features.Set<IQueryFeature>(new AliasedQueryFeature(original ?? new QueryFeature(features), renamed));
+
+                try
+                {
+                    await next(context).ConfigureAwait(false);
+                }
+                finally
+                {
+                    features.Set(original);
+                }
+            };
+        }
+
+        /// <summary>
+        /// Determines whether a nested group already decided the parameter names of the endpoint.
+        /// </summary>
+        /// <param name="routeEndpointBuilder">The route endpoint builder to check.</param>
+        public static bool HasParameterNames(RouteEndpointBuilder routeEndpointBuilder)
+        {
+            ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
+
+            return routeEndpointBuilder.Metadata.OfType<RenamedQueryParametersMetadata>().Any();
+        }
+
+        /// <summary>
+        /// Keeps the parameter names written in the handler, also when an enclosing group transforms them.
+        /// </summary>
+        /// <param name="routeEndpointBuilder">The route endpoint builder to mark.</param>
+        public static void KeepParameterNames(RouteEndpointBuilder routeEndpointBuilder)
+        {
+            ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
+
+            if (!HasParameterNames(routeEndpointBuilder))
+            {
+                routeEndpointBuilder.Metadata.Add(new RenamedQueryParametersMetadata(new Dictionary<string, string>()));
+            }
+        }
+
+        /// <summary>
         /// Transforms a route endpoint's pattern according to configured conventions.
         /// </summary>
         /// <param name="routeEndpointBuilder">The route endpoint builder to transform.</param>
+        /// <param name="keepParameterNames">
+        /// Whether to transform only the literal segments, because a nested group already decided the parameter names.
+        /// </param>
         /// <returns>The transformed route pattern, or null if no transformation was applied.</returns>
         /// <exception cref="ArgumentNullException">Thrown when <paramref name="routeEndpointBuilder"/> is null.</exception>
-        public RoutePattern? TransformRoutePattern(RouteEndpointBuilder routeEndpointBuilder)
+        public RoutePattern? TransformRoutePattern(
+            RouteEndpointBuilder routeEndpointBuilder,
+            bool keepParameterNames = false)
         {
             ArgumentNullException.ThrowIfNull(routeEndpointBuilder);
 
@@ -46,25 +160,12 @@ namespace AspNetConventions.Routing.Transformation
                 return null;
             }
 
-            // Skip templates that exceed the configured maximum length
-            if (template.Length > _options.Route.MaxRouteTemplateLength)
+            if (IsExcluded(routeEndpointBuilder, template))
             {
                 return null;
             }
 
-            // Skip excluded route patterns (supports * wildcard)
-            if (IsExcludedRoute(template))
-            {
-                return null;
-            }
-
-            // Skip endpoints with excluded tags
-            if (HasExcludedTag(routeEndpointBuilder))
-            {
-                return null;
-            }
-
-            var transformParameters = _options.Route.MinimalApi.TransformRouteParameters;
+            var transformParameters = _options.Route.MinimalApi.TransformParameterNames && !keepParameterNames;
             var newTemplate = RouteTransformer.TransformRouteTemplate(template, _caseConverter);
 
             // Transformation decisions for this endpoint's parameters, shared by the raw
@@ -278,6 +379,14 @@ namespace AspNetConventions.Routing.Transformation
         /// <summary>
         /// Determines whether the endpoint has one of the configured excluded tags.
         /// </summary>
+        private bool IsExcluded(RouteEndpointBuilder routeEndpointBuilder, string template)
+        {
+            // Too long, or excluded by route pattern (supports * wildcard) or by tag
+            return template.Length > _options.Route.MaxRouteTemplateLength
+                || IsExcludedRoute(template)
+                || HasExcludedTag(routeEndpointBuilder);
+        }
+
         private bool HasExcludedTag(RouteEndpointBuilder routeEndpointBuilder)
         {
             if (_options.Route.MinimalApi.ExcludeTags.Count == 0)

@@ -19,15 +19,30 @@ namespace AspNetConventions.Configuration.Options.Route
         public bool IsEnabled { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to transform route parameters in Minimal API endpoints.
+        /// Gets or sets whether to transform parameter names in Minimal API endpoints.
         /// </summary>
-        /// <value>Default is true. When enabled, route parameters will be converted to the configured case style.</value>
-        public bool TransformRouteParameters { get; set; } = true;
+        /// <value>
+        /// Default is true. When enabled, route and query string parameters use the configured case style.
+        /// </value>
+        public bool TransformParameterNames { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets whether to preserve explicitly named route parameters.
+        /// Gets or sets whether to transform parameter names in Minimal API endpoints.
         /// </summary>
-        /// <value>Default is false. When true, parameters with an explicit binding name are not transformed.</value>
+        /// <value>The value of <see cref="TransformParameterNames"/>, which replaces this property.</value>
+        [Obsolete("Use TransformParameterNames instead. It applies to route and query string parameters.")]
+        public bool TransformRouteParameters
+        {
+            get => TransformParameterNames;
+            set => TransformParameterNames = value;
+        }
+
+        /// <summary>
+        /// Gets or sets whether to preserve explicitly named parameters.
+        /// </summary>
+        /// <value>
+        /// Default is false. When true, route and query string parameters with an explicit binding name are not transformed.
+        /// </value>
         public bool PreserveExplicitBindingNames { get; set; }
 
         /// <summary>

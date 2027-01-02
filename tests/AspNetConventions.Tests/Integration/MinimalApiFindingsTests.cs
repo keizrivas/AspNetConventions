@@ -33,7 +33,7 @@ public class MinimalApiFindingsTests
             var api = app.MapGroup("api").WithAspNetConventions(options =>
             {
                 options.Route.CaseStyle = CasingStyle.KebabCase;
-                options.Route.MinimalApi.TransformRouteParameters = true;
+                options.Route.MinimalApi.TransformParameterNames = true;
                 options.Route.MinimalApi.PreserveExplicitBindingNames = preserveExplicitBindingNames;
                 configure?.Invoke(options);
             });
